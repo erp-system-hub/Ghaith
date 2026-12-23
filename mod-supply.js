@@ -1,0 +1,102 @@
+/* =====================================================================
+   سلسلة الإمداد: تخطيط إعادة الطلب، الصلاحية والتشغيلات، تقارير المخازن، تقارير المشتريات، ملصقات الباركود
+   ===================================================================== */
+(()=>{
+const IV=()=>D.inv||{items:[],wh:[],stock:[]};
+const itm=id=>IV().items.find(i=>i.id==id)||(D.catalog||[]).find(i=>i.id==id)||{};
+const itN=id=>{const i=itm(id);return i.code?i.code+' · '+i.name:'—'};
+const whn=id=>(IV().wh.find(w=>w.id==id)||{}).name||'—';
+const supN=id=>((D.sup||[]).find(s=>s.id==id)||{}).name||'';
+const ro=()=>is('admin')||iis('admin','manager','storekeeper');
+NAVX.inv=NAVX.inv||[];
+/* شريط تقرير موحّد: أنواع التقرير + الفترة + عرض/طباعة/Excel (تستخدمه تقارير المخازن والمشتريات والتصنيع) */
+window.repBar=(id,kinds,cur,flds)=>`<div class="box rpb"><div class="seg">${kinds.map(k=>`<button type="button" class="${k[0]===cur?'on':''}" data-a="${id}k" data-i="${k[0]}">${k[1]}</button>`).join('')}</div><div class="db" id="${id}f">${flds}</div><div class="rpa"><button class="b" data-a="${id}r">عرض</button><button class="b o" data-a="${id}p">طباعة</button><button class="b g" data-a="${id}x">Excel</button></div></div>`;
+const prd=p=>fld('من','from',p.from,'date')+fld('إلى','to',p.to,'date');
+const y0=()=>today().slice(0,4)+'-01-01',m0=()=>today().slice(0,8)+'01';
+
+/* ================= تخطيط إعادة الطلب ================= */
+let PL={sup:''};
+V.i_plan=()=>{const X=D.sup2||{reorder:[],x:{}},L=X.reorder,cost=L.length&&Object.values(X.x).some(z=>z.l);
+  const sup=r=>itm(r.item).sup||(X.x[r.item]||{}).s||'',S=[...new Set(L.map(sup).filter(Boolean))],W=L.filter(r=>!PL.sup||sup(r)===PL.sup);
+  const v=L.reduce((s,r)=>s+r.sug*((X.x[r.item]||{}).l||0)/((itm(r.item).cf2>0&&itm(r.item).u2)?itm(r.item).cf2:1),0),out=L.filter(r=>r.q<=0).length,soon=L.filter(r=>r.d!=null&&r.d<=7&&r.q>0).length;
+  return head('تخطيط إعادة الطلب','','',S.length>1?`<select onchange="plF(this.value)"><option value="">كل الموردين</option>${S.map(s=>`<option value="${esc(s)}"${PL.sup===s?' selected':''}>${esc(supN(s)||'—')}</option>`).join('')}</select>`:'')
+  +cardsH([['أصناف تحتاج طلبًا',L.length,L.length?'wn':'gd'],['نفد رصيدها',out,out?'al':''],['تنفد خلال أسبوع',soon,soon?'wn':''],cost&&v?['التكلفة التقديرية (ج.م)',f(v)]:null])
+  +(L.length?`<div class="box"><div class="rwb"><b>حدّد الأصناف وعدّل الكمية ثم أنشئ طلب الشراء</b><button class="b" data-a="plpr">إنشاء طلب شراء بالمحدد</button></div>${tbl(['<input type="checkbox" id="plall" checked title="تحديد الكل" onchange="plA(this.checked)">','الصنف','الرصيد','محجوز','تحت التوريد','المتاح فعليًا','نقطة الطلب','يكفي','المورد المعتاد'].concat(cost?['آخر سعر']:[],['الكمية المقترحة','الوحدة']),W.map(r=>{const i=itm(r.item),x=X.x[r.item]||{};return[`<input type="checkbox" class="plc" data-i="${esc(r.item)}" checked>`,`<b>${esc(i.name)}</b><br><small class="mu">${esc(i.code)}</small>`,r.q<=0?st('نفد'):q3(r.q),r.r?q3(r.r):'—',r.o+r.p?q3(r.o+r.p)+(r.p?'<br><small class="mu">منها في طلبات '+q3(r.p)+'</small>':''):'—',`<b style="color:var(${r.av<=0?'--er':'--wn'})">${q3(r.av)}</b>`,q3(r.pt),r.d==null?'—':r.d+' يوم',esc(supN(sup(r)))||'—'].concat(cost?[x.l?f(x.l):'—']:[],[`<input class="plq" type="number" min="0" step="any" value="${r.sug}" style="width:100px">`,esc(i.unit)])}))}</div>`
+   :'<div class="box"><div class="empty"><b>كل الأصناف فوق حد إعادة الطلب</b>حدِّد «الحد الأدنى» و«الحد الأقصى» في بطاقة الصنف ليظهر هنا تلقائيًا عند الحاجة.</div></div>')
+  +`<p class="mu">المتاح فعليًا = الرصيد + تحت التوريد + المطلوب شراؤه − المحجوز لطلبات الصرف وأوامر التصنيع. نقطة الطلب = الحد الأدنى، أو استهلاك مدة التوريد إن كان أكبر. المقترح يصل بالرصيد إلى الحد الأقصى ويُقرَّب لمضاعف الطلب.</p>`};
+window.plF=v=>{PL.sup=v;render()};window.plA=c=>$$('#v .plc').forEach(x=>x.checked=c);
+A.plpr=()=>{const L=$$('#v .plc').filter(c=>c.checked).map(c=>({item:c.dataset.i,q:+c.closest('tr').querySelector('.plq').value||0})).filter(x=>x.q>0);if(!L.length){toast('حدّد صنفًا واحدًا على الأقل',1);return}planForm(L,'من تخطيط إعادة الطلب')};
+// نافذة إنشاء طلب شراء من أي شاشة تخطيط (المخازن أو التصنيع)
+window.planForm=(L,note,proj)=>mdl('طلب شراء لعدد '+L.length+' صنف',`<div class="full">${tbl(['الصنف','الكمية','الوحدة'],L.map(x=>[esc(itN(x.item)),q3(x.q),esc(itm(x.item).unit)]))}</div>`+dsl('الجهة / القسم الطالب',D.user.dept||'')+psl('المشروع / البرنامج',proj||'')+fld('مطلوب قبل','need','','date')+sel('الأولوية','prio',[['عادي','عادي'],['عاجل','عاجل'],['عاجل جدًا','عاجل جدًا']],'عادي')+fld('ملاحظات','note',note||'','ta','full')+'<div class="full mu">إن كانت للصنف وحدة شراء مختلفة (كرتونة مثلًا) تُحوَّل الكمية إليها مقرَّبة لأعلى. يمر الطلب بدورة الاعتماد المعتادة.</div>',
+  ()=>{const o=rd();if(!String(o.dept||'').trim()){toast('اختر الجهة الطالبة',1);return false}return run('planPR',{...o,items:L},'تم إنشاء طلب الشراء').then(r=>r!==false)},'إنشاء الطلب');
+
+/* ================= الصلاحية والتشغيلات ================= */
+let LT={rows:null,st:'',wh:''};
+V.i_lot=()=>{const tr=IV().items.filter(i=>i.track&&i.active).length;setTimeout(ltLoad,0);
+  return head('الصلاحية والتشغيلات','','',`<select onchange="ltF('st',this.value)">${[['','كل الحالات'],['منتهي','منتهي'],['قارب الانتهاء','قارب الانتهاء'],['سارٍ','سارٍ'],['بدون تشغيلة','بدون تشغيلة']].map(o=>`<option value="${o[0]}"${LT.st===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select><select onchange="ltF('wh',this.value)"><option value="">كل المخازن</option>${IV().wh.map(w=>`<option value="${esc(w.id)}"${LT.wh===w.id?' selected':''}>${esc(w.name)}</option>`).join('')}</select>`)
+   +`<div id="ltb">${LT.rows?ltHtml():tr?'<div class="sk" style="height:180px"></div>':''}</div>`+(tr?'':'<div class="box"><div class="empty"><b>لم يُفعَّل تتبع الصلاحية لأي صنف</b>من دليل الأصناف: افتح الصنف ← «تتبع تاريخ الصلاحية» = نعم. بعدها يُطلب التاريخ عند كل استلام، ويُصرف الأقرب انتهاءً أولًا.</div></div>')
+   +'<p class="mu">الصرف يسحب تلقائيًا الأقرب انتهاءً أولًا، ويمنع النظام صرف المنتهي إلا بإذن إعدام من شاشة «الصرف». «بدون تشغيلة» رصيد كان موجودًا قبل تفعيل التتبع؛ حدّد له تاريخًا من زر «تحديد».</p>'};
+const ltHtml=()=>{const A0=LT.rows,L=A0.filter(r=>(!LT.st||r.st===LT.st)&&(!LT.wh||r.wh===LT.wh)),n=s=>A0.filter(r=>r.st===s).length;
+  return cardsH([['منتهية',n('منتهي'),n('منتهي')?'al':''],['قاربت الانتهاء',n('قارب الانتهاء'),n('قارب الانتهاء')?'wn':''],['سارية',n('سارٍ'),'gd'],['بدون تشغيلة',n('بدون تشغيلة'),'']])
+   +`<div class="box">${tbl(['الصنف','المخزن','التشغيلة','تاريخ الصلاحية','المتبقي (يوم)','الرصيد','الحالة',''],L.map(r=>{const k=[r.item,r.wh,r.lot,r.exp].map(encodeURIComponent).join('|');return[`<b>${esc(itm(r.item).name)}</b><br><small class="mu">${esc(itm(r.item).code)}</small>`,esc(whn(r.wh)),esc(r.lot)||'—',esc(r.exp)||'—',r.days==null?'—':r.days,q3(r.q)+' '+esc(itm(r.item).unit),st(r.st),(ro()?btn('ltE',k,r.st==='بدون تشغيلة'?'تحديد':'تصحيح','o'):'')+btn('ltH',k,'الحركات','g')]}))}</div>`};
+const ltLoad=async()=>{if(view!=='i_lot')return;try{const j=await api('lotList');LT.rows=j.rows;const b=$('#ltb');if(b&&IV().items.some(i=>i.track))b.innerHTML=ltHtml()}catch(e){toast(e.message,1)}};
+window.ltF=(k,v)=>{LT[k]=v;const b=$('#ltb');if(b&&LT.rows)b.innerHTML=ltHtml()};
+const ltK=i=>{const [item,wh,lot,exp]=String(i).split('|').map(decodeURIComponent);return LT.rows.find(r=>r.item===item&&r.wh===wh&&r.lot===lot&&r.exp===exp)||{item,wh,lot,exp,q:0}};
+A.ltE=i=>{const r=ltK(i),n=r.st==='بدون تشغيلة';mdl((n?'تحديد تشغيلة: ':'تصحيح تشغيلة: ')+itm(r.item).name,kv('المخزن',whn(r.wh))+kv('الرصيد',q3(r.q)+' '+(itm(r.item).unit||''))+(n?'':kv('الحالية',[r.lot,r.exp].filter(Boolean).join(' / ')))+fld('الكمية','q',r.q,'number')+fld('رقم التشغيلة','lot',r.lot)+fld('تاريخ الصلاحية','exp',r.exp,'date')+'<div class="full mu">لا يغيّر هذا كمية المخزون ولا قيمته، ويُسجَّل باسمك في حركة التشغيلة.</div>',
+  ()=>{const o=rd();if(!o.exp){toast('أدخل تاريخ الصلاحية',1);return false}return run('saveLot',{wh:r.wh,item:r.item,fromLot:r.lot,fromExp:r.exp,q:o.q,lot:o.lot,exp:o.exp},'تم الحفظ').then(z=>{if(z!==false)ltLoad();return z!==false})})};
+A.ltH=async i=>{const r=ltK(i);try{const j=await api('lotHist',r.st==='بدون تشغيلة'?{item:r.item}:{item:r.item,lot:r.lot,exp:r.exp});mdl('حركات التشغيلة: '+itm(r.item).name,`<div class="full">${tbl(['الوقت','المستند','النوع','المخزن','التشغيلة','الصلاحية','الكمية'],j.rows.map(x=>[esc(String(x.at).slice(0,16).replace('T',' ')),esc(x.docNo)||'—',esc(x.type==='ADJ'?'تصحيح':ledType(x.type)),esc(whn(x.wh)),esc(x.lot)||'—',esc(x.exp)||'—',q3(x.qty)]))}</div>`,null)}catch(e){toast(e.message,1)}};
+
+/* ================= تقارير المخازن ================= */
+const IR={k:'val',from:'',to:'',wh:'',cat:'',by:'item',days:'',res:null};
+const IK=[['val','تقييم المخزون'],['mov','ملخص الحركة'],['use','الاستهلاك'],['abc','تصنيف ABC'],['slow','الراكد']];
+V.i_rep=()=>{if(!IR.from){IR.from=m0();IR.to=today()}const cats=[...new Set(IV().items.map(i=>i.cat).filter(Boolean))].sort(),k=IR.k;
+  return '<div class="tb"><h2>تقارير المخازن</h2></div>'+repBar('ir',IK,k,(k==='val'||k==='slow'?fld(k==='val'?'حتى تاريخ':'حتى تاريخ','to',IR.to,'date'):prd(IR))+sel('المخزن','wh',[['','كل المخازن']].concat(IV().wh.map(w=>[w.id,w.name])),IR.wh)+sel('التصنيف','cat',[['','كل التصنيفات']].concat(cats.map(c=>[c,c])),IR.cat)+(k==='use'?sel('التجميع حسب','by',[['item','الصنف'],['proj','المشروع والصنف'],['party','الجهة والصنف']],IR.by):'')+(k==='slow'?fld('بلا صرف منذ (يوم)','days',IR.days||S().slowDays||90,'number'):''))+`<div id="irb">${IR.res&&IR.res.k===k?irHtml(IR.res):'<div class="box"><div class="empty">اختر الفترة واضغط «عرض».</div></div>'}</div>`};
+const tot=(R,h,k)=>{const s=R.reduce((a,x)=>a+(+x[k]||0),0);return `<b>${h?f(s):q3(s)}</b>`};
+const irTbl=j=>{const R=j.rows,c=j.cost;let H=[],B=[];
+  if(j.k==='val'){H=['الكود','الصنف','التصنيف','المخزن','الوحدة','الكمية'].concat(c?['متوسط التكلفة','القيمة']:[]);B=R.map(o=>[esc(o.code),`<b>${esc(o.name)}</b>`,esc(o.cat)||'—',esc(whn(o.wh)),esc(o.unit),q3(o.q)].concat(c?[o.q?f(o.v/o.q):'—',f(o.v)]:[]));if(c&&R.length)B.push(['<b>الإجمالي</b>','','','','','','',tot(R,1,'v')])}
+  if(j.k==='mov'){H=['الكود','الصنف','الوحدة','أول المدة','وارد','صادر','آخر المدة'].concat(c?['قيمة أول المدة','قيمة الوارد','قيمة الصادر','قيمة آخر المدة']:[]);B=R.map(o=>[esc(o.code),`<b>${esc(o.name)}</b>`,esc(o.unit),q3(o.oq),q3(o.iq),q3(o.xq),`<b>${q3(o.q)}</b>`].concat(c?[f(o.ov),f(o.iv),f(o.xv),f(o.v)]:[]));if(c&&R.length)B.push(['<b>الإجمالي</b>','','','','','','',tot(R,1,'ov'),tot(R,1,'iv'),tot(R,1,'xv'),tot(R,1,'v')])}
+  if(j.k==='slow'){H=['الكود','الصنف','الوحدة','الرصيد','آخر صرف','آخر وارد','راكد منذ (يوم)'].concat(c?['القيمة']:[]);B=R.sort((a,b)=>b.idle-a.idle).map(o=>[esc(o.code),`<b>${esc(o.name)}</b>`,esc(o.unit),q3(o.q),esc(o.lo)||'لم يُصرف',esc(o.li)||'—',o.idle].concat(c?[f(o.v)]:[]));if(c&&R.length)B.push(['<b>الإجمالي</b>','','','','','','',tot(R,1,'v')])}
+  if(j.k==='abc'){H=['الفئة','الكود','الصنف','الوحدة','الكمية المصروفة'].concat(c?['القيمة']:[],['النسبة','التراكمي']);B=R.map(o=>[st(o.cls,o.cls==='A'?'er':o.cls==='B'?'wn':'nu'),esc(o.code),`<b>${esc(o.name)}</b>`,esc(o.unit),q3(o.q)].concat(c?[f(o.v)]:[],[o.pct+'%',pgb(o.cum,100,o.cum+'%')]))}
+  if(j.k==='use'){const M=[...new Set(R.flatMap(o=>Object.keys(o.m)))].sort().slice(-12),g=R.some(o=>o.grp);H=(g?[IR.by==='proj'?'المشروع':'الجهة']:[]).concat(['الكود','الصنف','الوحدة'],M,['إجمالي الكمية'],c?['القيمة']:[]);B=R.map(o=>(g?[esc(IR.by==='proj'?pjl(o.grp)||o.grp:dpl(o.grp)||o.grp)]:[]).concat([esc(o.code),`<b>${esc(o.name)}</b>`,esc(o.unit)],M.map(m=>o.m[m]?q3(o.m[m]):'—'),[`<b>${q3(o.q)}</b>`],c?[f(o.v)]:[]));if(c&&R.length){const r=Array(H.length).fill('');r[0]='<b>الإجمالي</b>';r[H.length-1]=tot(R,1,'v');B.push(r)}}
+  return tbl(H,B)};
+const irHtml=j=>{const R=j.rows,c=j.cost;let k='';if(c&&R.length)k=j.k==='val'||j.k==='slow'?cardsH([['عدد الأصناف',new Set(R.map(o=>o.item)).size],['القيمة (ج.م)',f(R.reduce((s,o)=>s+o.v,0))]]):j.k==='abc'?cardsH(['A','B','C'].map(z=>['الفئة '+z+' — '+R.filter(o=>o.cls===z).length+' صنف',f(R.filter(o=>o.cls===z).reduce((s,o)=>s+o.v,0))])):'';return k+`<div class="box">${irTbl(j)}</div>`+(j.k==='abc'?'<p class="mu">A: أصناف تمثل 80% من قيمة الاستهلاك (متابعة وجرد متكرر)، B: التالية حتى 95%، C: الباقي.</p>':'')};
+A.irk=k=>{Object.assign(IR,rd('#irf'));IR.k=k;render();A.irr()};
+A.irr=async()=>{Object.assign(IR,rd('#irf'));const b=$('#irb');if(b)b.innerHTML='<div class="sk" style="height:200px"></div>';try{const j=await api('invRep',{k:IR.k,from:IR.from,to:IR.to,wh:IR.wh,cat:IR.cat,by:IR.by,days:IR.days});j.k=IR.k;IR.res=j;const z=$('#irb');if(z)z.innerHTML=irHtml(j)}catch(e){toast(e.message,1);if(b)b.innerHTML=''}};
+const irO=x=>{const j=IR.res;if(!j||j.k!==IR.k){toast('اعرض التقرير أولًا',1);return}const t=IK.find(k=>k[0]===j.k)[1];docOut(printHead(t)+`<p>${['val','slow'].includes(j.k)?'حتى '+esc(j.to):'من '+esc(j.from)+' إلى '+esc(j.to)}${IR.wh?' — المخزن: '+esc(whn(IR.wh)):''}${IR.cat?' — التصنيف: '+esc(IR.cat):''}</p>`+irTbl(j)+printFoot(),t,x)};
+A.irp=()=>irO(0);A.irx=()=>irO(1);
+
+/* ================= تقارير المشتريات ================= */
+const PR={k:'sup',from:'',to:'',item:'',res:null};
+const PK=[['sup','حسب المورد'],['item','حسب الصنف'],['proj','حسب المشروع'],['month','شهريًا'],['price','تطور الأسعار'],['perf','أداء الموردين'],['late','المتأخرات'],['cycle','زمن الدورة']];
+V.p_rep=()=>{if(!PR.from){PR.from=y0();PR.to=today()}return '<div class="tb"><h2>تقارير المشتريات</h2></div>'+repBar('pr2',PK,PR.k,(PR.k==='late'?'<div class="full mu">أوامر معتمدة تجاوزت تاريخ التسليم ولم تكتمل، حتى اليوم.</div>':prd(PR))+(PR.k==='price'?sel('الصنف','item',[['','كل الأصناف']].concat((D.catalog||[]).map(i=>[i.id,i.code+' · '+i.name])),PR.item,'full f1'):''))+`<div id="prb">${PR.res&&PR.res.k===PR.k?prHtml(PR.res):'<div class="box"><div class="empty">اضغط «عرض» لبناء التقرير.</div></div>'}</div>`};
+const dN=v=>v==null?'—':v+' يوم';
+const prTbl=j=>{const R=j.rows,T=(k,i,n)=>{const r=Array(n).fill('');r[0]='<b>الإجمالي</b>';r[i]=`<b>${f(R.reduce((s,x)=>s+(+x[k]||0),0))}</b>`;return r};let H,B;
+  if(j.k==='sup'){H=['المورد','عدد الأوامر','القيمة قبل الضريبة','شامل الضريبة','آخر تعامل'];B=R.map(o=>[`<b>${esc(o.name)}</b>`,o.n,f(o.v),f(o.t),esc(o.last)]);if(R.length){const r=T('v',2,5);r[3]=T('t',3,5)[3];B.push(r)}}
+  if(j.k==='item'){H=['الكود','الصنف / البيان','الوحدة','مرات الشراء','الكمية','القيمة','متوسط السعر','أقل سعر','أعلى سعر','آخر سعر'];B=R.map(o=>[esc(o.code),`<b>${esc(o.name)}</b>`,esc(o.unit),o.n,q3(o.q),f(o.v),o.q?f(o.v/o.q):'—',f(o.lo),f(o.hi),f(o.last)]);if(R.length)B.push(T('v',5,10))}
+  if(j.k==='proj'){H=['المشروع','عدد الأوامر','القيمة قبل الضريبة'];B=R.map(o=>[`<b>${esc(pjl(o.name)||'بدون مشروع')}</b>`,o.n,f(o.v)]);if(R.length)B.push(T('v',2,3))}
+  if(j.k==='month'){H=['الشهر','عدد الأوامر','القيمة قبل الضريبة'];B=R.map(o=>[esc(o.name),o.n,f(o.v)]);if(R.length)B.push(T('v',2,3))}
+  if(j.k==='price'){H=['التاريخ','أمر التوريد','الصنف','المورد','الكمية','الوحدة','السعر','الخصم'];B=R.map(o=>[o.date,esc(o.no),esc((o.code?o.code+' · ':'')+o.name),esc(o.sup),q3(o.q),esc(o.unit),f(o.p),o.ds?o.ds+'%':'—'])}
+  if(j.k==='perf'){H=['المورد','الأوامر','القيمة','متوسط زمن التوريد','في الموعد','متأخر','الالتزام بالموعد','نسبة المرتجع','التقييم'];B=R.map(o=>[`<b>${esc(o.name)}</b>`,o.n,f(o.v),dN(o.lead),o.on,o.late,o.ot==null?'—':o.ot+'%',o.rp+'%',st(o.score>=85?'ممتاز '+o.score:o.score>=65?'جيد '+o.score:'ضعيف '+o.score,o.score>=85?'ok':o.score>=65?'wn':'er')])}
+  if(j.k==='late'){H=['الأمر','المورد','التاريخ','موعد التسليم','التأخير','قيمة المتبقي'];B=R.map(o=>[esc(o.no),`<b>${esc(o.sup)}</b>`,o.date,o.dd,`<b style="color:var(--er)">${o.days} يوم</b>`,f(o.v)]);if(R.length)B.push(T('v',5,6))}
+  if(j.k==='cycle'){H=['طلب الشراء','أمر التوريد','المورد','من الطلب للأمر','من الأمر لأول استلام','الدورة كاملة','الحالة'];B=R.map(o=>[esc(o.pr)||'—',esc(o.no),esc(o.sup),dN(o.a),dN(o.b),dN(o.c),st(o.st)])}
+  return tbl(H,B)};
+const prHtml=j=>{const R=j.rows;let g='';if(['sup','item','proj'].includes(j.k)&&R.length>1){const T=R.slice(0,8),mx=Math.max(...T.map(o=>o.v),1);g=`<div class="box"><h3>الأعلى قيمة (ج.م)</h3>${T.map(o=>hbr(j.k==='proj'?pjl(o.name)||'بدون مشروع':o.name,o.v,mx,f(o.v))).join('')}</div>`}
+  if(j.k==='month'&&R.length>1)g=`<div class="box"><h3>قيمة المشتريات شهريًا (ج.م)</h3>${colChart(R.slice(-12).map(o=>[o.name,o.v]))}</div>`;
+  if(j.k==='cycle'){const av=k=>{const L=R.map(o=>o[k]).filter(x=>x!=null);return L.length?Math.round(L.reduce((s,x)=>s+x,0)/L.length*10)/10+' يوم':'—'};g=cardsH([['متوسط: من الطلب للأمر',av('a')],['متوسط: من الأمر للاستلام',av('b')],['متوسط الدورة كاملة',av('c')]])}
+  return g+`<div class="box">${prTbl(j)}</div>`+(j.k==='perf'?'<p class="mu">التقييم = 70% الالتزام بموعد التسليم + 30% جودة التوريد (نسبة المرتجع). الأوامر بلا تاريخ تسليم لا تدخل في الالتزام.</p>':'')};
+A.pr2k=k=>{Object.assign(PR,rd('#pr2f'));PR.k=k;render();A.pr2r()};
+A.pr2r=async()=>{Object.assign(PR,rd('#pr2f'));const b=$('#prb');if(b)b.innerHTML='<div class="sk" style="height:200px"></div>';try{const j=await api('procRep',{k:PR.k,from:PR.from,to:PR.to,item:PR.item});j.k=PR.k;PR.res=j;const z=$('#prb');if(z)z.innerHTML=prHtml(j)}catch(e){toast(e.message,1);if(b)b.innerHTML=''}};
+const prO=x=>{const j=PR.res;if(!j||j.k!==PR.k){toast('اعرض التقرير أولًا',1);return}const t='المشتريات — '+PK.find(k=>k[0]===j.k)[1];docOut(printHead(t)+(j.k==='late'?`<p>حتى ${today()}</p>`:`<p>من ${esc(j.from)} إلى ${esc(j.to)}</p>`)+prTbl(j)+printFoot(),t,x)};
+A.pr2p=()=>prO(0);A.pr2x=()=>prO(1);
+
+/* ================= ملصقات الباركود (Code 128) ================= */
+const C128='212222222122222221121223121322131222122213122312132212221213221312231212112232122132122231113222123122123221223211221132221231213212223112312131311222321122321221312212322112322211212123212321232121111323131123131321112313132113132311211313231113231311112133112331132131113123113321133121313121211331231131213113213311213131311123311321331121312113312311332111314111221411431111111224111422121124121421141122141221112214112412122114122411142112142211241211221114413111241112134111111242121142121241114212124112124211411212421112421211212141214121412121111143111341131141114113114311411113411311113141114131311141411131211412211214211232'.match(/.{6}/g);
+window.bar128=(t,h=50)=>{t=String(t).replace(/[^\x20-\x7e]/g,'');if(!t)return'';const dg=/^\d{6,}$/.test(t),v=dg?[...(t.match(/\d\d/g)||[]).map(Number),...(t.length%2?[100,+t[t.length-1]+16]:[])]:[...t].map(c=>c.charCodeAt(0)-32),s0=dg?105:104;let k=s0;v.forEach((x,i)=>k+=x*(i+1));const P=[s0,...v,k%103].map(x=>C128[x]).join('')+'2331112';let x=10,o='';[...P].forEach((w,i)=>{if(i%2===0)o+=`<rect x="${x}" y="0" width="${w}" height="${h}"/>`;x+=+w});return `<svg viewBox="0 0 ${x+10} ${h}" preserveAspectRatio="none" fill="#000" shape-rendering="crispEdges">${o}</svg>`};
+A.lbls=i=>{const L=IV().items.filter(x=>x.active&&(x.type||'مخزني')==='مخزني');
+  const row=x=>`<tr data-i="${esc(x.id)}"><td><input type="checkbox"${i?' checked':''}></td><td><b>${esc(x.name)}</b><br><small class="mu">${esc(x.code)}</small></td><td>${esc(x.bar)||'<span class="mu">كود الصنف</span>'}</td><td><input type="number" min="1" max="300" value="${i?12:1}" style="width:80px"></td></tr>`;
+  mdl('ملصقات باركود',`<div class="full"><table id="lbt"><thead><tr><th></th><th>الصنف</th><th>الباركود</th><th>عدد الملصقات</th></tr></thead><tbody>${(i?L.filter(x=>x.id==i):L).map(row).join('')}</tbody></table></div><label class="chk"><input type="checkbox" id="lbp"> إظهار سعر البيع</label><div class="full mu">يُطبع باركود الصنف إن كان مسجَّلًا وإلا كوده الداخلي؛ القارئ يكتبه في خانة البحث مباشرة. الورقة A4 ثلاثة ملصقات في الصف.</div>`,
+  ()=>{const pr=$('#lbp').checked,S1=[...$$('#lbt tbody tr')].filter(r=>r.querySelector('[type=checkbox]').checked);if(!S1.length){toast('حدّد صنفًا واحدًا على الأقل',1);return false}
+   const o=S1.map(r=>{const x=itm(r.dataset.i),c=x.bar||x.code,n=Math.min(300,Math.max(1,+r.querySelector('[type=number]').value||1));return `<div class="lbl"><b>${esc(x.name)}</b>${bar128(c)}<div>${esc(c)}${pr&&x.price?' — '+f(x.price)+' ج.م':''}</div></div>`.repeat(n)}).join('');printHtml('<div class="lbls">'+o+'</div>');return false},'طباعة الملصقات')};
+/* قارئ الباركود يكتب الكود ثم Enter: في أي قائمة أصناف قابلة للبحث يطابق الباركود أيضًا */
+window.itemByBar=c=>IV().items.find(x=>x.bar&&x.bar===c)||(D.catalog||[]).find(x=>x.bar&&x.bar===c);
+})();

@@ -1,0 +1,143 @@
+/* =====================================================================
+   مديول المشتريات: لوحة التحكم، طلبات الشراء، أوامر التوريد، الموردون
+   يعتمد على نواة الواجهة في index.html (D, A, V, MODS, mdl, run, tbl ...)
+   ===================================================================== */
+(()=>{
+const L=x=>r2((+x.q||0)*(+x.p||0)),sum=it=>r2(it.reduce((s,x)=>s+L(x),0)),VT=p=>r2(sum(p.items)*(+p.vat||0)/100),T=p=>r2(sum(p.items)+VT(p));
+const supN=id=>(D.sup.find(s=>s.id==id)||{}).name||'—';
+const ver=(k,id)=>D[k].find(x=>x.id==id);
+const canAvail=()=>is('admin','approver','procurement')||(D.user.inv&&D.user.inv!=='none');
+const catItem=id=>D.catalog.find(i=>i.id==id);
+const apOf=id=>(D.acc.ap||[]).find(x=>x.po==id);
+const canPayNow=p=>S().accLink&&tl('c_ap')===''&&D.acc.payAccts.length&&apOf(p.id)&&apOf(p.id).o>0.004;
+
+MODS.proc={title:'المشتريات',has:()=>D.user.mods.proc,nav:()=>{
+  const N=[['p_dash','لوحة التحكم'],['p_pr','طلبات الشراء']];
+  if(is('admin','approver','procurement','finance'))N.push(['p_po','أوامر التوريد']);
+  if(is('admin','procurement'))N.push(['p_sup','الموردون']);
+  if(is('admin','approver','procurement','finance'))N.push(['p_rep','تقارير المشتريات']);
+  return N;
+}};
+
+/* ---------- محرر البنود (مع ربط اختياري بصنف المخزن) ---------- */
+const copts=s=>'<option value="">— بدون ربط بالمخزن —</option>'+D.catalog.map(i=>`<option value="${esc(i.id)}"${i.id==s?' selected':''}>${esc(i.code)} · ${esc(i.name)}</option>`).join('');
+// آخر سعر شراء معتمد لكل صنف (يُقترح عند اختيار الصنف ويُقارن به أثناء الكتابة)
+const lastP=id=>{const x=D.sup2&&D.sup2.x&&D.sup2.x[id];return x&&x.l?x:null};
+const priO=[['عادي','عادي'],['عاجل','عاجل'],['عاجل جدًا','عاجل جدًا']];
+const lateD=p=>['معتمد','مستلم جزئيًا'].includes(p.st)&&p.dd&&p.dd<today()?Math.round((Date.parse(today())-Date.parse(p.dd))/864e5):0;
+const prow=(x={},ds)=>`<tr><td${D.catalog.length?'':' hidden'}><select class="lk">${copts(x.it)}</select><div class="sub av"></div></td><td><input value="${esc(x.d)}" placeholder="البيان"></td><td><input class="pu" value="${esc(x.u)}" list="dl_units" style="width:80px"></td><td><input type="number" min="0" step="any" value="${x.q??''}" style="width:85px" oninput="pcalc()"></td><td><input type="number" min="0" step="any" value="${x.g??x.p??''}" style="width:100px" oninput="pcalc()"><div class="sub lp"></div></td>${ds?`<td><input class="ds" type="number" min="0" max="99" step="any" value="${x.ds||''}" placeholder="0" style="width:65px" oninput="pcalc()"></td>`:''}<td class="lt">${f(L(x))}</td><td><button type="button" class="b s r" title="حذف البند" onclick="this.closest('tr').remove();pcalc()">✕</button></td></tr>`;
+const ped=(it,ds)=>`<div class="full" style="overflow-x:auto"><datalist id="dl_units">${listOf('l_units').map(u=>`<option value="${esc(u)}">`).join('')}</datalist><table id="it"${ds?' data-ds="1"':''}><thead><tr><th${D.catalog.length?'':' hidden'}>الصنف (من الدليل)</th><th>البيان</th><th>الوحدة</th><th>الكمية</th><th>السعر</th>${ds?'<th>خصم %</th>':''}<th>الإجمالي</th><th></th></tr></thead><tbody>${(it.length?it:[{}]).map(x=>prow(x,ds)).join('')}</tbody></table><div class="rwb"><button type="button" class="b o s" onclick="padd()">+ إضافة بند</button><b id="sm"></b></div></div>`;
+window.padd=()=>{$('#it tbody').insertAdjacentHTML('beforeend',prow({},$('#it').dataset.ds));pcalc()};
+const pgi=()=>$$('#it tbody tr').map(r=>{const i=r.querySelectorAll('td>input'),d=r.querySelector('.ds');return{it:r.querySelector('select').value,d:i[0].value.trim(),u:i[1].value.trim(),q:+i[2].value||0,p:+i[3].value||0,ds:d?+d.value||0:undefined}}).filter(x=>x.d);
+window.pcalc=()=>{if(!$('#it'))return;let s=0;$$('#it tbody tr').forEach(r=>{const i=r.querySelectorAll('td>input'),d=r.querySelector('.ds'),k=d?1-(+d.value||0)/100:1,pr=+i[3].value||0,t=L({q:i[2].value,p:Math.round(pr*k*1e4)/1e4});r.querySelector('.lt').textContent=f(t);s+=t;
+  const sl=r.querySelector('select'),av=r.querySelector('.av'),id=sl&&sl.value,x=(D.sup2&&D.sup2.x&&D.sup2.x[id])||{};if(av)av.textContent=(id&&canAvail())?'المتاح '+q3(D.avail[id]||0)+(x.o?' · تحت التوريد '+q3(x.o):''):'';
+  const lp=r.querySelector('.lp'),z=id&&lastP(id);if(lp){const df=z&&pr?Math.round((pr-z.l)/z.l*100):0;lp.innerHTML=z?`آخر سعر ${f(z.l)}${df?` <b style="color:var(${df>0?'--er':'--ok'})">${df>0?'▲':'▼'} ${Math.abs(df)}%</b>`:''}`:''}});
+  const v=$('#m [name=vat]'),vt=v?r2(s*(+v.value||0)/100):0;$('#sm').textContent=v?`قبل الضريبة ${f(r2(s))} — الضريبة ${f(vt)} — الإجمالي ${f(r2(s+vt))}`:'الإجمالي التقديري: '+f(r2(s))};
+dlg.addEventListener('input',e=>{if(e.target&&e.target.name==='vat'&&$('#it'))pcalc()});
+mdlHook=()=>window.pcalc();
+// عند اختيار صنف من المخزن: نملأ البيان والوحدة لو كانت فارغة
+dlg.addEventListener('change',e=>{
+  if(!(e.target&&e.target.matches&&e.target.matches('#it select.lk')))return;
+  const r=e.target.closest('tr'),i=r.querySelectorAll('td>input'),c=catItem(e.target.value),fi=((D.inv&&D.inv.items)||[]).find(z=>z.id==e.target.value)||{},z=lastP(e.target.value);
+  if(c){if(!i[0].value.trim())i[0].value=c.name;if(!i[1].value.trim())i[1].value=fi.u2||c.unit;if(!+i[3].value&&z)i[3].value=z.l}
+  window.pcalc();
+});
+
+const itemsView=(it,vat,rec)=>{
+  const sb=sum(it),showAv=canAvail()&&it.some(x=>x.it),showRec=Array.isArray(rec);
+  const hd=it.some(x=>x.ds),h=['م','البيان','الوحدة','الكمية','السعر'].concat(hd?['الخصم']:[],['الإجمالي']);if(showRec)h.push('المستلم');if(showAv)h.push('المتاح بالمخزن');
+  const rows=it.map((x,n)=>{const r=[n+1,esc(x.d)+(x.it&&catItem(x.it)?`<br><small class="mu">صنف مخزني: ${esc(catItem(x.it).code)}</small>`:''),esc(x.u),q3(x.q),f(x.g??x.p)].concat(hd?[x.ds?x.ds+'%':'—']:[],[f(L(x))]);if(showRec)r.push(q3(rec[n]||0)+' / '+q3(x.q));if(showAv)r.push(x.it?q3(D.avail[x.it]||0):'—');return r});
+  return `<div class="full" style="overflow-x:auto">${tbl(h,rows)}<p style="text-align:left"><b>${vat!=null?`قبل الضريبة: ${f(sb)} — الضريبة (${vat}%): ${f(r2(sb*vat/100))} — الإجمالي: ${f(sb+r2(sb*vat/100))}`:`الإجمالي التقديري: ${f(sb)}`}</b></p></div>`;
+};
+
+/* ---------- لوحة التحكم ---------- */
+V.p_dash=()=>{const me=D.user.username,all=is('admin','approver','procurement','finance'),po=D.po.filter(p=>p.st!='ملغي'),by={};po.forEach(p=>by[p.sup]=(by[p.sup]||0)+T(p));
+const e=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,6),mx=e[0]?e[0][1]:1,n=(l,s)=>l.filter(x=>x.st==s).length;
+const apPay=(D.acc.ap||[]).filter(x=>x.o>0.004).length,todo=(is('admin','approver')?n(D.pr,'جديد')+n(D.po,'مسودة'):0)+(is('admin','procurement')?n(D.pr,'معتمد')+(S().invLink?0:n(D.po,'معتمد')):0)+(is('admin','finance')?(S().accLink?apPay:n(D.po,'مستلم')):0)+D.pr.filter(x=>x.by==me&&x.st=='مرفوض').length;
+const cd=[['بانتظار إجراء منك',todo]];
+if(all)cd.push(['طلبات شراء جديدة',n(D.pr,'جديد')],['أوامر قيد التنفيذ',n(D.po,'مسودة')+n(D.po,'معتمد')+n(D.po,'مستلم جزئيًا')],['إجمالي المشتريات (ج.م)',f(po.reduce((s,p)=>s+T(p),0))],['مستحق السداد (ج.م)',S().accLink?f((D.acc.ap||[]).reduce((s,x)=>s+x.o,0)):f(po.filter(p=>['معتمد','مستلم جزئيًا','مستلم'].includes(p.st)).reduce((s,p)=>s+T(p),0))]);
+else cd.push(['إجمالي طلباتي',D.pr.length],['قيد الاعتماد',n(D.pr,'جديد')],['معتمدة',n(D.pr,'معتمد')+n(D.pr,'محوّل')],['مرفوضة',n(D.pr,'مرفوض')]);
+const lt=all?D.po.filter(p=>lateD(p)):[],M=lastMonths(6),mv=M.map(m=>[m[1],po.filter(p=>!['مسودة','مرفوض'].includes(p.st)&&String(p.date).startsWith(m[0])).reduce((s,p)=>s+T(p),0)]);if(all)cd.push(['توريدات متأخرة',lt.length,lt.length?'al':'','p_po']);
+return cardsH(cd)+
+(all?`<div class="g2"><div class="box"><h3>قيمة المشتريات خلال 6 أشهر (ج.م)</h3>${colChart(mv)}</div><div class="box"><h3>أعلى الموردين إنفاقًا</h3>${e.length?e.map(x=>hbr(supN(x[0]),x[1],mx,f(x[1]))).join(''):'<div class="empty">لا توجد أوامر توريد بعد</div>'}</div></div>`+(lt.length?`<div class="box"><h3>توريدات تجاوزت موعدها</h3>${tbl(['الأمر','المورد','موعد التسليم','التأخير','الاستلام',''],lt.sort((a,b)=>lateD(b)-lateD(a)).slice(0,8).map(p=>[p.no,esc(supN(p.sup)),p.dd,`<b style="color:var(--er)">${lateD(p)} يوم</b>`,recPct(p),btn('vpo',p.id,'عرض','o')]))}</div>`:''):'')+
+`<div class="box"><h3>آخر طلبات الشراء</h3>${tbl(['الرقم','التاريخ','الجهة','المشروع','التقدير','الحالة'],D.pr.slice(0,5).map(p=>[p.no,p.date,esc(dpl(p.dept)),esc(pjl(p.proj)),f(sum(p.items)),st(p.st)]))}</div>`+
+(all?`<div class="box"><h3>آخر أوامر التوريد</h3>${tbl(['الرقم','التاريخ','المورد','الإجمالي','الحالة'],D.po.slice(0,5).map(p=>[p.no,p.date,esc(supN(p.sup)),f(T(p)),st(p.st)]))}</div>`:'')};
+
+/* ---------- طلبات الشراء ---------- */
+V.p_pr=()=>{const me=D.user.username;return head('طلبات الشراء','npr','+ طلب شراء جديد')+`<div class="box">${tbl(['الرقم','التاريخ','مطلوب قبل','الطالب','الجهة','المشروع','التقدير (ج.م)','الأولوية','الحالة','إجراءات'],D.pr.map(x=>{const own=x.by==me;let b=btn('vpr',x.id,'عرض','o')+btn('ppr',x.id,'طباعة','g')+btn('pprx',x.id,'Excel','g');
+if(x.st=='جديد'&&is('admin','approver')&&(!own||is('admin')))b+=btn('ok',x.id,'اعتماد')+btn('rj',x.id,'رفض','r');
+if((own||is('admin'))&&['جديد','مرفوض'].includes(x.st))b+=btn('npr',x.id,x.st=='مرفوض'?'تعديل وإعادة إرسال':'تعديل','o');
+if(x.st=='معتمد'&&is('admin','procurement'))b+=btn('cv',x.id,'تحويل لأمر توريد','g');
+if(x.st=='معتمد'&&is('admin','procurement')&&A.nrfq)b+=btn('rfpr',x.id,'طلب عروض أسعار','o');
+b+=btn('cpr',x.id,'نسخ','o');
+if(x.st!='محوّل'&&(is('admin')||(own&&x.st=='جديد')))b+=btn('dpr',x.id,'حذف','r');
+const lt=x.need&&x.need<today()&&['جديد','معتمد'].includes(x.st);
+return[x.no,x.date,x.need?`<span${lt?' style="color:var(--er);font-weight:700"':''}>${esc(x.need)}</span>`:'—',esc(x.byName),esc(dpl(x.dept)),esc(pjl(x.proj)),f(sum(x.items)),x.prio&&x.prio!=='عادي'?st(x.prio):'عادي',st(x.st)+(x.st=='مرفوض'&&x.reason?`<br><small class="mu">${esc(x.reason)}</small>`:''),b]}))}</div>`};
+A.vpr=i=>{const x=ver('pr',i);mdl('طلب شراء '+x.no,kv('الرقم',x.no)+kv('الحالة',x.st)+kv('الطالب',x.byName)+kv('التاريخ',x.date)+kv('الجهة',dpl(x.dept))+kv('المشروع',pjl(x.proj))+kv('الأولوية',x.prio||'عادي')+kv('مطلوب قبل',x.need)+(x.reason?kv('سبب الرفض',x.reason):'')+(x.actBy?kv('آخر إجراء بواسطة',x.actBy):'')+itemsView(x.items)+attBox('PR',x.id)+(x.note?`<div class="full"><label>ملاحظات</label>${esc(x.note)}</div>`:'')+`<div class="full">${btn('ppr',x.id,'طباعة','g')} ${btn('pprx',x.id,'Excel','g')}</div>`,null)};
+A.cpr=i=>A.npr('',i);
+A.rfpr=i=>{A.jump&&A.jump('proc|p_rfq');A.nrfq();const e=$('#m [name=prId]');if(e){e.value=i;e.dispatchEvent(new Event('change',{bubbles:true}))}};
+A.npr=(i,cp)=>{const src=cp?ver('pr',cp):null,x=i?ver('pr',i):src?{items:src.items,dept:src.dept,proj:src.proj,note:src.note,prio:src.prio,date:today()}:{items:[],dept:D.user.dept||'',date:today()};mdl(i?'تعديل طلب شراء '+x.no:cp?'طلب شراء (نسخة من '+src.no+')':'طلب شراء جديد',dsl('الجهة / القسم الطالب',x.dept)+psl('المشروع / البرنامج',x.proj)+fld('التاريخ','date',x.date,'date')+fld('مطلوب قبل','need',x.need||'','date')+sel('الأولوية','prio',priO,x.prio||'عادي')+ped(x.items)+fld('ملاحظات','note',x.note,'ta','full'),()=>{const o=rd(),it=pgi();if(!o.dept.trim()||!it.length){toast('أدخل الجهة الطالبة وبندًا واحدًا على الأقل',1);return false}if(it.some(z=>z.q<=0)){toast('الكمية يجب أن تكون أكبر من صفر',1);return false}return run('savePR',{...o,items:it,id:i||undefined,ver:x.ver},'تم حفظ الطلب')})};
+A.ok=i=>{if(confirm('اعتماد هذا الطلب؟'))run('decidePR',{id:i,ver:ver('pr',i).ver,decision:'معتمد'},'تم اعتماد الطلب')};
+A.rj=i=>mdl('رفض الطلب '+ver('pr',i).no,fld('سبب الرفض (إلزامي)','reason','','ta','full'),()=>{const r=rd().reason.trim();if(!r){toast('اكتب سبب الرفض',1);return false}return run('decidePR',{id:i,ver:ver('pr',i).ver,decision:'مرفوض',reason:r},'تم رفض الطلب')},'تأكيد الرفض');
+A.dpr=i=>{if(confirm('تأكيد حذف الطلب؟'))run('delPR',{id:i},'تم الحذف')};
+A.cv=i=>A.npo('',i);
+/* طباعة طلب الشراء (A4 بنفس هوية أمر التوريد) / تصدير Excel */
+A.ppr=(i,xl)=>{const x=ver('pr',i);if(!x)return;const sb=sum(x.items),P=(l,t)=>t?`<p><b>${l}:</b> ${esc(t)}</p>`:'',ap=['معتمد','محوّل'].includes(x.st)&&x.actBy;
+docOut(printHead('طلب شراء')+`
+<div class="g"><div><h4>بيانات الطلب</h4>${P('رقم الطلب',x.no)+P('التاريخ',x.date)+P('الحالة',x.st)+P('الأولوية',x.prio)+P('مطلوب قبل',x.need)}</div><div><h4>الجهة الطالبة</h4>${P('الجهة / القسم',dpl(x.dept))+P('مقدّم الطلب',x.byName)+P('المشروع / البرنامج',pjl(x.proj))}</div></div>
+<table><thead><tr><th>م</th><th>البيان</th><th>الوحدة</th><th>الكمية</th><th>السعر التقديري</th><th>الإجمالي</th></tr></thead><tbody>${x.items.map((z,n)=>`<tr><td>${n+1}</td><td>${esc(z.d)}</td><td>${esc(z.u)}</td><td>${z.q}</td><td>${f(z.p)}</td><td>${f(L(z))}</td></tr>`).join('')}</tbody></table>
+<div class="tt"><p><span>الإجمالي التقديري (ج.م)</span><span>${f(sb)}</span></p></div>
+${x.st=='مرفوض'&&x.reason?`<p><b>سبب الرفض:</b> ${esc(x.reason)}</p>`:''}${x.note?`<p><b>ملاحظات:</b> ${esc(x.note)}</p>`:''}<div class="sg"><div>مقدّم الطلب<br>${esc(x.byName)}</div><div>${ap?'المعتمد<br>'+esc(x.actBy):'مدير الإدارة / المعتمد'}</div><div>إدارة المشتريات</div></div>`+printFoot(),'طلب شراء '+x.no,xl)};
+A.pprx=i=>A.ppr(i,1);
+
+/* ---------- أوامر التوريد ---------- */
+const recPct=p=>{if(!['معتمد','مستلم جزئيًا','مستلم','مدفوع'].includes(p.st))return '—';const tot=p.items.reduce((s,x)=>s+x.q*x.p,0)||1,got=p.items.reduce((s,x,i)=>s+Math.min(x.q,(p.rec||[])[i]||0)*x.p,0);return Math.round(got/tot*100)+'%'};
+const nx=p=>{
+  if(p.st=='مسودة')return['معتمد','اعتماد',['admin','approver']];
+  if(p.st=='معتمد'&&!S().invLink)return['مستلم','تأكيد الاستلام',['admin','procurement']];
+  if(p.st=='مستلم'&&!S().accLink)return['مدفوع','تسجيل السداد',['admin','finance']];
+  return null;
+};
+let PF='';window.poF=v=>{PF=v;render()};
+const POF=[['','كل الأوامر'],['open','المفتوحة'],['late','المتأخرة'],['draft','بانتظار الاعتماد'],['done','المستلمة والمسددة']];
+const poOk=p=>!PF||(PF==='open'?['معتمد','مستلم جزئيًا'].includes(p.st):PF==='late'?lateD(p)>0:PF==='draft'?p.st==='مسودة':['مستلم','مدفوع'].includes(p.st));
+V.p_po=()=>{const ac=S().accLink;return head('أوامر التوريد',is('admin','procurement')?'npo':'','+ أمر توريد جديد',`<select onchange="poF(this.value)">${POF.map(o=>`<option value="${o[0]}"${PF===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select>`)+`<div class="box">${tbl(['الرقم','التاريخ','المورد','موعد التسليم','الإجمالي (ج.م)','الاستلام'].concat(ac?['المسدد','المتبقي للمورد']:[]).concat(['الحالة','إجراءات']),D.po.filter(poOk).map(p=>{const n=nx(p),a=apOf(p.id),ld=lateD(p);
+return[esc(p.no)+(+p.rv?` <small class="mu">مراجعة ${+p.rv}</small>`:''),p.date,`<b>${esc(supN(p.sup))}</b>${p.prno?`<br><small class="mu">${esc(p.prno)}</small>`:''}`,p.dd?(ld?`<b style="color:var(--er)">${esc(p.dd)}</b><br><small style="color:var(--er)">متأخر ${ld} يوم</small>`:esc(p.dd)):'—',f(T(p)),recPct(p)].concat(ac?[a?f(a.p):'—',a?f(a.o):'—']:[]).concat([st(p.st),
+btn('vpo',p.id,'عرض','o')+(n&&is(...n[2])?btn('adv',p.id+'|'+n[0],n[1]):'')+(canPayNow(p)?btn('pay',p.id,'سداد','g'):'')+(['معتمد','مستلم جزئيًا'].includes(p.st)&&is('admin','procurement')?btn('cls',p.id,'إغلاق الاستلام','o'):'')+btn('pp',p.id,'طباعة','g')+btn('ppx',p.id,'Excel','g')+(['مسودة','مرفوض'].includes(p.st)&&is('admin','procurement')?btn('npo',p.id,p.st=='مرفوض'?'تعديل وإعادة إرسال':'تعديل','o'):'')+(p.st=='مسودة'&&is('admin','approver')&&(p.by!==D.user.username||is('admin'))?btn('rpo',p.id,'رفض','r'):'')+(p.st=='معتمد'&&!(p.rec||[]).some(z=>+z>0)&&is('admin','procurement')?btn('opo',p.id,'إعادة فتح للتعديل','o'):'')+(is('admin','procurement')?btn('cpo',p.id,'نسخ','o'):'')+(['مسودة','معتمد'].includes(p.st)&&is('admin','procurement')?btn('adv',p.id+'|ملغي','إلغاء','o'):'')+(is('admin')&&['مسودة','ملغي'].includes(p.st)?btn('dpo',p.id,'حذف','r'):'')])}))}</div>`};
+A.rpo=i=>{const p=ver('po',i);mdl('رفض أمر التوريد '+p.no,`<div class="full mu">يعود الأمر لمسؤول المشتريات مع السبب ليعدّله ويعيد إرساله.</div>`+fld('سبب الرفض (إلزامي)','reason','','ta','full'),()=>{const r=rd().reason.trim();if(!r){toast('اكتب سبب الرفض',1);return false}return run('rejectPO',{id:i,ver:p.ver,reason:r},'تم رفض أمر التوريد')},'تأكيد الرفض')};
+A.opo=i=>{const p=ver('po',i);mdl('إعادة فتح '+p.no+' للتعديل',`<div class="full mu">يعود الأمر مسودة برقم مراجعة جديد ويحتاج اعتمادًا من جديد. لا يُعاد فتح أمر استُلم منه شيء.</div>`+fld('سبب التعديل (إلزامي)','reason','','ta','full'),()=>{const r=rd().reason.trim();if(!r){toast('اكتب سبب التعديل',1);return false}return run('reopenPO',{id:i,ver:p.ver,reason:r},'أُعيد فتح الأمر').then(z=>{if(z!==false)setTimeout(()=>A.npo(i),60);return z!==false})},'إعادة فتح')};
+A.cpo=i=>A.npo('','',i);
+A.vpo=i=>{const p=ver('po',i),s=D.sup.find(x=>x.id==p.sup)||{};mdl('أمر توريد '+p.no,kv('الرقم',p.no+(+p.rv?' (مراجعة '+p.rv+')':''))+kv('الحالة',p.st)+kv('المورد',s.name)+kv('التاريخ',p.date)+kv('طلب الشراء',p.prno)+kv('المشروع',pjl(p.proj))+kv('موقع التسليم',p.loc)+kv('تاريخ التسليم',p.dd?p.dd+(lateD(p)?' — متأخر '+lateD(p)+' يوم':''):'')+(p.rfq?kv('عروض الأسعار',p.rfq):'')+kv('نسبة الاستلام',recPct(p))+(Array.isArray(p.inv)&&p.inv.some(z=>+z)?kv('المفوتر (كميات)',p.inv.map((z,n)=>q3(z||0)+' / '+q3((p.items[n]||{}).q||0)).join(' ، ')):'')+(S().accLink&&apOf(p.id)?kv('المفوتر (شامل الضريبة)',f(apOf(p.id).b))+kv('المسدد',f(apOf(p.id).p))+kv('المتبقي للمورد',f(apOf(p.id).o)):'')+(p.actBy?kv('آخر إجراء بواسطة',p.actBy):'')+itemsView(p.items,p.vat,p.rec)+attBox('PO',p.id)+(p.note?`<div class="full"><label>ملاحظات</label>${esc(p.note)}</div>`:'')+`<div class="full">${btn('pp',p.id,'طباعة','g')} ${btn('ppx',p.id,'Excel','g')}</div>`,null)};
+A.adv=i=>{const[id,to]=i.split('|');if(confirm(to=='ملغي'?'تأكيد إلغاء أمر التوريد؟':'تأكيد الإجراء؟'))run('advancePO',{id,ver:ver('po',id).ver,to},'تم تحديث الحالة')};
+A.cls=i=>{const p=ver('po',i);mdl('إغلاق استلام '+p.no,`<div class="full mu">يُستخدم للخدمات (بدون استلام مخزني) أو لإقفال أمر استلم جزئيًا ولن يُورَّد باقيه. بعد الإغلاق يصبح الأمر "مستلم" وجاهزًا للسداد.</div>`+fld('سبب الإغلاق (إلزامي)','reason','','ta','full'),()=>{const r=rd().reason.trim();if(!r){toast('اكتب سبب الإغلاق',1);return false}return run('closeReceipt',{id:i,ver:p.ver,reason:r},'تم إغلاق الاستلام')},'تأكيد الإغلاق')};
+A.dpo=i=>{if(confirm('تأكيد حذف أمر التوريد نهائيًا؟'))run('delPO',{id:i},'تم الحذف')};
+A.npo=(i,prId,cp)=>{const from=prId?ver('pr',prId):null,src=cp?ver('po',cp):null,act=D.sup.filter(z=>z.st!=='موقوف');if(!act.length){toast('أضف مورّدًا أولًا',1);return}
+const guess=from?(from.items.map(z=>((D.inv&&D.inv.items)||[]).find(k=>k.id==z.it)).find(z=>z&&z.sup)||{}).sup||(from.items.map(z=>lastP(z.it)).find(z=>z&&z.s)||{}).s||'':'';
+const x=i?ver('po',i):src?{...src,date:today(),dd:'',prno:'',no:''}:{items:from?from.items.map(z=>({...z})):[],date:today(),vat:S().vat,pay:S().poPay||'تحويل بنكي',term:S().poTerm||'',note:S().poNote||'',proj:from?from.proj:'',prno:from?from.no:'',sup:guess,dd:from&&from.need?from.need:''};
+const all=i&&!act.some(z=>z.id==x.sup)?act.concat(D.sup.filter(z=>z.id==x.sup)):act;
+mdl(i?'تعديل أمر توريد '+x.no:src?'أمر توريد (نسخة من '+src.no+')':'أمر توريد جديد',sec('المورد والشروط')+sel('المورد','sup',[['','— اختر المورد —']].concat(all.map(z=>[z.id,(z.code?z.code+' · ':'')+z.name])),x.sup||'','full f1')+fld('التاريخ','date',x.date,'date')+fld('تاريخ التسليم','dd',x.dd,'date')+fld('موقع التسليم','loc',x.loc)+psl('المشروع / البرنامج',x.proj)+fld('رقم طلب الشراء','prno',x.prno)+fld('طريقة الدفع','pay',x.pay)+fld('مدة السداد','term',x.term)+fld('الضريبة %','vat',x.vat,'number')+sec('البنود')+ped(x.items,1)+fld('ملاحظات','note',x.note,'ta','full'),()=>{const o=rd(),it=pgi();if(!o.sup){toast('اختر المورد',1);return false}if(!it.length||it.some(z=>z.q<=0)){toast('أضف بندًا واحدًا على الأقل بكمية أكبر من صفر',1);return false}if(it.some(z=>!(z.p>0))){toast('أدخل سعرًا أكبر من صفر لكل بند',1);return false}return run('savePO',{...o,items:it,id:i||undefined,ver:i?x.ver:undefined,prId:from?from.id:undefined},'تم حفظ أمر التوريد')});
+useList('pay','l_pay');useList('term','l_terms');useList('loc','l_loc',((D.inv&&D.inv.wh)||[]).map(w=>w.name));
+if(from)$('#m [name=prno]').readOnly=true;
+const ss=$('#m [name=sup]'),sy=ini=>{const z=D.sup.find(k=>k.id==ss.value);if(!z)return;const t=$('#m [name=term]');if(z.terms&&(!ini||!i))t.value=z.terms;const dd=$('#m [name=dd]');if(z.lead&&dd&&!dd.value){dd.value=new Date(Date.now()+z.lead*864e5).toISOString().slice(0,10);dd.dispatchEvent(new Event('change',{bubbles:true}))}};
+ss.addEventListener('change',()=>sy());if(!i&&!src&&x.sup)sy(1)};
+A.pp=(i,x)=>{const p=ver('po',i),s=D.sup.find(x=>x.id==p.sup)||{},sb=sum(p.items),v=VT(p),P=(l,t)=>`<p><b>${l}:</b> ${esc(t)}</p>`;
+docOut(printHead('أمر توريد')+`
+<div class="g"><div><h4>بيانات أمر التوريد</h4>${P('رقم الأمر',p.no+(+p.rv?' (مراجعة '+p.rv+')':''))+P('التاريخ',p.date)+P('رقم طلب الشراء',p.prno)+P('المشروع',pjl(p.proj))}</div><div><h4>بيانات المورد</h4>${P('الاسم',s.name)+(s.contact?P('المسؤول',s.contact):'')+P('العنوان',s.addr)+P('الهاتف',s.phone)+P('الرقم الضريبي',s.tax)}</div><div><h4>بيانات التسليم</h4>${P('الموقع',p.loc)+P('تاريخ التسليم',p.dd)}</div><div><h4>شروط الدفع</h4>${P('طريقة الدفع',p.pay)+P('مدة السداد',p.term)}</div></div>
+<table><thead><tr><th>م</th><th>البيان</th><th>الوحدة</th><th>الكمية</th><th>سعر الوحدة</th>${p.items.some(x=>x.ds)?'<th>الخصم</th>':''}<th>الإجمالي</th></tr></thead><tbody>${p.items.map((x,n)=>`<tr><td>${n+1}</td><td>${esc(x.d)}</td><td>${esc(x.u)}</td><td>${q3(x.q)}</td><td>${f(x.g??x.p)}</td>${p.items.some(z=>z.ds)?`<td>${x.ds?x.ds+'%':'—'}</td>`:''}<td>${f(L(x))}</td></tr>`).join('')}</tbody></table>
+<div class="tt"><p><span>الإجمالي قبل الضريبة</span><span>${f(sb)}</span></p><p><span>الضريبة (${p.vat}%)</span><span>${f(v)}</span></p><p><span>الإجمالي النهائي (ج.م)</span><span>${f(sb+v)}</span></p></div>
+${p.note?`<p><b>ملاحظات:</b> ${esc(p.note)}</p>`:''}<div class="sg"><div>أعدّه<br>${esc(p.byName)}</div><div>المدير المالي</div><div>المدير التنفيذي / الختم</div></div>`+printFoot(),'أمر توريد '+p.no,x)};
+A.ppx=i=>A.pp(i,1);
+
+/* ---------- الموردون ---------- */
+let SF='';window.suF=v=>{SF=v;render()};
+const balH=b=>b==null?'—':Math.abs(b)<0.005?'0.00':`<span style="color:var(${b>0?'--er':'--ok'})" title="${b>0?'مستحق للمورد':'مستحق على المورد'}">${f(Math.abs(b))} ${b>0?'دائن':'مدين'}</span>`;
+V.p_sup=()=>{const cs=[...new Set(D.sup.map(s=>s.cat).filter(Boolean))].sort(),L=D.sup.filter(s=>!SF||s.cat===SF);
+ return head('الموردون','nsup','+ مورد جديد',cs.length>1?`<select onchange="suF(this.value)"><option value="">كل الأنشطة</option>${cs.map(c=>`<option${SF===c?' selected':''}>${esc(c)}</option>`).join('')}</select>`:'')+`<div class="box">${tbl(['الكود','المورد','النشاط','الهاتف','مدة السداد','الأوامر','إجمالي التعامل','الرصيد الختامي','الحالة','إجراءات'],L.map(s=>{const o=D.po.filter(p=>p.sup==s.id&&!['ملغي','مرفوض'].includes(p.st));return[esc(s.code||'—'),`<b>${esc(s.name)}</b>${s.contact?`<br><small class="mu">${esc(s.contact)}</small>`:''}`,esc(s.cat)||'—',esc(s.phone)||'—',esc(s.terms)||'—',o.length+(s.donN?' + '+s.donN+' تحصيل':''),f(o.reduce((a,p)=>a+T(p),0)+(s.donTot||0)),balH(s.bal),st(s.st==='موقوف'?'موقوف':'نشط'),btn('vsup',s.id,'عرض','o')+(typeof A.sst==='function'&&D.acc&&D.acc.linked&&D.user.mods.acc?btn('sst',s.id,'كشف حساب','g'):'')+btn('nsup',s.id,'تعديل','o')+btn('dsup',s.id,'حذف','r')]}))}</div>`};
+A.vsup=i=>{const s=D.sup.find(z=>z.id==i),o=D.po.filter(p=>p.sup==i);if(!s)return;
+ mdl('المورد '+s.name,kv('الكود',s.code)+kv('النشاط',s.cat)+kv('الحالة',s.st||'نشط')+kv('المسؤول',s.contact)+kv('الهاتف',[s.phone,s.phone2].filter(Boolean).join(' / '))+kv('البريد',s.email)+kv('العنوان',s.addr)+kv('الرقم الضريبي',s.tax)+kv('السجل التجاري',s.cr)+kv('مدة السداد',s.terms)+kv('مدة التوريد المعتادة',s.lead?s.lead+' يوم':'')+kv('الحساب البنكي',s.bank)+(s.note?`<div class="full"><label>ملاحظات</label>${esc(s.note)}</div>`:'')
+ +`<div class="full"><h4>أوامر التوريد (${o.length})</h4>${tbl(['الرقم','التاريخ','موعد التسليم','الإجمالي','الاستلام','الحالة'],o.slice(0,60).map(p=>[esc(p.no),p.date,esc(p.dd)||'—',f(T(p)),recPct(p),st(p.st)]))}</div>`+attBox('SUP',i),null)};
+A.nsup=i=>{const x=i?D.sup.find(s=>s.id==i):{st:'نشط'};mdl(i?'تعديل مورد '+(x.code||''):'مورد جديد',sec('بيانات المورد')+fld('اسم المورد','name',x.name,'text','full f1')+fld('النشاط','cat',x.cat)+sel('الحالة','st',[['نشط','نشط'],['موقوف','موقوف (لا يظهر في الأوامر الجديدة)']],x.st||'نشط')+sec('التواصل')+fld('المسؤول','contact',x.contact)+fld('الهاتف','phone',x.phone)+fld('هاتف آخر','phone2',x.phone2)+fld('البريد الإلكتروني','email',x.email)+fld('العنوان','addr',x.addr,'text','full f1')
+ +sec('الشروط والبيانات المالية')+fld('مدة السداد المعتادة','terms',x.terms)+fld('مدة التوريد (أيام)','lead',x.lead||'','number')+fld('الرقم الضريبي','tax',x.tax)+fld('السجل التجاري','cr',x.cr)+fld('الحساب البنكي / المحفظة','bank',x.bank,'text','full f1')+fld('ملاحظات','note',x.note,'ta','full'),()=>{const o=rd();if(!o.name.trim()){toast('أدخل اسم المورد',1);return false}return run('saveSup',{...o,id:i||undefined},'تم حفظ المورد')});
+ useList('cat','l_scat',[...new Set(D.sup.map(s=>s.cat).filter(Boolean))]);useList('terms','l_terms')};
+A.dsup=i=>{if(confirm('تأكيد حذف المورد؟'))run('delSup',{id:i},'تم الحذف')};
+})();
