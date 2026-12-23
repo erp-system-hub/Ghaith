@@ -4,8 +4,8 @@
    ===================================================================== */
 (()=>{
 const T0=()=>today();
-A.jump=i=>{const [m,v]=String(i).split('|');if(typeof closePg==='function'&&!closePg())return;if(!MODS[m]||!avMods().includes(m)){toast('ليس لديك وصول لهذه الشاشة',1);return}
-  UX.home=false;UX.fold=false;mod=m;view=v;LASTV[m]=v;render();window.scrollTo(0,0)};
+A.jump=i=>pgThen(()=>{const [m,v]=String(i).split('|');if(!MODS[m]||!avMods().includes(m)){toast('ليس لديك وصول لهذه الشاشة',1);return}
+  UX.home=false;UX.fold=false;mod=m;view=v;LASTV[m]=v;render();window.scrollTo(0,0)});
 const can=(m,v)=>{try{return avMods().includes(m)&&MODS[m].nav().some(n=>n[0]===v&&tl(v)!=='x')}catch(e){return false}};
 window.canGo=can;
 
@@ -43,9 +43,10 @@ const todos=()=>{const t=T0(),L=[],me=D.user.username,ad=is('admin'),add=(k,m,v,
 window.todoList=todos;
 
 /* ---------- إجراءات سريعة ---------- */
-const quick=()=>[['proc','p_pr','npr','طلب شراء'],['inv','i_req','nreq','طلب صرف'],['don','d_don','ndn','تسجيل تبرع'],['ben','b_aid','nad2','مساعدة'],['inv','i_grn','ngrn','استلام مخزني'],['mfg','m_mo','nmo','أمر تصنيع'],['acc','c_je','nje','قيد يومية'],['hr','h_lv','nlv','طلب إجازة']]
-  .filter(q=>can(q[0],q[1])&&typeof A[q[2]]==='function'&&tl(q[1])!=='r'&&canV('c',q[1])&&!(q[0]==='inv'&&iis('viewer')&&!is('admin'))).slice(0,5);
-A.qk=i=>{const [m,v,a]=i.split('|');A.jump(m+'|'+v);A[a]('')};
+const quick=n=>[['proc','p_pr','npr','طلب شراء'],['inv','i_req','nreq','طلب صرف'],['don','d_don','ndn','تسجيل تبرع'],['ben','b_aid','nad2','مساعدة'],['inv','i_grn','ngrn','استلام مخزني'],['mfg','m_mo','nmo','أمر تصنيع'],['acc','c_je','nje','قيد يومية'],['hr','h_lv','nlv','طلب إجازة']]
+  .filter(q=>can(q[0],q[1])&&typeof A[q[2]]==='function'&&tl(q[1])!=='r'&&canV('c',q[1])&&!(q[0]==='inv'&&iis('viewer')&&!is('admin'))).slice(0,n||5);
+window.quickActs=()=>quick(9);
+A.qk=i=>pgThen(()=>{const [m,v,a]=i.split('|');A.jump(m+'|'+v);A[a]('')});
 
 /* ---------- الرئيسية ---------- */
 const kfmt=n=>{n=+n||0;const a=Math.abs(n);return a>=1e6?(n/1e6).toLocaleString('en-US',{maximumFractionDigits:2})+' مليون':a>=1e4?Math.round(n).toLocaleString('en-US'):n.toLocaleString('en-US',{maximumFractionDigits:0})};
@@ -55,7 +56,7 @@ window.lastMonths=months;
 const colChart=(L)=>{const mx=Math.max(1,...L.map(x=>x[1]));return `<div class="gch">${L.map(x=>`<div title="${esc(x[0])}: ${f(x[1])} ج.م"><b>${x[1]?kfmt(x[1]):''}</b><i style="height:${Math.max(3,x[1]/mx*140)}px"></i>${esc(x[0])}</div>`).join('')}</div>`};
 window.colChart=colChart;
 window.homeView=()=>{const h=new Date().getHours(),u=D.user,ks=avMods(),L=D.__core?[]:todos(),q=quick();
-  const hi=`<div class="hi"><div><h1>${h<12?'صباح الخير':'مساء الخير'}، ${esc(u.name)}</h1><p>${new Date().toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}${u.profName?' — '+esc(u.profName):''}</p></div>${D.__core?'':`<div style="display:flex;gap:7px;flex-wrap:wrap">${q.map((x,i)=>`<button class="b ${i?'o':''}" data-a="qk" data-i="${x[0]}|${x[1]}|${x[2]}">${svg('plus',16)}${x[3]}</button>`).join('')}</div>`}</div>`;
+  const hi=`<div class="hi"><canvas aria-hidden="true"></canvas><div><h1>${h<12?'صباح الخير':'مساء الخير'}، ${esc(u.name)}</h1><p>${new Date().toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}${u.profName?' — '+esc(u.profName):''}</p></div>${D.__core?'':`<div class="qa">${q.map((x,i)=>`<button class="b ${i?'o':''}" data-a="qk" data-i="${x[0]}|${x[1]}|${x[2]}">${svg('plus',16)}${x[3]}</button>`).join('')}</div>`}</div>`;
   const apps=`<div class="apps">${ks.map(k=>{const n=D.__core?0:UX.pending(k);return `<button class="app" data-a="mod" data-i="${k}"><i>${svg(k,21)}</i><b>${esc(UX.title(k))}</b>${n?`<em>${n}</em>`:''}</button>`}).join('')}</div>`;
   if(D.__core)return hi+apps+'<div class="cards">'+'<div class="sk"></div>'.repeat(4)+'</div><div class="g2"><div class="sk" style="height:260px"></div><div class="sk" style="height:260px"></div></div>';
   const M=months(6),dn=can('don','d_don')||can('don','d_dash')?(D.don&&D.don.donations):null,ok=(dn||[]).filter(x=>!['مسودة','مرفوض','ملغي'].includes(x.st));
@@ -108,16 +109,11 @@ const shut=e=>document.querySelectorAll('.ram[open]').forEach(x=>{if(!e||!x.cont
 document.addEventListener('click',shut);addEventListener('scroll',e=>{if(document.querySelector('.ram[open]')&&!(e.target.closest&&e.target.closest('.ram')))shut()},true);
 
 /* ---------- الجداول: رأس ثابت أثناء النزول إن اتسعت، وإكمال الصفوف عند الاقتراب من النهاية ---------- */
-// الجدول الأعرض من الشاشة: الأرقام والنصوص القصيرة على سطر واحد، والنصوص الطويلة بعرض مريح، وعمود الإجراءات ثابت أثناء التحريك الأفقي
-const cellW=r=>{if(r.dataset.cw)return;r.dataset.cw=1;for(const c of r.cells){if(c.className||c.querySelector('input,select,.b'))continue;const n=c.textContent.trim().length;if(n)c.classList.add(n<=18?'nw':'tx')}};
-const wide=(b,t)=>{if(t.matches('.lnt,.pm,.gtt,.atg,.wide')||!t.tHead||!t.tBodies[0]||b.scrollWidth<=b.clientWidth+1)return;
-  t.classList.add('wide');[...t.tBodies[0].rows].forEach(cellW);const l=t.tHead.rows[0].cells,x=l[l.length-1];if(x&&t.tBodies[0].querySelector('tr > td:last-child .b'))t.classList.add('sact')};
-const fit=()=>document.querySelectorAll('#v .box').forEach(b=>{const t=b.querySelector(':scope > table');if(!t)return;b.classList.remove('fit');wide(b,t);if(t.rows.length>12&&b.scrollWidth<=b.clientWidth+1)b.classList.add('fit')});
-let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(fit,150)});
+const fit=()=>{if(window.fitAll)fitAll()};   // ملاءمة الجداول للمساحة: mod-fit.js
 const more=b=>{const l=b.closest('.lst'),t=l&&l.parentElement.querySelector('table[data-lz]');if(!t){b.remove();return}if(!tblMore(t,250))b.remove()};
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-more]');if(b)more(b)});
 const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&e.target.isConnected)more(e.target)}),{rootMargin:'600px'}):null;
-window.rowsAdded=(t,rows)=>{const w=t.classList.contains('wide');rows.forEach(r=>{if(w)cellW(r);const c=r.cells[r.cells.length-1];if(c)menuRow(c)})};
+window.rowsAdded=(t,rows)=>{rows.forEach(r=>{const c=r.cells[r.cells.length-1];if(c)menuRow(c)})};
 window.lstCount=()=>document.querySelectorAll('#v .box > table').forEach(t=>{const l=t.parentElement.querySelector('.lst span');if(!l)return;const R=[...t.tBodies[0].rows].filter(r=>!r.classList.contains('tot')&&!(r.cells.length===1)),v=R.filter(r=>!r.hidden&&!r.dataset.dr).length;l.textContent=(v===R.length?v:v+' من '+R.length)+' سجل'});
 window.viewDone=v=>{layForm(v);menus(v);fit();if(io)v.querySelectorAll('[data-more]').forEach(b=>io.observe(b))};
 {const o=window.mdl;window.mdl=function(){o.apply(this,arguments);const m=$('#mb');layForm(m);menus(m);
@@ -128,5 +124,5 @@ window.viewDone=v=>{layForm(v);menus(v);fit();if(io)v.querySelectorAll('[data-mo
 /* كثافة العرض (مريح/مضغوط) تفضيل لكل جهاز */
 const dens=()=>{let d='';try{d=localStorage.getItem('gh_dens')||''}catch(e){}document.documentElement.toggleAttribute('data-dens',!!d);if(d)document.documentElement.setAttribute('data-dens',d)};dens();
 A.dens=k=>{try{k?localStorage.setItem('gh_dens',k):localStorage.removeItem('gh_dens')}catch(e){}dens();if(D.user)render()};
-{const o=window.render;window.render=function(){o.apply(this,arguments);if(window.upBar)upBar()}}
+{const o=window.render;window.render=function(){o.apply(this,arguments);if(window.upBar)upBar();const h=document.querySelector('#v .hi>canvas');if(h&&window.FX)FX.hero(h)}}
 })();

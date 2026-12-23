@@ -137,7 +137,7 @@ A.npi=async i=>{if(!canW())return;DMT=0;await dimsLoad();const x=i?piFind(i):{da
    else $('#pix tbody').innerHTML=x.items.map(l=>exRow(l,0)).join('')||exRow({},0);
    const vi=$('#m [name=vatAmt]');if(vi)vi.dataset.auto='0';piCalc()}
 };
-A.dpi=i=>{if(confirm('حذف مسودة الفاتورة؟'))run('delPinv',{id:i},'تم الحذف')};
+A.dpi=async i=>{if(await ask('حذف مسودة الفاتورة؟'))run('delPinv',{id:i},'تم الحذف')};
 A.ppi=i=>{const x=piFind(i);if(!x)return;
   mdl('ترحيل فاتورة المشتريات '+x.no,kv('المورد',x.supName)+kv('رقم فاتورة المورد',x.supNo)+kv('الإجمالي',f(x.total))+kv('المطابقة',x.match)
    +(x.po?`<div class="full">فرق السعر: <b>${f(x.dPrice)}</b> — فرق الضريبة: <b>${f(x.dVat)}</b> — بنود إضافية: <b>${f(x.extra)}</b><br><small class="mu">تُرحَّل هذه الفروق فقط على حساب المورد (قيد الاستلام قائم ولا يتكرر).${x.match==='مطابقة'?' الفاتورة مطابقة تمامًا فلن يُنشأ قيد.':''}</small></div>`:`<div class="full mu">فاتورة مباشرة: مدين ${x.items.some(l=>l.k==='s')?'المخزون (للأصناف المخزنية، وتدخل '+esc(x.whName||'المخزن')+') و':''}المصروف / الأصل الثابت + الضريبة، دائن المورد.${x.items.some(l=>l.k==='a')?' عند الترحيل يُسجَّل اقتناء الأصل (أو الأصول) وتتحدّث تكلفته بصافي سعر الفاتورة.':''}</div>`),

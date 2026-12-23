@@ -17,7 +17,7 @@ MODS.ben={title:'المستفيدون',has:()=>D.user.mods.ben&&D.ben,nav:()=>[[
 
 V.b_ben=()=>{const L=BN().list;
   return head('سجل المستفيدين',canW()?'nbn':'','+ مستفيد')+`<div class="box">${tbl(['الكود','الاسم','الرقم القومي','المدينة','الفئة','الأسرة','الدخل','الحالة',''],L.map(b=>[esc(b.code),`<b>${esc(b.name)}</b>`,esc(b.nid),esc(b.city),esc(b.cat),b.hh||'',b.income?f(b.income):'',st(b.st),(canW()?btn('nbn',b.id,'تعديل','o'):'')+btn('bhs',b.id,'السجل','g')+(isM()&&!BN().aid.some(a=>a.ben===b.id)?btn('dbn',b.id,'حذف','r'):'')]))}</div><p class="mu">يمنع النظام تكرار الرقم القومي (يُطبَّع من الأرقام العربية)، وينبّه عند تطابق الاسم. بيانات المستفيدين لا يراها إلا من له صلاحية هذا المديول.</p>`};
-A.dbn=i=>{const b=bO(i);if(confirm('حذف المستفيد '+b.name+'؟ يُسمح فقط لمن ليست له مساعدات مسجلة.'))run('delBen',{id:i,ver:b.ver},'تم الحذف')};
+A.dbn=async i=>{const b=bO(i);if(await ask('حذف المستفيد '+b.name+'؟ يُسمح فقط لمن ليست له مساعدات مسجلة.'))run('delBen',{id:i,ver:b.ver},'تم الحذف')};
 A.nbn=i=>{const x=i?bO(i):{st:'نشط'};
   mdl(i?'تعديل مستفيد':'مستفيد جديد',fld('الاسم','name',x.name,'text','full')+fld('الرقم القومي (14 رقمًا)','nid',x.nid)+sel('النوع','gender',[['','—'],['ذكر','ذكر'],['أنثى','أنثى']],x.gender||'')+fld('تاريخ الميلاد','birth',x.birth,'date')+fld('الهاتف','phone',x.phone)+fld('المدينة/المنطقة','city',x.city)+fld('العنوان','addr',x.addr,'text','full')+fld('عدد أفراد الأسرة','hh',x.hh,'number')+fld('الدخل الشهري','income',x.income,'number')+fld('الفئة (أيتام، أرامل، ذوو إعاقة…)','cat',x.cat)+(i?sel('الحالة','st',opt(['نشط','موقوف','مستبعد']),x.st):'')+fld('ملاحظات','note',x.note,'text','full')+(i?attBox('BEN',i):''),
   ()=>{const o=rd();if(i){o.id=i;o.ver=x.ver}return run('saveBen',o,'تم الحفظ')});if(i)attInit&&attInit()};
@@ -29,7 +29,7 @@ const evOpts=(cur)=>[['','— بدون قافلة / حدث —']].concat(EVL().f
 V.b_prog=()=>{const L=BN().progs;
   return head('برامج المساعدات',isM()?'npg':'','+ برنامج')+`<div class="box">${tbl(['الكود','البرنامج','القافلة / الحدث','المشروع','الموازنة','المعتمد/المصروف','المتبقي','الفترة','الحالة',''],L.map(p=>[esc(p.code),`<b>${esc(p.name)}</b>`,esc(evN(p.event)),esc(p.proj||'—'),p.budget?f(p.budget):'بلا سقف',f(p.used),p.budget?f(p.budget-p.used):'—',esc((p.start||'')+(p.end?' ← '+p.end:'')),st(p.st),isM()?btn('npg',p.id,'تعديل','o')+btn('dpg',p.id,'حذف','r'):'']))}</div>`};
 A.npg=i=>{const x=i?pO(i):{st:'جاري'};mdl(i?'تعديل برنامج':'برنامج جديد',fld('اسم البرنامج','name',x.name,'text','full')+sel('القافلة / الحدث (اختياري — تحدد مشاريع الصرف)','event',evOpts(x.event),x.event||'','full')+fld('المشروع (كود) — اتركه فارغًا لو للقافلة عدة مشاريع تُختار عند الصرف','proj',x.proj)+fld('سقف الموازنة (0 = بلا سقف)','budget',x.budget,'number')+fld('من','start',x.start,'date')+fld('إلى','end',x.end,'date')+sel('الحالة','st',opt(['جاري','مغلق']),x.st)+fld('ملاحظات','note',x.note,'text','full'),()=>{const o=rd();if(i){o.id=i;o.ver=x.ver}return run('saveProg',o,'تم الحفظ')})};
-A.dpg=i=>{if(confirm('حذف البرنامج؟'))run('delProg',{id:i},'تم الحذف')};
+A.dpg=async i=>{if(await ask('حذف البرنامج؟'))run('delProg',{id:i},'تم الحذف')};
 
 V.b_aid=()=>{const L=BN().aid;
   return head('المساعدات',canW()?'nad2':'','+ مساعدة')+`<div class="box">${tbl(['الرقم','التاريخ','المستفيد','البرنامج','القافلة / المشروع','النوع','المبلغ/القيمة','التفاصيل','الحالة','أعدّها',''],L.map(a=>[esc(a.no),esc(a.date),esc(bN(a.ben)),esc(pN(a.prog)),esc((a.event?evN(a.event):'')+(a.event&&a.proj?' / ':'')+(a.proj||'')||'—'),esc(a.kind),a.kind==='عيني'&&a.st!=='مصروف'?'<span class="mu">بالصنف</span>':f(a.amount),a.kind==='عيني'?esc(a.items.map(x=>iN(x.item)+' × '+x.q).join('، ')):esc(a.note),st(a.st)+(a.st==='مرفوض'&&a.reason?`<br><small class="mu">${esc(a.reason)}</small>`:''),esc(a.byName),
@@ -61,8 +61,8 @@ dlg.addEventListener('change',e=>{if(e.target&&e.target.name&&['kind','prog','ev
 const _nad2=A.nad2;A.nad2=i=>{_nad2(i);setTimeout(aidSync,0)};
 A.bapd=i=>{const a=BN().aid.find(x=>x.id==i);run('decideAid',{id:i,ver:a.ver,decision:'معتمد'},'تم الاعتماد')};
 A.apr=i=>{const a=BN().aid.find(x=>x.id==i);mdl('رفض المساعدة '+a.no,fld('السبب','reason','','text','full'),()=>run('decideAid',{id:i,ver:a.ver,decision:'مرفوض',reason:rd().reason},'تم الرفض'),'رفض')};
-A.api=i=>{const a=BN().aid.find(x=>x.id==i);if(confirm('صرف الأصناف من المخزن للمستفيد؟'))run('issueAid',{id:i,ver:a.ver},'تم الصرف المخزني')};
-A.apc=i=>{const a=BN().aid.find(x=>x.id==i);if(confirm('إلغاء المساعدة؟'))run('cancelAid',{id:i,ver:a.ver},'تم الإلغاء')};
+A.api=async i=>{const a=BN().aid.find(x=>x.id==i);if(await ask('صرف الأصناف من المخزن للمستفيد؟'))run('issueAid',{id:i,ver:a.ver},'تم الصرف المخزني')};
+A.apc=async i=>{const a=BN().aid.find(x=>x.id==i);if(await ask('إلغاء المساعدة؟'))run('cancelAid',{id:i,ver:a.ver},'تم الإلغاء')};
 
 V.b_rep=()=>{const r=RS.res;
   return head('تقارير المستفيدين','')+`<div class="box"><div class="db" id="brf2">${fld('من','from',RS.from,'date')}${fld('إلى','to',RS.to,'date')}${sel('البرنامج','prog',[['','كل البرامج']].concat(BN().progs.map(p=>[p.id,p.code+' · '+p.name])),RS.prog)}</div><button class="b" data-a="brun2">عرض</button></div>`+(r?`<div class="cards"><div class="card"><small>عدد المساعدات المصروفة</small><h2>${r.count}</h2></div><div class="card"><small>عدد المستفيدين</small><h2>${r.beneficiaries}</h2></div><div class="card"><small>إجمالي النقدي</small><h2>${f(r.cash)}</h2></div><div class="card"><small>إجمالي العيني</small><h2>${f(r.inkind)}</h2></div></div>

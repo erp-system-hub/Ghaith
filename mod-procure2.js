@@ -32,7 +32,7 @@ A.rsclr=()=>{$$('#rsx .rs').forEach(x=>x.checked=false);rsUp()};
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('mss')){const q=t.value.trim().toLowerCase();$$('#rsx .msi').forEach(l=>{l.style.display=!q||l.dataset.n.includes(q)?'':'none'})}});
 document.addEventListener('change',e=>{if(e.target&&e.target.classList&&e.target.classList.contains('rs'))rsUp()});
 A.rfadd=()=>{const d=document.createElement('div');d.className='ri';d.style.cssText='display:flex;gap:6px;margin:3px 0';d.innerHTML='<input placeholder="البيان" style="flex:3"><input placeholder="الوحدة" style="width:70px"><input type="number" min="0" step="any" placeholder="الكمية" style="width:80px">';$('#rit').appendChild(d)};
-A.rfd=i=>{const r=RF().find(x=>x.id==i);if(confirm('إلغاء طلب العروض '+r.no+'؟'))run('delRFQ',{id:i,ver:r.ver},'تم الإلغاء')};
+A.rfd=async i=>{const r=RF().find(x=>x.id==i);if(await ask('إلغاء طلب العروض '+r.no+'؟'))run('delRFQ',{id:i,ver:r.ver},'تم الإلغاء')};
 A.rfv=async i=>{const r=RF().find(x=>x.id==i);let c;try{c=await api('rfqCmp',{id:i})}catch(e){toast(e.message,1);return}
   const aw=r.award;
   const head1=['البند','الكمية'].concat(c.sups.map(s=>esc(s.name)));
@@ -50,7 +50,7 @@ A.rfq1=p=>{const [id,sid]=p.split('|');const r=RF().find(x=>x.id==id),q=r.quotes
    async()=>{const o=rd();o.id=id;o.ver=r.ver;o.sup=sid;o.prices=$$('#mb .qp').map(x=>x.value);const j=await run('quoteRFQ',o,'تم تسجيل العرض');if(j!==false&&j!==undefined)setTimeout(()=>A.rfv(id),400);return j}),200)};
 A.rfaw=p=>{const [id,sid]=p.split('|');const r=RF().find(x=>x.id==id);dlg.close();
   setTimeout(()=>mdl('ترسية على '+supN(sid),fld('مبرر الترسية (إلزامي إن لم يكن الأقل سعرًا أو عرض واحد مكتمل)','reason','','ta','full'),async()=>{const j=await run('awardRFQ',{id,ver:r.ver,sup:sid,reason:rd().reason},'تمت الترسية');if(j!==false&&j!==undefined)setTimeout(()=>A.rfv(id),400);return j},'ترسية'),200)};
-A.rf2po=async i=>{const r=RF().find(x=>x.id==i);if(!confirm('إنشاء أمر توريد من العرض المُرسى؟'))return;const j=await run('rfqToPO',{id:i,ver:r.ver},'تم إنشاء أمر التوريد');if(j)dlg.close()};
+A.rf2po=async i=>{const r=RF().find(x=>x.id==i);if(!await ask('إنشاء أمر توريد من العرض المُرسى؟'))return;const j=await run('rfqToPO',{id:i,ver:r.ver},'تم إنشاء أمر التوريد');if(j)dlg.close()};
 
 /* ---------- تقدم الاعتماد في الطلبات والأوامر ---------- */
 const wfBox=(kind,r,amtTxt)=>{const w=jp(r.wf,null);if(!w||!w.levels)return'';
@@ -68,10 +68,10 @@ A.nwf=i=>{const x=i?WF().rules.find(r=>r.id==i):{kind:window.__wfk||'PR',min:0,m
   mdl(i?'تعديل سلسلة':'سلسلة اعتماد',fld('اسم السلسلة','name',x.name,'text','full')+sel('ينطبق على','kind',((D.ap&&D.ap.kinds)||[{kind:'PR',label:'طلبات الشراء'},{kind:'PO',label:'أوامر التوريد'}]).map(k=>[k.kind,k.label]),x.kind)+fld('من مبلغ','min',x.min,'number')+fld('إلى مبلغ (0 = بلا حد)','max',x.max,'number')+sel('الحالة','active',[['true','فعّالة'],['false','موقوفة']],String(x.active!==false))
    +`<div class="full"><label>المراحل بالترتيب (اختر معتمدًا أو أكثر و/أو دورًا؛ Ctrl للاختيار المتعدد)</label><div id="lvs">${x.levels.map(lvRow).join('')}</div><button type="button" class="b o s" data-a="lvadd">+ مرحلة</button></div>`,
    ()=>{const o=rd();if(i)o.id=i;o.levels=$$('#lvs .lvr').map(r=>({name:r.querySelector('.ln').value.trim(),users:[...r.querySelector('.lu').selectedOptions].map(x=>x.value),profs:[...r.querySelector('.lp').selectedOptions].map(x=>x.value)}));return run('saveWf',o,'تم الحفظ')})};
-A.xwf=i=>{if(confirm('حذف السلسلة؟ لا تتأثر الطلبات الجارية.'))run('delWf',{id:i},'تم الحذف')};
+A.xwf=async i=>{if(await ask('حذف السلسلة؟ لا تتأثر الطلبات الجارية.'))run('delWf',{id:i},'تم الحذف')};
 A.ndl=i=>{const x=i?WF().deleg.find(r=>r.id==i):{start:today(),end:today(),active:true};const adm=D.user.role==='admin';
   mdl(i?'تعديل تفويض':'تفويض اعتماد',(adm?sel('المفوِّض','from',(D.users||[]).map(u=>[u.username,u.name+' ('+u.username+')']),x.from||D.user.username):'')+sel('المفوَّض إليه','to',[['','— اختر —']].concat((D.users||[]).filter(u=>u.active!==false&&u.username!==D.user.username).map(u=>[u.username,u.name+' ('+u.username+')'])),x.to||'')+fld('من','start',x.start,'date')+fld('إلى','end',x.end,'date')+sel('الحالة','active',[['true','ساري'],['false','موقوف']],String(x.active!==false))+fld('ملاحظة','note',x.note,'text','full'),()=>{const o=rd();if(i)o.id=i;return run('saveDeleg',o,'تم الحفظ')})};
-A.xdl=i=>{if(confirm('حذف التفويض؟'))run('delDeleg',{id:i},'تم الحذف')};
+A.xdl=async i=>{if(await ask('حذف التفويض؟'))run('delDeleg',{id:i},'تم الحذف')};
 
 /* ---------- اتفاقيات المنح (داخل الحسابات) ---------- */
 NAVX.acc.push(['c_grn','اتفاقيات المنح']);
@@ -105,5 +105,5 @@ const grT=j=>cardsH([['قيمة الاتفاقيات',f(j.totals.agreed)],['ال
 let grD='';A.grpt=async p=>{try{if(p!=='p'&&p!=='x'&&!dlg.open)grD=today();if($('#m [name=asof]'))grD=$('#m [name=asof]').value||today();const j=await api('grantRep',{asOf:grD});if(p==='p'||p==='x'){docOut(printHead('تقرير المنح والممولين')+`<p>حتى ${esc(j.asOf)}</p>`+grT(j)+printFoot(),'تقرير المنح',p==='x'?1:0);return}mdl('تقرير المنح والممولين',fld('حتى تاريخ','asof',grD,'date')+`<div class="full rpa"><button type="button" class="b" data-a="grpt" data-i="r">عرض</button><button type="button" class="b o" data-a="grpt" data-i="p">طباعة</button><button type="button" class="b g" data-a="grpt" data-i="x">Excel</button></div><div class="full">${grT(j)}</div>`,null)}catch(e){toast(e.message,1)}};
 A.grr=p=>{const [id,tid]=p.split('|');const g=GR().find(x=>x.id==id),t=g.tranches.find(x=>x.id==tid),accs=((D.acc&&D.acc.payAccts)||[]);dlg.close();
   setTimeout(()=>mdl('تحصيل شريحة '+f(t.amount),sel('الإيداع في','acc',[['','— اختر —']].concat(accs.map(a=>[a.id,a.code+' · '+a.name])),'','full')+fld('تاريخ التحصيل','date',today(),'date'),()=>{const o=rd();if(!o.acc){toast('اختر الحساب',1);return false}o.id=id;o.ver=g.ver;o.trId=tid;return run('recvTranche',o,'تم التحصيل وترحيل القيد')},'تحصيل'),200)};
-A.gdl=i=>{const g=GR().find(x=>x.id==i);if(confirm('حذف الاتفاقية؟')){dlg.close();run('delGrant',{id:i,ver:g.ver},'تم الحذف')}};
+A.gdl=async i=>{const g=GR().find(x=>x.id==i);if(await ask('حذف الاتفاقية؟')){dlg.close();run('delGrant',{id:i,ver:g.ver},'تم الحذف')}};
 })();

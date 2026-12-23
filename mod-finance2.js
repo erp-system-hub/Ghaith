@@ -8,7 +8,7 @@ let TS={},LD={},BK={acc:'',stmt:'',asOf:'',rep:null};
 const cw=()=>['admin','manager','accountant'].includes((D.acc||{}).role);
 const PJ=()=>(D.acc&&D.acc.projects)||[];
 const pjl=id=>{const p=PJ().find(x=>x.id==id);return p?p.code+' · '+p.name:'—'};
-const EXPA=()=>((D.acc&&D.acc.accounts)||[]).filter(a=>a.type==='expense'&&a.active!==false&&!['INV','AP'].includes(a.sys));
+const EXPA=()=>((D.acc&&D.acc.accounts)||[]).filter(a=>a.type==='expense'&&a.active!==false&&!['INV','AP'].some(k=>sysHas(a,k)));
 const need=(k,act,data)=>{
   if(TS[k])return TS[k];
   if(!LD[k]){LD[k]=1;api(act,data||{}).then(j=>{TS[k]=j;LD[k]=0;render()}).catch(e=>{LD[k]=0;TS[k]={err:e.message};render()})}
@@ -37,7 +37,7 @@ A.ncq=i=>{if(!TS['chq'])return;const T=TS.chq,x=i?T.list.find(r=>r.id==i):{dir:'
   mdl(i?'تعديل شيك':'شيك جديد',(i?'':sel('النوع','dir',[['صادر','صادر (ندفعه)'],['وارد','وارد (نستلمه)']],x.dir))+csel(T.cash,'bank',x.bank,'الحساب البنكي')+fld('رقم الشيك','chqNo',x.chqNo)+fld('الطرف (المستفيد/الساحب)','party',x.party)+fld('المبلغ','amount',x.amount,'number')+fld('تاريخ التحرير','issue',x.issue,'date')+fld('تاريخ الاستحقاق','due',x.due,'date')+fld('مرجع','ref',x.ref)+fld('ملاحظات','memo',x.memo,'text','full'),
   ()=>{const o=rd();if(i){o.id=i;o.ver=x.ver;o.dir=x.dir}return mut('saveCheque',o,'تم الحفظ')})};
 A.scq=i=>{if(!TS['chq'])return;const r=TS.chq.list.find(x=>x.id==i);mdl('حالة الشيك '+r.chqNo,sel('الحالة','st',CST[r.dir].map(s=>[s,s]),r.st),()=>mut('setCheque',{id:i,ver:r.ver,st:rd().st},'تم'))};
-A.dcq=i=>{if(!TS['chq'])return;const r=TS.chq.list.find(x=>x.id==i);if(confirm('حذف الشيك؟'))mut('delCheque',{id:i,ver:r.ver},'تم الحذف')};
+A.dcq=async i=>{if(!TS['chq'])return;const r=TS.chq.list.find(x=>x.id==i);if(await ask('حذف الشيك؟'))mut('delCheque',{id:i,ver:r.ver},'تم الحذف')};
 
 /* ---------- التسوية البنكية ---------- */
 const bkKey=()=>'bank:'+BK.acc;
@@ -61,7 +61,7 @@ A.bimp=()=>BK.acc&&mdl('استيراد كشف حساب بنكي',`<div class="fu
   const j=await mut('importBank',{acc:BK.acc,lines:rows});if(j)toast('أُضيف '+j.added+' سطر'+(j.dup?' (مكرر مُتجاهَل: '+j.dup+')':''));return !!j});
 dlg.addEventListener('change',e=>{const el=e.target;if(el&&el.id==='bcsv'&&el.files[0]){const r=new FileReader();r.onload=()=>{$('#mb [name=rows]').value=String(r.result)};r.readAsText(el.files[0])}});
 A.bauto=async()=>{TS={};const j=await run('matchBank',{auto:true,acc:BK.acc});TS={};render();if(j)toast('طُوبق '+j.matched+' سطر')};
-A.bdel=()=>{if(confirm('حذف كل السطور غير المطابقة لهذا الحساب؟'))mut('delBankLines',{acc:BK.acc},'تم الحذف')};
+A.bdel=async ()=>{if(await ask('حذف كل السطور غير المطابقة لهذا الحساب؟'))mut('delBankLines',{acc:BK.acc},'تم الحذف')};
 A.bun=i=>mut('unmatchBank',{id:i},'تم فك المطابقة');
 A.bmt=i=>{if(!TS[bkKey()])return;const T=TS[bkKey()],l=T.lines.find(x=>x.id==i);
   mdl('مطابقة يدوية: '+l.desc+' ('+f(l.amount)+')',sel('حركة الدفتر','jl',[['','— اختر —']].concat(T.book.map(b=>[b.id,b.date+' · '+b.jeNo+' · '+f(b.amt)+' · '+(b.memo||'')])),'','full')+`<label class="full"><input type="checkbox" name="force" style="width:auto"> السماح باختلاف المبلغ</label>`,()=>{const o=rd(),fc=$('#mb [name=force]').checked;if(!o.jl){toast('اختر حركة',1);return false}return mut('matchBank',{id:i,jl:o.jl,force:fc||undefined},'تمت المطابقة')})};
@@ -75,8 +75,8 @@ V.c_adv=()=>{const T=need('adv','listAdv');if(!T)return head('العهد وال�
 A.nad=i=>{if(!TS['adv'])return;const T=TS.adv,x=i?T.list.find(r=>r.id==i):{kind:'عهدة',date:today()};
   mdl(i?'تعديل':'عهدة / سلفة جديدة',sel('النوع','kind',AKIND.map(k=>[k,k]),x.kind)+sel('الموظف المسؤول','emp',[['','— اختر الموظف —']].concat((D.emps||[]).filter(e=>e.st==='نشط'||e.id==x.emp).map(e=>[e.id,e.code+' · '+e.name])),x.emp||'')+fld('التاريخ','date',x.date,'date')+fld('المبلغ','amount',x.amount,'number')+csel(T.cash,'cash',x.cash,'الصرف من')+fld('المشروع (اختياري)','proj',x.proj)+fld('الغرض','purpose',x.purpose,'text','full'),
   ()=>{const o=rd();if(i){o.id=i;o.ver=x.ver}return mut('saveAdv',o,'تم الحفظ')})};
-A.iad=i=>{if(!TS['adv'])return;const r=TS.adv.list.find(x=>x.id==i);if(confirm('صرف '+f(r.amount)+' للعهدة '+r.no+'؟'))mut('issueAdv',{id:i,ver:r.ver},'تم الصرف وترحيل القيد')};
-A.cad=i=>{if(!TS['adv'])return;const r=TS.adv.list.find(x=>x.id==i);if(r.st==='مسودة'){if(confirm('حذف المسودة؟'))mut('cancelAdv',{id:i,ver:r.ver},'تم الحذف');return}
+A.iad=async i=>{if(!TS['adv'])return;const r=TS.adv.list.find(x=>x.id==i);if(await ask('صرف '+f(r.amount)+' للعهدة '+r.no+'؟'))mut('issueAdv',{id:i,ver:r.ver},'تم الصرف وترحيل القيد')};
+A.cad=async i=>{if(!TS['adv'])return;const r=TS.adv.list.find(x=>x.id==i);if(r.st==='مسودة'){if(await ask('حذف المسودة؟'))mut('cancelAdv',{id:i,ver:r.ver},'تم الحذف');return}
   revMdl('إلغاء العهدة '+r.no,fld('السبب','reason','','text','full'),'cancelAdv',{id:i},o=>mut('cancelAdv',{id:i,ver:r.ver,reason:o.reason,revDate:o.revDate},'تم الإلغاء'),'تأكيد')};
 A.uad=i=>{if(!TS['adv'])return;const r=TS.adv.list.find(x=>x.id==i);revMdl('عكس آخر تسوية للعهدة '+r.no,fld('السبب','reason','','text','full'),'undoAdvSettle',{id:i},o=>mut('undoAdvSettle',{id:i,ver:r.ver,reason:o.reason,revDate:o.revDate},'تم العكس'),'تأكيد')};
 A.sad=i=>{if(!TS['adv'])return;const T=TS.adv,r=T.list.find(x=>x.id==i),E=EXPA();
@@ -105,8 +105,8 @@ A.nfa=i=>{if(!TS['fa'])return;const T=TS.fa,x=i?T.list.find(a=>a.id==i):{acqDate
   mdl(i?'تعديل أصل':'أصل جديد',fld('اسم الأصل','name',x.name,'text','full')+fld('الفئة','cat',x.cat)+fld('تاريخ الاقتناء','acqDate',x.acqDate,'date')+fld('التكلفة','cost',x.cost,'number')+fld('القيمة التخريدية','salvage',x.salvage,'number')+fld('العمر الإنتاجي (بالأشهر)','life',x.life,'number')+(lock?'':sel('إهلاك شهر الاقتناء','dep1',[['day','بالأيام (من يوم الاقتناء حتى نهاية الشهر)'],['month','شهر كامل']],i?(x.dep1==='day'?'day':'month'):'day','full'))+fld('الموقع','loc',x.loc)+fld('الأمين / المسؤول','custodian',x.custodian)+fld('المشروع (كود)','proj',x.proj)
   +(i?'':sel('الاقتناء','acq',[['existing','موجود بالفعل (لا قيد — يُرحَّل رصيده الافتتاحي بقيد يدوي)'],['cash','شراء نقدي الآن (قيد: مدين الأصول / دائن الخزينة)']],'existing','full')+csel(T.cash,'cash','','حساب السداد (للشراء النقدي)')+fld('مجمع الإهلاك الافتتاحي (للأصول قبل بداية التطبيق)','openDep','0','number'))+fld('ملاحظات','note',x.note,'text','full')+(lock?'<div class="full mu">بدأ الإهلاك: التكلفة والعمر وتاريخ الاقتناء مقفلة.</div>':''),
   ()=>{const o=rd();if(i){o.id=i;o.ver=x.ver}return mut('saveAsset',o,'تم الحفظ')})};
-A.xfa=i=>{if(!TS['fa'])return;if(confirm('حذف الأصل؟'))mut('delAsset',{id:i},'تم الحذف')};
+A.xfa=async i=>{if(!TS['fa'])return;if(await ask('حذف الأصل؟'))mut('delAsset',{id:i},'تم الحذف')};
 A.dfa=i=>{if(!TS['fa'])return;const T=TS.fa,a=T.list.find(x=>x.id==i);mdl('استبعاد '+a.name+' — الصافي '+f(a.nbv),fld('تاريخ الاستبعاد','date',today(),'date')+fld('مبلغ البيع (0 للتخريد)','amount','0','number')+csel(T.cash,'cash','','يُحصَّل في'),()=>{const o=rd();return mut('disposeAsset',{id:i,ver:a.ver,date:o.date,amount:o.amount,cash:o.cash||undefined},'تم الاستبعاد وترحيل القيد')})};
-A.rdp=()=>{const p=rd('#dpf').period;if(!p){toast('اختر الشهر',1);return}if(confirm('تشغيل الإهلاك حتى '+p+'؟'))mut('runDep',{period:p}).then(j=>{if(j)toast('أُهلك '+j.count+' أصل بإجمالي '+f(j.total))})};
+A.rdp=async ()=>{const p=rd('#dpf').period;if(!p){toast('اختر الشهر',1);return}if(await ask('تشغيل الإهلاك حتى '+p+'؟'))mut('runDep',{period:p}).then(j=>{if(j)toast('أُهلك '+j.count+' أصل بإجمالي '+f(j.total))})};
 A.udp=p=>revMdl('عكس إهلاك '+p,fld('السبب','reason','','text','full'),'undoDep',{period:p},o=>mut('undoDep',{period:p,reason:o.reason,revDate:o.revDate},'تم العكس'),'تأكيد');
 })();

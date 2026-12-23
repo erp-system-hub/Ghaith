@@ -298,7 +298,7 @@ A.impGo=async()=>{
   if(ST.busy||!ST.checks)return;
   const e=ent(),s=sumChecks();
   if(!s.ok.length)return;
-  if(!confirm('سيتم حفظ '+s.ok.length+' '+(e.group?'سجل':'صف')+' في النظام'+(s.bad.length?' (وتخطي '+s.bad.length+' مرفوض)':'')+'. متابعة؟'))return;
+  if(!await ask('سيتم حفظ '+s.ok.length+' '+(e.group?'سجل':'صف')+' في النظام'+(s.bad.length?' (وتخطي '+s.bad.length+' مرفوض)':'')+'. متابعة؟'))return;
   ST.busy=true;ST.run=null;rerender();
   const H=ldrHold('جارٍ حفظ الاستيراد'),lbl=e.group?'سجل':'صف';
   const res=[];let logId='',cut='';

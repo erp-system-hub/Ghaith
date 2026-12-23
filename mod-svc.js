@@ -48,6 +48,6 @@ A.nsv=async a=>{const [k,i]=String(a).split(':'),K=KINDS[k];if(!K||!K.canW())ret
    +sel(K.accLbl+' (من دليل الحسابات)','acc',[['','— اختر —']].concat(T.accs.map(a=>[a.id,a.name])),x.acc||'','full')
    +(i?sel('الحالة','active',[['true','فعّال'],['false','موقوف']],String(x.active!==false)):'')+fld('ملاحظات','note',x.note||'','text','full'),
    ()=>{const o=rd();if(!o.name.trim()){toast('أدخل اسم الخدمة',1);return false}if(!o.acc){toast('اختر '+K.accLbl,1);return false}if(i){o.id=i;o.ver=x.ver}return mut(k,K.save,o,'تم حفظ الخدمة').then(r=>r!==false)})};
-A.dsv=a=>{const [k,i]=String(a).split(':');if(confirm('حذف الخدمة؟'))mut(k,KINDS[k].del,{id:i},'تم الحذف')};
+A.dsv=async a=>{const [k,i]=String(a).split(':');if(await ask('حذف الخدمة؟'))mut(k,KINDS[k].del,{id:i},'تم الحذف')};
 A.svseed=async k=>{const K=KINDS[k],j=await mut(k,K.seed,{},'');if(j&&j!==false)toast(K.seedMsg.replace('{n}',j.n))};
 })();

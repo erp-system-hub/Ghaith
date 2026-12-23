@@ -59,7 +59,7 @@ A.vct=i=>{const c=find(i);if(!c)return;
 A.rct=i=>{if(!canW())return;const c=find(i);if(!c)return;
   mdl('تجديد '+c.code+' — ينتهي حاليًا '+c.end,fld('تاريخ الانتهاء الجديد','end','','date')+fld('القيمة الجديدة (اتركها فارغة لو لم تتغير)','value','','number'),
    ()=>{const o=rd();if(!o.end){toast('أدخل تاريخ الانتهاء الجديد',1);return false}return mut('renewContract',{id:i,ver:c.ver,end:o.end,value:o.value},'تم تجديد العقد')})};
-A.dct=i=>{if(!canW())return;const c=find(i);if(c&&confirm('حذف العقد '+c.code+' ومرفقاته؟'))mut('delContract',{id:i},'تم الحذف')};
+A.dct=async i=>{if(!canW())return;const c=find(i);if(c&&await ask('حذف العقد '+c.code+' ومرفقاته؟'))mut('delContract',{id:i},'تم الحذف')};
 // فحص التنبيهات مرة عند أول دخول (الخادم يمنع التكرار في نفس اليوم)
 {let n=0;const t=setInterval(()=>{if(++n>40)return clearInterval(t);if(D&&D.user&&D.user.username){clearInterval(t);api('ctTick').catch(()=>{})}},1500)}
 })();

@@ -20,7 +20,7 @@ V.s_cus=()=>{
   return head('العملاء',canW()?'ncu':'','+ عميل')
    +cardsH([['عدد العملاء',L.length],['إجمالي المستحق على العملاء',f(tot)]])
    +`<div class="box">${tbl(['الكود','العميل','الهاتف','الرقم الضريبي','حد الائتمان','الرصيد (مدين)','الحالة',''],L.map(c=>[esc(c.code),esc(c.name),esc(c.phone),esc(c.tax),c.credit?f(c.credit):'—',f(c.bal),st(c.active?'نشط':'موقوف'),btn('cst',c.id,'كشف حساب','g')+(canW()?btn('ncu',c.id,'تعديل','o')+(SL().sinv.some(x=>x.cust===c.id)?'':btn('dcu',c.id,'حذف','r')):'')]))}</div>`};
-A.dcu=i=>{const c=SL().custs.find(x=>x.id==i);if(confirm('حذف العميل '+c.name+'؟ لا يُحذف عميل عليه فواتير.'))run('delCust',{id:i},'تم الحذف')};
+A.dcu=async i=>{const c=SL().custs.find(x=>x.id==i);if(await ask('حذف العميل '+c.name+'؟ لا يُحذف عميل عليه فواتير.'))run('delCust',{id:i},'تم الحذف')};
 A.ncu=i=>{const x=i?SL().custs.find(c=>c.id==i):{active:true};
   mdl(i?'تعديل عميل '+x.code:'عميل جديد',fld('اسم العميل','name',x.name||'','text','full')+fld('الهاتف','phone',x.phone||'')+fld('البريد','email',x.email||'')+fld('العنوان','addr',x.addr||'','text','full')+fld('الرقم الضريبي','tax',x.tax||'')+fld('حد الائتمان (0 = بلا حد)','credit',x.credit||0,'number')+(i?sel('الحالة','active',[['true','نشط'],['false','موقوف']],x.active?'true':'false'):'')+fld('ملاحظات','note',x.note||'','ta','full'),
    ()=>{const o=rd();if(!o.name.trim()){toast('أدخل اسم العميل',1);return false}return run('saveCust',{...o,id:i||undefined,ver:x.ver},'تم حفظ العميل').then(r=>r!==false)})};
@@ -90,7 +90,7 @@ A.nsi=async i=>{if(!canW())return;await dimsLoad();const x=i?sfind(i):{date:toda
     if(it.some(l=>l.item&&(SL().items.find(z=>z.id==l.item)||{}).type==='مخزني')&&!o.wh){toast('اختر المخزن',1);return false}
     return run('saveSinv',{...o,id:i||undefined,ver:x.ver,items:it},'تم حفظ الفاتورة كمسودة').then(r=>r!==false)});
     siCalc()};
-A.dsi=i=>{if(confirm('حذف مسودة الفاتورة؟'))run('delSinv',{id:i},'تم الحذف')};
+A.dsi=async i=>{if(await ask('حذف مسودة الفاتورة؟'))run('delSinv',{id:i},'تم الحذف')};
 A.psi=i=>{const x=sfind(i);if(!x)return;const stock=x.items.some(l=>l.t==='مخزني');
   mdl('ترحيل فاتورة المبيعات '+x.no,kv('العميل',x.custName)+kv('الإجمالي',f(x.total))+`<div class="full mu">سيُرحَّل: مدين العملاء ${f(x.total)} ← دائن الإيراد ${f(x.sub)}${x.vatAmt?' + ضريبة '+f(x.vatAmt):''}.${stock?' وستُخصم الأصناف المخزنية من المخزن وتُقيَّد تكلفتها (متوسط التكلفة).':''}</div>`,
    ()=>run('postSinv',{id:i,ver:x.ver},'تم ترحيل الفاتورة').then(r=>r!==false),'ترحيل')};

@@ -112,13 +112,13 @@ A.bddr=async s=>{const p=String(s).split('|');try{toast('جارٍ التحميل
    <h4>الحركات الفعلية (${j.rows.length}${j.more?' من '+(j.rows.length+j.more):''})</h4><div style="overflow-x:auto">${t(j.rows)}</div>${j.com.length?`<h4>الارتباطات (أوامر توريد معتمدة غير مستلمة ومصروفات معتمدة غير مصروفة)</h4><div style="overflow-x:auto">${t(j.com)}</div>`:''}</div>`,null)}catch(e){toast(e.message,1)}};
 /* ---------- الموازنة: إجراءات الدورة ---------- */
 const dfind=i=>((ST.docs||{}).docs||[]).find(x=>x.id===i);
-A.bdsub=i=>{const x=dfind(i);if(!x)return;if(!confirm('إرسال الموازنة '+x.no+' للاعتماد؟ سيُنبَّه المعتمدون.'))return;mut('submitBudget',{id:i},'أُرسلت للاعتماد')};
-A.bdap=i=>{const x=dfind(i);if(!x)return;if(!confirm('اعتماد الموازنة '+x.no+'؟\nبعد الاعتماد لا تُعدَّل مباشرة؛ التغيير يكون بمناقلات وتعديلات معتمدة، وتبدأ الرقابة (إن كانت مفعّلة) على أساسها.'))return;mut('approveBudget',{id:i,ver:x.ver},'تم اعتماد الموازنة')};
+A.bdsub=async i=>{const x=dfind(i);if(!x)return;if(!await ask('إرسال الموازنة '+x.no+' للاعتماد؟ سيُنبَّه المعتمدون.'))return;mut('submitBudget',{id:i},'أُرسلت للاعتماد')};
+A.bdap=async i=>{const x=dfind(i);if(!x)return;if(!await ask('اعتماد الموازنة '+x.no+'؟\nبعد الاعتماد لا تُعدَّل مباشرة؛ التغيير يكون بمناقلات وتعديلات معتمدة، وتبدأ الرقابة (إن كانت مفعّلة) على أساسها.'))return;mut('approveBudget',{id:i,ver:x.ver},'تم اعتماد الموازنة')};
 A.bdrj=i=>{const x=dfind(i);if(!x)return;mdl('رفض الموازنة '+x.no,fld('سبب الرفض','reason','','ta','full'),()=>{const r=rd().reason.trim();if(!r){toast('اكتب سبب الرفض',1);return false}return mut('rejectBudget',{id:i,ver:x.ver,reason:r},'تم الرفض')},'رفض')};
-A.bdcl=i=>{const x=dfind(i);if(!x)return;if(!confirm('إقفال الموازنة '+x.no+'؟ تتوقف الرقابة عليها وتبقى للتقارير (يمكن إعادة فتحها).'))return;mut('closeBudget',{id:i,ver:x.ver},'تم الإقفال')};
+A.bdcl=async i=>{const x=dfind(i);if(!x)return;if(!await ask('إقفال الموازنة '+x.no+'؟ تتوقف الرقابة عليها وتبقى للتقارير (يمكن إعادة فتحها).'))return;mut('closeBudget',{id:i,ver:x.ver},'تم الإقفال')};
 A.bdro=i=>{const x=dfind(i);if(!x)return;mut('reopenBudget',{id:i,ver:x.ver},'أُعيد فتح الموازنة')};
 A.bdcx=i=>{const x=dfind(i);if(!x)return;mdl('إلغاء الموازنة '+x.no,fld('سبب الإلغاء','reason','','ta','full'),()=>{const r=rd().reason.trim();if(!r){toast('اكتب سبب الإلغاء',1);return false}return mut('cancelBudget',{id:i,ver:x.ver,reason:r},'تم الإلغاء')},'إلغاء الموازنة')};
-A.bddel=i=>{const x=dfind(i);if(!x)return;if(!confirm('حذف مسودة الموازنة '+x.no+' نهائيًا؟'))return;mut('delBudDoc',{id:i},'تم الحذف')};
+A.bddel=async i=>{const x=dfind(i);if(!x)return;if(!await ask('حذف مسودة الموازنة '+x.no+' نهائيًا؟'))return;mut('delBudDoc',{id:i},'تم الحذف')};
 A.bdcp=i=>{const x=dfind(i);if(!x)return;const r=fyRange(x.to>today()?x.to:today()),nx=(()=>{const d=new Date(x.to+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+1);return d.toISOString().slice(0,10)})();
   const per=fyRange(nx);
   mdl('نسخ الموازنة '+x.no,fld('اسم الموازنة الجديدة','name',x.name+' (نسخة)','text','full')+sel('المشروع','proj',[['GEN','الإدارة العامة / دون مشروع']].concat(((ST.docs||{}).projects||[]).map(p=>[p.id,p.code+' · '+p.name])),x.proj||'GEN')+fld('نسبة الزيادة / النقص على المبالغ %','pct',0,'number')+fld('من','from',per[0],'date')+fld('إلى','to',per[1],'date')
@@ -204,11 +204,11 @@ V.bg_rev=()=>{const T=ld('revs'),ttl='المناقلات والتعديلات';
    <p class="mu"><b>المناقلة</b> تنقل مبلغًا بين بنود من نفس النوع (المجموع صفر) دون تغيير إجمالي الموازنة. <b>التعديل</b> يزيد أو ينقص بنودًا أو يضيف بندًا جديدًا. لا تتغير الأرقام إلا بعد الاعتماد، وتُحفظ الموازنة الأصلية للمقارنة. لا يُخفَّض بند مصروف/أصل عن المستهلك والمرتبط فيه.</p>`};
 A.rvv=i=>{const x=rfind(i);if(!x)return;mdl(x.kind+' موازنة '+x.no,`<div class="db">${kv('الموازنة',x.docNo+' — '+x.docName)}${kv('النوع',x.kind)}${kv('التاريخ',x.date)}<div><label>الحالة</label><div>${bd(x.st)}</div></div>${kv('أعدّه',x.byName)}${kv('آخر إجراء',x.actBy||'—')}<div class="full"><label>السبب</label><div>${esc(x.reason)}</div></div>${x.rjReason?`<div class="full"><label>سبب الرفض/الإلغاء</label><div>${esc(x.rjReason)}</div></div>`:''}</div>`
    +`<div class="full">${tbl(['البند','التغيير'],x.lines.map(l=>[esc(l.name)+(l.nw?' <small class="mu">(بند جديد)</small>':''),neg(l.delta)]))}</div>`+(typeof attBox==='function'?attBox('BREV',x.id):''),null);if(typeof attInit==='function')attInit()};
-A.rvsub=i=>{const x=rfind(i);if(!x)return;if(!confirm('إرسال '+x.kind+' '+x.no+' للاعتماد؟'))return;mut('submitBudRev',{id:i},'أُرسل للاعتماد')};
-A.rvap=i=>{const x=rfind(i);if(!x)return;if(!confirm('اعتماد '+x.kind+' '+x.no+'؟ تتغير أرقام الموازنة فور الاعتماد.'))return;mut('approveBudRev',{id:i,ver:x.ver},'تم الاعتماد وتحديث الموازنة')};
+A.rvsub=async i=>{const x=rfind(i);if(!x)return;if(!await ask('إرسال '+x.kind+' '+x.no+' للاعتماد؟'))return;mut('submitBudRev',{id:i},'أُرسل للاعتماد')};
+A.rvap=async i=>{const x=rfind(i);if(!x)return;if(!await ask('اعتماد '+x.kind+' '+x.no+'؟ تتغير أرقام الموازنة فور الاعتماد.'))return;mut('approveBudRev',{id:i,ver:x.ver},'تم الاعتماد وتحديث الموازنة')};
 A.rvrj=i=>{const x=rfind(i);if(!x)return;mdl('رفض '+x.kind+' '+x.no,fld('سبب الرفض','reason','','ta','full'),()=>{const r=rd().reason.trim();if(!r){toast('اكتب سبب الرفض',1);return false}return mut('rejectBudRev',{id:i,ver:x.ver,reason:r},'تم الرفض')},'رفض')};
 A.rvcx=i=>{const x=rfind(i);if(!x)return;mdl('إلغاء '+x.kind+' معتمد '+x.no,'<div class="full mu">سيُعكس أثره على الموازنة إن كان ذلك ممكنًا (لا يقل بند عن المستهلك والمرتبط).</div>'+fld('سبب الإلغاء','reason','','ta','full'),()=>{const r=rd().reason.trim();if(!r){toast('اكتب سبب الإلغاء',1);return false}return mut('cancelBudRev',{id:i,ver:x.ver,reason:r},'تم الإلغاء وعُكس الأثر')},'إلغاء')};
-A.rvdel=i=>{const x=rfind(i);if(!x)return;if(!confirm('حذف '+x.kind+' '+x.no+'؟'))return;mut('delBudRev',{id:i},'تم الحذف')};
+A.rvdel=async i=>{const x=rfind(i);if(!x)return;if(!await ask('حذف '+x.kind+' '+x.no+'؟'))return;mut('delBudRev',{id:i},'تم الحذف')};
 let R=null;
 const lineOpts=(d,kindFilter)=>[['','— اختر البند —']].concat((d?d.lines:[]).filter(l=>!kindFilter||l.kind===kindFilter).map(l=>[l.id,'['+KS[l.kind]+'] '+l.name+' — المعدّلة '+f(l.rev)+(l.kind==='exp'||l.kind==='ast'?' | المتاح '+f(l.avail):'')]));
 const rvDyn=()=>{const T=ST.revs,d=T.docs.find(x=>x.id===R.doc);if(!d)return '<div class="mu">اختر الموازنة أولًا.</div>';
@@ -261,7 +261,7 @@ A.itn=i=>{if(!isMgr())return;const T=ST.items;if(!T){ST.after=()=>A.itn(i);ld('i
   I=x?{id:x.id,ver:x.ver,kind:x.kind,accs:x.accs.slice(),acats:(x.acats||[]).slice()}:{id:'',ver:0,kind:'exp',accs:[],acats:[]};
   mdl(x?'تعديل بند '+x.code:'بند موازنة جديد',fld('اسم البند (مثال: مصروفات السيارات)','name',x?x.name:'','text','full')+sel('النوع','kind',Object.entries(IK),I.kind)+fld('المجموعة (للتبويب في التقارير)','grp',x?x.grp:'')+fld('الكود (اختياري — يُولَّد تلقائيًا)','code',x?x.code:'')+(x?sel('الحالة','active',[['true','فعّال'],['false','موقوف']],x.active?'true':'false'):'')+fld('ملاحظات','note',x?x.note:'','ta','full')+`<div class="full itform" id="itl">${itLinks()}</div>`,
    ()=>{const o=rd();return mut('saveBudItem',{id:I.id,ver:I.ver,name:o.name,kind:I.kind,grp:o.grp,code:o.code,note:o.note,active:o.active!=='false',accs:I.accs,acats:I.acats},'تم حفظ البند')},'حفظ')};
-A.itdel=i=>{const x=((ST.items||{}).items||[]).find(z=>z.id===i);if(!x)return;if(!confirm('حذف البند «'+x.name+'»؟'))return;mut('delBudItem',{id:i},'تم الحذف')};
+A.itdel=async i=>{const x=((ST.items||{}).items||[]).find(z=>z.id===i);if(!x)return;if(!await ask('حذف البند «'+x.name+'»؟'))return;mut('delBudItem',{id:i},'تم الحذف')};
 /* ---------- تصنيفات مصدر التبرع (شجرة) ---------- */
 V.bg_dcat=()=>{const T=ld('cats'),ttl='تصنيفات مصدر التبرع';
   if(ST.err.cats)return head(ttl)+errBox('cats');
@@ -281,7 +281,7 @@ A.dcn=s=>{if(!isMgr())return;const T=ST.cats;if(!T){ST.after=()=>A.dcn(s);ld('ca
   mdl(x?'تعديل التصنيف '+x.code:child?'تصنيف فرعي جديد':'تصنيف رئيسي جديد',fld('اسم التصنيف (مثال: البازارات)','name',x?x.name:'','text','full')+sel('التصنيف الأب','parent',po,par)+sel('التصنيف الافتراضي لنوع المتبرع','dtype',[['','— لا شيء —']].concat(T.types.map(t=>[t,t])),x?x.dtype:'')+fld('الترتيب','sort',x?x.sort:'','number')+(x?sel('الحالة','active',[['true','فعّال'],['false','موقوف']],x.active?'true':'false'):'')+fld('ملاحظات','note',x?x.note:'','ta','full')
    +'<div class="full mu"><small>«التصنيف الافتراضي لنوع المتبرع»: التبرعات التي لا يُحدَّد لها تصنيف تُصنَّف تلقائيًا بتصنيف نوع متبرعها (فرد/شركة/جمعية ...). لكل نوع تصنيف واحد فعّال.</small></div>',
    ()=>{const o=rd();return mut('saveDonCat',{id:x?x.id:'',ver:x?x.ver:0,name:o.name,parent:o.parent,dtype:o.dtype,sort:o.sort,active:o.active!=='false',note:o.note},'تم حفظ التصنيف')},'حفظ')};
-A.dcdel=i=>{const x=((ST.cats||{}).cats||[]).find(z=>z.id===i);if(!x)return;if(!confirm('حذف التصنيف «'+x.name+'»؟'))return;mut('delDonCat',{id:i},'تم الحذف')};
+A.dcdel=async i=>{const x=((ST.cats||{}).cats||[]).find(z=>z.id===i);if(!x)return;if(!await ask('حذف التصنيف «'+x.name+'»؟'))return;mut('delDonCat',{id:i},'تم الحذف')};
 /* ---------- تقارير الموازنة ---------- */
 const MODES=[['rep','الموازنة مقابل الفعلي'],['mon','التوزيع الشهري'],['don','مستهدفات التبرعات حسب المصدر'],['sum','ملخص المشروعات']];
 const rpRun=async()=>{const r=ST.rep;r.loading=1;r.err='';
@@ -337,5 +337,5 @@ V.c_bct=()=>{const c=(D.bud||{}).cfg||{ctl:'off',tol:0,unb:'warn',basis:'approve
    <li>في وضع «المنع» تُرفض الموافقة برسالة تذكر البند والمتاح؛ وفي «التنبيه» تُعتمد مع تحذير وإشعار لمدراء الحسابات والموازنة.</li></ul></div>
    ${mg?`<div class="box"><h3>أدوات</h3><p class="mu">إن كانت لديك موازنات في النظام القديم (بند إجمالي وبنود حسابات) فتُرحَّل تلقائيًا عند الإعداد، ويمكنك تشغيل الترحيل يدويًا هنا (آمن للتكرار).</p><button class="b o" data-a="bcm">ترحيل الموازنات القديمة</button></div>`:''}`};
 A.bcs=()=>{if(!isMgr())return;const o=rd('#bcf');run('saveBudCfg',{mode:o.mode,unb:o.unb,tol:+o.tol||0,basis:o.basis},'تم حفظ إعدادات الرقابة')};
-A.bcm=async()=>{if(!isMgr()||!confirm('ترحيل الموازنات القديمة إلى مديول الموازنة الجديد؟'))return;const j=await mut('budMigrate',{});if(j)toast(j.docs?'رُحِّلت '+j.docs+' موازنة ('+j.lines+' بند)':'لا توجد موازنات قديمة للترحيل')};
+A.bcm=async()=>{if(!isMgr()||!await ask('ترحيل الموازنات القديمة إلى مديول الموازنة الجديد؟'))return;const j=await mut('budMigrate',{});if(j)toast(j.docs?'رُحِّلت '+j.docs+' موازنة ('+j.lines+' بند)':'لا توجد موازنات قديمة للترحيل')};
 })();

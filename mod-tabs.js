@@ -12,7 +12,7 @@ const CFG={
 };
 const CUR={};
 const apply=()=>{const v=document.getElementById('v');if(!v||typeof view==='undefined')return;
-  const c=CFG[view];const old=v.querySelector(':scope > .itabs');
+  const c=CFG[view];const old=v.querySelector(':scope > .itabs:not([data-own])');
   if(!c){if(old)old.remove();return}
   const boxes=[...v.children].filter(e=>e.classList.contains('box'));
   if(boxes.length!==c.n){if(old)old.remove();boxes.forEach(b=>b.style.display='');return}

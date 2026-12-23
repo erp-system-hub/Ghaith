@@ -63,7 +63,7 @@ A.nbk=i=>{
       return mut('saveBk',o,'تم الحفظ')});
   bkUpd();
 };
-A.dbk=i=>{const b=find(i);if(b&&confirm('حذف سجل '+b.name+'؟ (الحساب يبقى في دليل الحسابات)'))mut('delBk',{id:i,ver:b.ver},'تم الحذف')};
+A.dbk=async i=>{const b=find(i);if(b&&await ask('حذف سجل '+b.name+'؟ (الحساب يبقى في دليل الحسابات)'))mut('delBk',{id:i,ver:b.ver},'تم الحذف')};
 A.bkOp=i=>{const b=find(i);if(!b)return;mdl('رصيد افتتاحي — '+b.name,`<p class="mu full">يُسجَّل قيد: من حساب ${esc(b.accName)} إلى حساب «الرصيد الافتتاحي». استخدمه مرة واحدة عند بداية التطبيق.</p>`+fld('المبلغ','amount','','number')+fld('التاريخ','date',today(),'date'),
   ()=>{const o=rd();if(!(+o.amount>0)){toast('أدخل مبلغًا أكبر من صفر',1);return false}return mut('bkOpen',{id:i,amount:o.amount,date:o.date},'تم تسجيل الرصيد الافتتاحي')})};
 A.bkOr=i=>{const b=find(i);if(!b)return;revMdl('عكس الرصيد الافتتاحي — '+b.name,`<p class="mu full">الرصيد الافتتاحي المسجل: ${f(b.openAmt)} بتاريخ ${esc(b.openDate)}. سيُنشأ قيد عكسي بالتاريخ المحدَّد أدناه.</p>`+fld('سبب العكس','reason','','text','full'),'bkOpenRev',{id:i},

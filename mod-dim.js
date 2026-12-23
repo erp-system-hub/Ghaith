@@ -119,5 +119,5 @@ A.ncc=i=>{
   ()=>run('saveCC',{...rd(),id:i||undefined,ver:x.ver},'تم حفظ مركز التكلفة'));
   if(i&&x.used)$('#m [name=code]').readOnly=true;
 };
-A.dcc=i=>{if(confirm('حذف مركز التكلفة؟'))run('delCC',{id:i},'تم الحذف')};
+A.dcc=async i=>{if(await ask('حذف مركز التكلفة؟'))run('delCC',{id:i},'تم الحذف')};
 })();

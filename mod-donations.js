@@ -58,7 +58,7 @@ V.d_dash=()=>{const s=DN().sum||{month:0,year:0,all:0,cash:0,inkind:0,nMonth:0,d
   const cd=[['تبرعات هذا الشهر (ج.م)',f(s.month)],['عدد التبرعات هذا الشهر',s.nMonth],['تبرعات هذه السنة',f(s.year)],['الإجمالي منذ البداية',f(s.all)],['منها نقدي',f(s.cash)],['منها عيني (تقديري)',f(s.inkind)],['متبرعون نشطون',s.donors],['متبرعون جدد هذا الشهر',s.newDonors],['التزامات متأخرة',s.overdueN+' ('+f(s.overdueAmt)+')'],['متابعات مستحقة',s.followDue+(s.followToday?' (اليوم '+s.followToday+')':'')]];
   if(isM())cd.push(['مسودات بانتظار الاعتماد',s.drafts],['معتمدة بانتظار تأكيد الحسابات',(s.finN||0)+' ('+f(s.finAmt||0)+')']);
   const mx=Math.max(1,...s.series.map(x=>x.v));
-  const bars=`<div style="display:flex;gap:6px;align-items:flex-end;height:120px;overflow-x:auto">${s.series.map(x=>`<div style="flex:1;min-width:34px;text-align:center"><div title="${esc(x.k)}: ${f(x.v)}" style="background:var(--p);height:${Math.round(x.v/mx*90)}px;min-height:${x.v?2:0}px;border-radius:3px 3px 0 0"></div><small class="mu">${esc(x.k.slice(2))}</small></div>`).join('')}</div>`;
+  const bars=`<div style="display:flex;gap:clamp(2px,.6vw,6px);align-items:flex-end;height:136px">${s.series.map((x,i)=>`<div style="flex:1;min-width:0;text-align:center"><div title="${esc(x.k)}: ${f(x.v)}" style="background:var(--p);height:${Math.round(x.v/mx*90)}px;min-height:${x.v?2:0}px;border-radius:3px 3px 0 0"></div><small class="mu" style="display:block;height:34px;line-height:1.4;font-size:11.5px">${esc(+x.k.slice(5))}${!i||x.k.endsWith("-01")?`<br>${esc(x.k.slice(0,4))}`:""}</small></div>`).join('')}</div>`;
   const fu=DN().comms.filter(c=>c.fst==='مفتوحة'&&c.next&&c.next<=today()).sort((a,b)=>a.next<b.next?-1:1).slice(0,8);
   const dr0=DN().donations.filter(x=>x.st==='مسودة').slice(0,8);
   return `<div class="cards">${cd.map(c=>`<div class="card"><small>${c[0]}</small><h2>${c[1]}</h2></div>`).join('')}</div>
@@ -127,9 +127,9 @@ window.dsa=e=>{tblAll($('#v'));$$('#v tbody tr:not([hidden]) .dsel').forEach(c=>
 A.dmv=()=>{const picked=$$('#v .dsel:checked').map(c=>c.value),L=DN().donors,ow=DN().owners||[];
   const cnt=k=>k==='__none'?L.filter(x=>!x.owner).length:L.filter(x=>x.owner===k).length;
   mdl('نقل متبرعين لموظف مسؤول',`<p class="mu full">اختر المتبرعين من الجدول (خانات الاختيار) أو انقل كل متبرعي موظف دفعة واحدة. المتبرع المنقول يُصبح خاصًا بالموظف الجديد.</p>`+sel('المتبرعون المراد نقلهم','src',[['sel','المحدّدون في الجدول ('+picked.length+')'],['__none','كل المتبرعين بدون مسؤول ('+cnt('__none')+')']].concat(ow.map(o=>[o.u,'كل متبرعي '+o.n+' ('+cnt(o.u)+')'])),picked.length?'sel':'__none','full')+sel('إلى الموظف','to',[['','بدون مسؤول (يراه الجميع)']].concat(ow.map(o=>[o.u,o.n])),'','full'),
-  async()=>{const o=rd();const d={to:o.to};if(o.src==='sel'){if(!picked.length){toast('حدّد متبرعين من الجدول أولًا',1);return false}d.ids=picked}else d.from=o.src;if(!confirm('نقل المتبرعين إلى '+((ow.find(z=>z.u===o.to)||{}).n||'بدون مسؤول')+'؟'))return false;const j=await run('assignDonors',d,'تم النقل');return j!==false})};
+  async()=>{const o=rd();const d={to:o.to};if(o.src==='sel'){if(!picked.length){toast('حدّد متبرعين من الجدول أولًا',1);return false}d.ids=picked}else d.from=o.src;if(!await ask('نقل المتبرعين إلى '+((ow.find(z=>z.u===o.to)||{}).n||'بدون مسؤول')+'؟'))return false;const j=await run('assignDonors',d,'تم النقل');return j!==false})};
 A.ddm=async()=>{const ids=$$('#v .dsel:checked').map(c=>c.value);if(!ids.length){toast('حدّد متبرعين من الجدول أولًا',1);return}
-  if(!confirm('حذف '+ids.length+' متبرع نهائيًا؟\nالمتبرعون الذين عليهم تبرعات أو التزامات أو تواصل لن يُحذفوا.'))return;
+  if(!await ask('حذف '+ids.length+' متبرع نهائيًا؟\nالمتبرعون الذين عليهم تبرعات أو التزامات أو تواصل لن يُحذفوا.'))return;
   try{const j=await api('delDonors',{ids});await load(1);toast('تم حذف '+j.n+' متبرع'+(j.skipped?' — تخطّينا '+j.skipped+' عليهم حركات':''))}catch(e){toast(e.message,1)}};
 const canEd=x=>isM()||!x.owner||x.owner===(D.user||{}).username;
 /* آخر تواصل / التواصل القادم لكل متبرع (من سجل التواصل) */
@@ -159,10 +159,10 @@ A.nd=i=>{const x=i?Object.assign({},donorO(i)):{};
   mdl(i?'تعديل متبرع':'متبرع جديد',donorForm(x),async()=>{
     const o={...rd(),id:i||undefined,ver:x.ver,noPhone:!!($('#nph')||{}).checked};
     try{await api('saveDonor',o)}catch(e){
-      if(/بنفس الاسم/.test(e.message)&&confirm(e.message+'\nهل هو متبرع مختلف فعلًا؟ اضغط موافق للحفظ رغم التشابه.')){try{await api('saveDonor',{...o,allowDup:true})}catch(e2){toast(e2.message,1);return false}}
+      if(/بنفس الاسم/.test(e.message)&&await ask(e.message+'\nهل هو متبرع مختلف فعلًا؟ اضغط موافق للحفظ رغم التشابه.')){try{await api('saveDonor',{...o,allowDup:true})}catch(e2){toast(e2.message,1);return false}}
       else{toast(e.message,1);return false}}
     await load(1);toast('تم حفظ المتبرع');return true})};
-A.dd=i=>{if(!confirm('حذف المتبرع '+donorN(i)+'؟'))return;run('delDonor',{id:i,ver:donorO(i).ver},'تم حذف المتبرع')};
+A.dd=async i=>{if(!await ask('حذف المتبرع '+donorN(i)+'؟'))return;run('delDonor',{id:i,ver:donorO(i).ver},'تم حذف المتبرع')};
 
 /* ---------- كشف حساب المتبرع ---------- */
 let stmt=null;
@@ -341,13 +341,13 @@ A.ndn=i=>{
       if(rows.some(r=>!(+r.amount>0))){toast('أدخل مبلغًا أكبر من صفر في كل صف',1);return false}
       const ps=rows.map(r=>r.proj);if(new Set(ps).size<ps.length){toast('المشروع مكرر في الصفوف؛ اجمع مبلغه في صف واحد',1);return false}
       o.proj=rows[0].proj;o.amount=r2(rows.reduce((s,r)=>s+(+r.amount),0));if(!id&&(rows.length>1||rows[0].memo.trim()))o.projs=rows.map(r=>({proj:r.proj,amount:+r.amount,memo:r.memo.trim()}))}
-    const d=donorO(o.donor);if(d.dnc&&!confirm('هذا المتبرع محدد بأنه لا يرغب في التواصل. متابعة التسجيل؟'))return false;
+    const d=donorO(o.donor);if(d.dnc&&!await ask('هذا المتبرع محدد بأنه لا يرغب في التواصل. متابعة التسجيل؟'))return false;
     return run('saveDonation',o,(o.projs&&o.projs.length>1)?('تم حفظ التبرع كمسودة مقسّمة على '+o.projs.length+' مشروع'):'تم حفظ التبرع كمسودة').then(r=>r!==false)});
   dnToggle();dcalc();pjTot();
   {const s=$('#m [name=dcat]');if(s){if(x.dcat)s.dataset.man='1';else s.value=dcDef(x.donor)}}
   if(x.event||x.convoy){const p=$('#m [name=proj]'),keep=x.proj||'',kr=$$('#pjb .pjp').map(s=>s.value);evSync();if(p&&keep)p.value=keep;$$('#pjb .pjp').forEach((s,i)=>{if(kr[i])s.value=kr[i]})}
 };
-A.ddn=i=>{if(confirm('حذف مسودة التبرع؟'))run('delDonation',{id:i,ver:(DN().donations.find(z=>z.id==i)||{}).ver},'تم الحذف')};
+A.ddn=async i=>{if(await ask('حذف مسودة التبرع؟'))run('delDonation',{id:i,ver:(DN().donations.find(z=>z.id==i)||{}).ver},'تم الحذف')};
 A.vdn=i=>{const x=DN().donations.find(z=>z.id==i);if(!x)return;
   const it=(x.items||[]).map((l,n)=>{const m=DN().items.find(z=>z.id==l.item)||{};return [n+1,esc(m.name||'؟'),esc(m.unit||''),q3(l.q),f(l.c),f(r2(l.q*l.c))]});
   mdl('تبرع '+x.no,kv('الرقم',x.no)+kv('التاريخ',x.date)+kv('المتبرع',donorN(x.donor))+kv('النوع',x.kind==='عيني'?'عيني':'نقدي — '+x.method)+kv('المبلغ',f(x.amount)+' ج.م')+(x.ref?kv('المرجع',x.ref):'')+kv('الحملة',cmpN(x.campaign))+(x.dcat?kv('تصنيف مصدر التبرع',dcPathOf(x.dcat)||'؟'):'')+kv('المسؤول',x.ownerName||'—')+kv('المتطوع',x.volName||'بدون متطوع')+(x.event?kv('الحدث',evN(x.event)):'')+(x.convoy?kv('القافلة',evN(x.convoy)):'')+kv('المشروع',pjl(x.proj))+(x.grp?kv('تبرع مقسّم على مشاريع',DN().donations.filter(z=>z.grp===x.grp).map(z=>z.no+' — '+(pjl(z.proj)||'—')+' — '+f(z.amount)+' ج.م').join('  |  ')):'')+kv('الحالة',x.st)+(x.rcpt?kv('رقم الإيصال',x.rcpt):'')+kv('سجّله',x.byName)+(x.actBy?kv('آخر إجراء بواسطة',x.actBy):'')+(x.reason?kv(x.st==='مرفوض'?'سبب الرفض':'سبب الإلغاء',x.reason):'')+(x.note?`<div class="full"><label>ملاحظات</label>${esc(x.note)}</div>`:'')+(it.length?`<div class="full" style="overflow-x:auto">${tbl(['#','الصنف','الوحدة','الكمية','قيمة الوحدة','الإجمالي'],it)}</div>`:'')+attBox('DON',x.id),null)};
@@ -379,7 +379,7 @@ A.qd=()=>{
   mdl('متبرع جديد (سريع)',fld('الاسم (الشخص / الجهة)','name','','text','full')+sel('نوع المتبرع','type',opt(TYPES),'فرد')+fld('الهاتف','phone','','tel')+nphBox({})+fld('البريد الإلكتروني','email','','email')+fld('المدينة','city')+`<div class="full"><button type="button" class="b s o" data-a="qdb" data-i="">↩ رجوع للتبرع دون حفظ</button></div>`,async()=>{
     const d={...rd(),noPhone:!!($('#nph')||{}).checked};let r;
     try{r=await api('saveDonor',d)}catch(e){
-      if(/بنفس الاسم/.test(e.message)&&confirm(e.message+'\nهل هو متبرع مختلف فعلًا؟ اضغط موافق للحفظ رغم التشابه.')){try{r=await api('saveDonor',{...d,allowDup:true})}catch(e2){toast(e2.message,1);return false}}
+      if(/بنفس الاسم/.test(e.message)&&await ask(e.message+'\nهل هو متبرع مختلف فعلًا؟ اضغط موافق للحفظ رغم التشابه.')){try{r=await api('saveDonor',{...d,allowDup:true})}catch(e2){toast(e2.message,1);return false}}
       else{toast(e.message,1);return false}}
     f0.donor=r.id;back();toast('تم حفظ المتبرع '+r.code);return true},'حفظ والعودة للتبرع');
   A.qdb=()=>{dlg.close();back()};
@@ -426,7 +426,7 @@ A.ncm=i=>{const edit=i&&String(i).startsWith('c:'),x=edit?Object.assign({},DN().
   mdl(edit?'تعديل سجل تواصل':'تسجيل تواصل',(d.dnc?'<div class="full" style="color:var(--er)">⚠ هذا المتبرع لا يرغب في التواصل معه.</div>':'')+fld('التاريخ','date',x.date,'date')+dsBox()+sel('المتبرع','donor',donOpts(x.donor),x.donor||'','full')+sel('وسيلة التواصل','channel',opt(CHANNELS),x.channel||'اتصال هاتفي')+sel('النتيجة','outcome',opt(OUTCOMES),x.outcome||'تم التواصل')+fld('الموضوع','subject',x.subject,'text','full')+fld('تفاصيل / ملاحظات','notes',x.notes,'ta','full')+fld('موعد المتابعة القادمة (اختياري)','next',x.next||'','date'),
   ()=>run('saveComm',{...rd(),id:edit?x.id:undefined,ver:x.ver},'تم حفظ سجل التواصل').then(r=>r!==false))};
 A.dcm=i=>run('doneComm',{id:i,ver:(DN().comms.find(z=>z.id==i)||{}).ver},'تم إنهاء المتابعة');
-A.xcm=i=>{if(confirm('حذف سجل التواصل؟'))run('delComm',{id:i,ver:(DN().comms.find(z=>z.id==i)||{}).ver},'تم الحذف')};
+A.xcm=async i=>{if(await ask('حذف سجل التواصل؟'))run('delComm',{id:i,ver:(DN().comms.find(z=>z.id==i)||{}).ver},'تم الحذف')};
 
 /* ---------- محرر المشروعات المكوّنة (مستهدف تبرعات + مخطط مصروفات لكل مشروع) ---------- */
 const plRow=(p={})=>`<tr class="plr"><td><select class="plp"><option value="">— اختر مشروعًا —</option>${PJ().filter(x=>x.active||x.code===p.code).map(x=>`<option value="${esc(x.code)}"${x.code===p.code?' selected':''}>${esc(x.code+' · '+x.name)}</option>`).join('')}</select></td><td><input type="number" class="pld" min="0" step="any" value="${p.don||''}" style="width:120px"></td><td><input type="number" class="ple" min="0" step="any" value="${p.exp||''}" style="width:120px"></td><td><button type="button" class="b r s" data-a="plx">حذف</button></td></tr>`;
@@ -440,7 +440,7 @@ A.pladdall=()=>{$$('#plb .plr').forEach(r=>{if(!r.querySelector('.plp').value&&!
   const have=new Set($$('#plb .plp').map(s=>s.value).filter(Boolean)),add=PJ().filter(p=>p.active&&!have.has(p.code));
   if(!add.length){toast('كل المشروعات المكوَّدة النشطة مضافة بالفعل');return}
   $('#plb').insertAdjacentHTML('beforeend',add.map(p=>plRow({code:p.code})).join(''));plTot();toast('تمت إضافة '+add.length+' مشروع')};
-A.plclr=()=>{const n=$$('#plb .plr').length;if(n&&!confirm('إزالة كل صفوف المشروعات ('+n+')؟'))return;$('#plb').innerHTML='';plTot()};
+A.plclr=async ()=>{const n=$$('#plb .plr').length;if(n&&!await ask('إزالة كل صفوف المشروعات ('+n+')؟'))return;$('#plb').innerHTML='';plTot()};
 A.plx=()=>{const e=event&&event.target&&event.target.closest('.plr');if(e){e.remove();plTot()}};
 dlg.addEventListener('input',e=>{if(e.target&&e.target.closest&&e.target.closest('#plb'))plTot()});
 dlg.addEventListener('change',e=>{if(e.target&&e.target.closest&&e.target.closest('#plb'))plTot()});
@@ -472,7 +472,7 @@ A.nev=i=>{const x=i?Object.assign({},evO(i)):{st:'مخطط',projs:[]};
   mdl(i?'تعديل '+x.name:'تكويد حدث / قافلة جديدة',sel('نوع التكويد','kind',opt(['حدث','قافلة']),x.kind||'حدث')+fld('الاسم (مثال: قافلة وصل)','name',x.name,'text','full')+sel('الحملة / المبادرة','campaign',[['','— بدون —']].concat(DN().campaigns.map(c=>[c.id,c.code+' · '+c.name])),x.campaign||'','full')+fld('المكان','place',x.place)+fld('المسؤول','owner',x.owner)+fld('من','start',x.start||'','date')+fld('إلى','end',x.end||'','date')+fld('المبلغ المستهدف (ج.م)','target',x.target||'','number')+sel('الحالة','st',opt(EST),EST.includes(x.st)?x.st:'مخطط')
    +plEd(x.plans&&x.plans.length?x.plans:(x.projs||[]).map(c=>({code:c,don:0,exp:0})),'المشروع قد يخدم أكثر من حدث. مستهدف الحدث = مجموع مستهدفات مشروعاته.')+fld('ملاحظات','note',x.note,'ta','full'),
   ()=>run('saveEvent',{...rd(),target:undefined,...(plRead().length?{}:{target:rd().target}),plans:plRead(),id:i||undefined,ver:x.ver},'تم حفظ الحدث').then(r=>r!==false));plTot()};
-A.dev=i=>{const x=evO(i);if(confirm('حذف الحدث '+x.name+'؟'))run('delEvent',{id:i,ver:x.ver},'تم حذف الحدث')};
+A.dev=async i=>{const x=evO(i);if(await ask('حذف الحدث '+x.name+'؟'))run('delEvent',{id:i,ver:x.ver},'تم حذف الحدث')};
 A.cev=i=>{const x=evO(i);mdl('إقفال '+x.name,'<div class="full mu">الإقفال يمنع أي تبرع أو التزام جديد على الحدث. لا يمكن الإقفال مع وجود مسودات أو تأكيد مالي معلّق أو التزامات قائمة أو تبرعات بلا مشروع. وحدها الإدارة تعيد الفتح.</div>',()=>run('closeEvent',{id:i,ver:x.ver},'تم إقفال الحدث').then(r=>r!==false),'إقفال')};
 A.revEv=i=>{const x=evO(i);mdl('إعادة فتح '+x.name,fld('سبب إعادة الفتح','reason','','ta','full'),()=>run('reopenEvent',{id:i,ver:x.ver,reason:rd().reason},'تمت إعادة فتح الحدث').then(r=>r!==false),'إعادة فتح')};
 const evDash=(e,s)=>{s=s||{};
@@ -498,7 +498,7 @@ A.nch=i=>{const x=i?Object.assign({},DN().channels.find(z=>z.id==i)):{method:'ن
   mdl(i?'تعديل قناة '+x.name:'قناة تحصيل جديدة','<div class="chform"></div>'+fld('اسم القناة (مثال: إنستاباي، البنك الأهلي)','name',x.name,'text','full')+sel('وسيلة الدفع','method',opt(METHODS),x.method)+(linked?sel('حساب الخزينة / البنك (للتحصيل المباشر، أو حساب التوريد الافتراضي للوسيط)','acc',[['','— بدون (يختاره المحاسب عند التأكيد) —']].concat((DN().cashAccts||[]).map(a=>[a.id,a.code+' · '+a.name])),x.acc||'','full'):'<div class="full mu">الحسابات غير مفعّلة: يمكن ربط القناة بحساب بعد تفعيلها.</div>')+(isM()?sel('طبيعة التحصيل','via',[['direct','مباشر: يدخل الخزينة / البنك'],['prov','عبر وسيط (مقدم خدمة): مستحق عليه حتى يورّد المبلغ']],x.prov?'prov':'direct','full')+'<div class="chp full"'+(x.prov?'':' hidden')+'>'+sel('مقدم الخدمة (المورد)','prov',[['','— اختر —']].concat((DN().provSups||[]).map(p=>[p.id,p.name])),x.prov||'','full')+fld('أو أنشئ مقدم خدمة جديدًا (اسمه)','provNew','','text','full')+'</div><div class="full mu">عند الربط بمقدم خدمة تُحمَّل تبرعات القناة على حساب وسيط «مستحقات لدى المقدم» ولا تدخل البنك إلا بعد تسجيل التسوية (توريد المقدم للبنك) من تاب «تحصيل التبرعات» في الحسابات، وتُسجَّل عمولته. الحساب المختار أعلاه يُستخدم كحساب التوريد الافتراضي عند التسوية.</div>':'')+sel('المرجع (رقم العملية) إلزامي في التبرع؟','refReq',[['false','لا'],['true','نعم']],x.refReq?'true':'false')+fld('ملاحظات','note',x.note,'ta','full')+(i?sel('الحالة','active',[['true','نشطة'],['false','موقوفة']],x.active?'true':'false'):''),
   ()=>run('saveChannel',{...rd(),id:i||undefined,ver:x.ver},'تم حفظ القناة').then(r=>r!==false))};
 dlg.addEventListener('change',e=>{if(e.target&&e.target.name==='via'&&$('#m .chform')){const b=$('#m .chp');if(b)b.hidden=e.target.value!=='prov'}});
-A.dch=i=>{const x=DN().channels.find(z=>z.id==i);if(confirm('حذف القناة '+x.name+'؟'))run('delChannel',{id:i,ver:x.ver},'تم حذف القناة')};
+A.dch=async i=>{const x=DN().channels.find(z=>z.id==i);if(await ask('حذف القناة '+x.name+'؟'))run('delChannel',{id:i,ver:x.ver},'تم حذف القناة')};
 
 /* ---------- التقارير (متعددة الأبعاد) ---------- */
 const RK=[['pivot','تحليل التبرعات (أبعاد متعددة)'],['register','سجل التبرعات التفصيلي'],['pending','التبرعات بانتظار الاعتماد'],['campaign','الحملات مقابل المستهدف'],['top','أكبر المتبرعين'],['lapsed','متبرعون منقطعون'],['pledges','تقادم الالتزامات'],['funding','تمويل المشاريع مقابل المصروفات']];

@@ -65,7 +65,7 @@ A.home=()=>{UX.home=true;render()};
 UX.pending=k=>pending(k);UX.title=k=>modTitle(k);
 const launcher=()=>window.homeView?homeView():'';
 
-{const o=A.mod;A.mod=k=>{if(!UX.home&&k===mod&&view)UX.fold=!UX.fold;else UX.fold=false;UX.home=false;o(k)}}
+{const o=A.mod;A.mod=k=>{const r=sbS()==='r',in_=LB&&LB.el.closest&&LB.el.closest('#side');if(!r&&!UX.home&&k===mod&&view)UX.fold=!UX.fold;else UX.fold=false;UX.home=false;if(r&&in_)mOpen=!(mOpen&&k===mod);o(k)}}
 {const o=A.go;A.go=i=>{UX.home=false;UX.fold=false;o(i)}}
 
 /* ---------- تغليف render ---------- */
@@ -133,7 +133,7 @@ const toKanban=(t)=>{tblAll(t);const th=[...t.tHead.rows[0].cells].map(h=>h.text
     if(c[1])h+='<div class="s">'+c[1].innerHTML+'</div>';
     for(let i=2;i<(hasAct?last:th.length);i++){if(th[i]&&c[i].textContent.trim())h+='<div class="r"><span>'+esc(th[i])+'</span><span>'+c[i].innerHTML+'</span></div>'}
     if(hasAct&&c[last].innerHTML.trim())h+='<div class="f">'+c[last].innerHTML+'</div>';return h+'</div>'}).join('')+'</div>'};
-const viewSwitch=root=>{const box=root.querySelector('.box>table');if(!box)return;const t=box,tb=root.querySelector('.tb');
+const viewSwitch=root=>{const box=root.querySelector('.box>table');if(!box||root.querySelector('[data-noswitch]'))return;const t=box,tb=root.querySelector('.tb');
   if(!tb||tb.querySelector('.vs')||!t.tHead||t.tHead.rows[0].cells.length<4||t.tBodies[0].rows.length<2)return;
   const key=mod+'/'+view,on=UX.kb[key];
   const sw=document.createElement('span');sw.className='vs';sw.innerHTML=`<button class="${on?'':'on'}" data-a="uxv" data-i="0" title="قائمة">${svg('list',16)}</button><button class="${on?'on':''}" data-a="uxv" data-i="1" title="بطاقات">${svg('grid',16)}</button>`;
@@ -147,12 +147,12 @@ const mainEl=$('#v');mainEl.parentNode.insertBefore(shell,mainEl);shell.append(s
 const holder=document.createElement('div');holder.id='navh';holder.hidden=true;document.body.appendChild(holder);
 side.innerHTML='<button class="mi hm" data-a="home">'+svg('home')+'الرئيسية</button>';
 side.appendChild($('#mods'));holder.appendChild($('#nav'));
-// الشاشات الواسعة: الشريط ثابت ويُحفظ طيّه. الهاتف: يُفتح فوق المحتوى مؤقتًا ويُغلق بعد الاختيار أو الضغط خارجه
-const sbKey='gh_sb',small=()=>innerWidth<900;let mOpen=false;
-const sbOff=()=>{if(small())return !mOpen;try{return localStorage.getItem(sbKey)==='1'}catch(e){return false}};
-const applySb=()=>document.body.classList.toggle('sb-off',sbOff());applySb();
-let sbw=small();addEventListener('resize',()=>{if(small()!==sbw){sbw=small();mOpen=false;applySb()}});
-A.sbt=()=>{if(small())mOpen=!mOpen;else try{localStorage.setItem(sbKey,sbOff()?'0':'1')}catch(e){}applySb()};
+// ثلاث حالات: شاشة واسعة (القائمة كاملة) | متوسطة أو زوم مكبّر أو طيّ بالاختيار (أيقونات، والضغط على مديول يفتح شاشاته فوق المحتوى) | هاتف (قائمة منزلقة)
+const sbKey='gh_sb';let mOpen=false;
+const sbS=()=>{if(innerWidth<900)return 's';if(innerWidth<1240)return 'r';try{return localStorage.getItem(sbKey)==='1'?'r':'f'}catch(e){return 'f'}};
+const applySb=()=>{const k=sbS();document.body.classList.toggle('sb-off',k!=='f'&&!mOpen);document.body.classList.toggle('sb-rail',k==='r')};applySb();
+let sbw=sbS();addEventListener('resize',()=>{const n=sbS();if(n!==sbw){sbw=n;mOpen=false;applySb()}});
+A.sbt=()=>{const k=sbS();if(k==='s'||innerWidth<1240)mOpen=!mOpen;else{mOpen=false;try{localStorage.setItem(sbKey,k==='r'?'0':'1')}catch(e){}}applySb()};
 /* ---------- البحث العام: حقل بحث حقيقي في الشريط العلوي، تظهر نتائجه في قائمة منسدلة تحته (بلا نافذة منبثقة) ----------
    • العنصر يُنشأ مرة واحدة ويُنقل داخل الشريط بعد كل render (الشريط يُعاد بناؤه بالكامل) فلا يضيع ما يكتبه المستخدم أثناء التحديث التلقائي
    • Ctrl+K أو ضغطة على الحقل ← كتابة مباشرة ← ↑ ↓ للتنقل ← ↵ للفتح ← Esc للمسح ثم الإغلاق */
@@ -176,8 +176,8 @@ const GS=(()=>{
   G.open=()=>{if(G.on)return;G.on=true;G.index();el.classList.add('open');const h=hdr();if(h)h.classList.add('gso');G.draw()};
   G.close=blur=>{G.on=false;el.classList.remove('open');const h=hdr();if(h)h.classList.remove('gso');G.box.hidden=true;inp.setAttribute('aria-expanded','false');if(blur)inp.blur()};
   G.go=i=>{const x=G.cur[i];if(!x)return;
-    if(typeof closePg==='function'&&!closePg())return;   // شاشة مفتوحة بتعديلات غير محفوظة: نسأل أولًا كبقية أزرار الشريط العلوي
-    inp.value='';G.close(true);UX.home=false;UX.fold=false;mod=x.k;view=x.v;LASTV[x.k]=x.v;render()};
+    pgThen(()=>{   // شاشة مفتوحة بتعديلات غير محفوظة: نسأل أولًا كبقية أزرار الشريط العلوي
+    inp.value='';G.close(true);UX.home=false;UX.fold=false;mod=x.k;view=x.v;LASTV[x.k]=x.v;render()})};
   inp.addEventListener('focus',()=>G.open());
   inp.addEventListener('click',()=>{if(!G.on)G.open()});
   inp.addEventListener('input',()=>{G.sel=0;G.draw()});
@@ -225,7 +225,7 @@ const chatLoad=async()=>{const a=$('#mb .att[data-k]'),c=$('#mb .chat');if(!a||!
   catch(e){c.querySelector('.cl').innerHTML='<div class="mu">'+esc(e.message)+'</div>'}};
 A.chsend=async()=>{const a=$('#mb .att[data-k]'),ta=$('#mb .chat textarea');if(!a||!ta)return;const text=ta.value.trim();if(!text){toast('اكتب الملاحظة',1);return}
   try{await api('noteAdd',{kind:a.dataset.k,ref:a.dataset.r,text});ta.value='';chatLoad()}catch(e){toast(e.message,1)}};
-A.chdel=async i=>{if(!confirm('حذف الملاحظة؟'))return;try{await api('noteDel',{id:i});chatLoad()}catch(e){toast(e.message,1)}};
+A.chdel=async i=>{if(!await ask('حذف الملاحظة؟'))return;try{await api('noteDel',{id:i});chatLoad()}catch(e){toast(e.message,1)}};
 {const o=window.mdl;window.mdl=function(){o.apply(this,arguments);
   const a=$('#mb .att[data-k]');if(a&&!$('#mb .chat')){a.insertAdjacentHTML('afterend',`<div class="chat"><h4>${svg('chat',16)} النقاش والسجل</h4>${tl(view)==='r'?'':'<div class="nw"><textarea rows="2" placeholder="اكتب ملاحظة…"></textarea><button type="button" class="b s" data-a="chsend">إرسال</button></div>'}<div class="cl mu">جارٍ التحميل…</div></div>`);chatLoad()}}}
 

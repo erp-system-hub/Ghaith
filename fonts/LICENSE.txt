@@ -1,0 +1,10 @@
+Copyright 2022 The Alexandria Project Authors (https://github.com/Gue3bara/Alexandria)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+Copyright © 2017 IBM Corp. with Reserved Font Name "Plex" (IBM Plex Sans Arabic)
+
+head-*.woff2 : subset of Alexandria (variable)
+data-*.woff2 : subset of IBM Plex Sans Arabic, renamed "Ghaith Data" as required for modified versions
+
+Both fonts are licensed under the SIL Open Font License 1.1
+https://openfontlicense.org

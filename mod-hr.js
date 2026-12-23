@@ -34,7 +34,7 @@ A.nem=i=>{const x=i?emO(i):{hire:today(),leaveBal:21,basic:0,allow:0,ded:0};
 // ربط الموظف بحساب دخوله: يفتح له «خدماتي» (حضوره وإجازاته وقسائم راتبه)
 const usrF=x=>D.users&&D.users.length?sel('حساب الدخول للنظام','user',[['','— بدون —']].concat(D.users.filter(u=>u.active||u.username===x.user).map(u=>[u.username,u.name+' ('+u.username+')'])),x.user||''):fld('اسم مستخدم النظام (لخدمة «خدماتي»)','user',x.user||'');
 A.tem=i=>{const e=emO(i);mdl('إنهاء خدمة '+e.name,fld('تاريخ انتهاء الخدمة','date',today(),'date'),()=>run('termEmp',{id:i,ver:e.ver,date:rd().date},'تم إنهاء الخدمة'),'تأكيد')};
-A.rem=i=>{const e=emO(i);if(confirm('إعادة تفعيل '+e.name+'؟'))run('termEmp',{id:i,ver:e.ver,reactivate:true},'تم')};
+A.rem=async i=>{const e=emO(i);if(await ask('إعادة تفعيل '+e.name+'؟'))run('termEmp',{id:i,ver:e.ver,reactivate:true},'تم')};
 
 /* ---------- المتطوعون (سجل مكوَّد؛ يظهرون في شاشة تسجيل التبرع لاختيار المتطوع المسؤول) ---------- */
 const VL=()=>HR().vols||[];
@@ -50,9 +50,9 @@ window.hvF=(k,v)=>{VS[k]=v;render()};
 A.nvl=i=>{const x=i?vO(i):{joined:today()};
   mdl(i?'تعديل متطوع '+(x.code||''):'متطوع جديد',fld('الاسم','name',x.name,'text','full')+fld('الرقم القومي','nid',x.nid)+fld('الهاتف','phone',x.phone)+fld('البريد','email',x.email)+fld('المدينة / المنطقة','city',x.city)+fld('تاريخ الانضمام','joined',x.joined,'date')+fld('المهارات / مجال التطوع','skills',x.skills,'text','full')+fld('ملاحظات','note',x.note,'text','full')+(i?attBox('VOL',i):''),
    ()=>{const o=rd();if(!o.name.trim()){toast('أدخل اسم المتطوع',1);return false}if(i){o.id=i;o.ver=x.ver}return run('saveVol',o,i?'تم حفظ بيانات المتطوع':'تم تكويد المتطوع').then(r=>r!==false)});if(i&&typeof attInit==='function')attInit()};
-A.tvl=i=>{const v=vO(i);if(confirm('إيقاف المتطوع '+v.name+'؟ يختفي من اختيارات التبرعات الجديدة ويبقى في السجلات القديمة.'))run('setVol',{id:i,ver:v.ver,active:false},'تم الإيقاف')};
-A.rvl=i=>{const v=vO(i);if(confirm('إعادة تفعيل '+v.name+'؟'))run('setVol',{id:i,ver:v.ver,active:true},'تم التفعيل')};
-A.dvl=i=>{const v=vO(i);if(confirm('حذف المتطوع '+v.name+' نهائيًا؟'))run('delVol',{id:i},'تم الحذف')};
+A.tvl=async i=>{const v=vO(i);if(await ask('إيقاف المتطوع '+v.name+'؟ يختفي من اختيارات التبرعات الجديدة ويبقى في السجلات القديمة.'))run('setVol',{id:i,ver:v.ver,active:false},'تم الإيقاف')};
+A.rvl=async i=>{const v=vO(i);if(await ask('إعادة تفعيل '+v.name+'؟'))run('setVol',{id:i,ver:v.ver,active:true},'تم التفعيل')};
+A.dvl=async i=>{const v=vO(i);if(await ask('حذف المتطوع '+v.name+' نهائيًا؟'))run('delVol',{id:i},'تم الحذف')};
 
 /* ---------- الإجازات ---------- */
 V.h_lv=()=>{const L=HR().leaves;
@@ -61,7 +61,7 @@ V.h_lv=()=>{const L=HR().leaves;
 A.nlv=()=>mdl('طلب إجازة',sel('الموظف','emp',[['','— اختر —']].concat(HR().emps.filter(e=>e.st==='نشط').map(e=>[e.id,e.code+' · '+e.name])),'','full')+sel('النوع','kind',opt(HR().kinds),'سنوية')+fld('من','from',today(),'date')+fld('إلى','to',today(),'date')+fld('السبب','reason','','text','full'),()=>{const o=rd();if(!o.emp){toast('اختر الموظف',1);return false}return run('saveLeave',o,'تم تسجيل الطلب')});
 A.lva=i=>{const x=HR().leaves.find(l=>l.id==i);run('decideLeave',{id:i,ver:x.ver,decision:'معتمدة'},'تم الاعتماد')};
 A.lvr=i=>{const x=HR().leaves.find(l=>l.id==i);mdl('رفض الإجازة',fld('السبب','reason','','text','full'),()=>run('decideLeave',{id:i,ver:x.ver,decision:'مرفوضة',reason:rd().reason},'تم الرفض'),'رفض')};
-A.lvc=i=>{const x=HR().leaves.find(l=>l.id==i);if(confirm('إلغاء الإجازة؟'))run('cancelLeave',{id:i,ver:x.ver},'تم الإلغاء')};
+A.lvc=async i=>{const x=HR().leaves.find(l=>l.id==i);if(await ask('إلغاء الإجازة؟'))run('cancelLeave',{id:i,ver:x.ver},'تم الإلغاء')};
 
 /* ---------- الرواتب ---------- */
 V.h_pay=()=>{const L=HR().runs;
@@ -77,10 +77,10 @@ A.vrn=async i=>{const r=HR().runs.find(x=>x.id==i);if(!r)return;const draft=r.st
    +'<div class="full" style="display:flex;gap:6px;flex-wrap:wrap">'+(edt&&canW()?`<button class="b" data-a="pys" data-i="${r.id}">${rej?'حفظ وإعادة الإرسال':'حفظ التعديلات'}</button>`:'')+(draft&&isM()&&(r.by!==D.user.username||D.user.role==='admin')?`<button class="b g" data-a="pya" data-i="${r.id}">اعتماد وترحيل القيد</button><button class="b r" data-a="pyj" data-i="${r.id}">رفض المسير</button>`:'')+(isM()&&['مسودة','مرفوض','معتمد'].includes(r.st)?`<button class="b r" data-a="pyc" data-i="${r.id}">${r.st==='معتمد'?'إلغاء المسير':'حذف المسودة'}</button>`:'')+`<button class="b o" data-a="pyx" data-i="${r.id}">طباعة المسير</button><button class="b o" data-a="pslA" data-i="${r.id}">طباعة كل القسائم</button></div>`+attBox('PAYRUN',r.id),null);attInit&&attInit()};
 const collect=()=>{const m={};$$('#mb .pl').forEach(e=>{(m[e.dataset.e]=m[e.dataset.e]||{emp:e.dataset.e})[e.dataset.n]=e.value});return Object.values(m)};
 A.pys=async i=>{const r=HR().runs.find(x=>x.id==i);const j=await run('savePay',{id:i,ver:r.ver,lines:collect()},'تم الحفظ');if(j){dlg.close();setTimeout(()=>A.vrn(i),300)}};
-A.pya=async i=>{const r=HR().runs.find(x=>x.id==i);const ed=collect();if(ed.length){const s=await run('savePay',{id:i,ver:r.ver,lines:ed});if(!s)return}const r2=HR().runs.find(x=>x.id==i);if(!confirm('اعتماد المسير وترحيل قيد الرواتب؟'))return;const j=await run('approvePay',{id:i,ver:r2.ver},'تم الاعتماد وترحيل القيد');if(j){dlg.close();setTimeout(()=>A.vrn(i),300)}};
+A.pya=async i=>{const r=HR().runs.find(x=>x.id==i);const ed=collect();if(ed.length){const s=await run('savePay',{id:i,ver:r.ver,lines:ed});if(!s)return}const r2=HR().runs.find(x=>x.id==i);if(!await ask('اعتماد المسير وترحيل قيد الرواتب؟'))return;const j=await run('approvePay',{id:i,ver:r2.ver},'تم الاعتماد وترحيل القيد');if(j){dlg.close();setTimeout(()=>A.vrn(i),300)}};
 A.pyp=async i=>{const r=HR().runs.find(x=>x.id==i),acc=$('#mb [name=acc]').value;if(!acc){toast('اختر حساب الصرف',1);return}const j=await run('payPay',{id:i,ver:r.ver,acc},'تم صرف الرواتب');if(j){dlg.close();setTimeout(()=>A.vrn(i),300)}};
 A.pyj=i=>{const r=HR().runs.find(x=>x.id==i);if(!r)return;dlg.close();mdl('رفض المسير '+r.no,`<div class="full mu">يعود المسير لمن أعدّه مع السبب ليعدّله ويعيد إرساله أو يحذفه.</div>`+fld('سبب الرفض (إلزامي)','reason','','ta','full'),
   ()=>{const s=rd().reason.trim();if(!s){toast('اكتب سبب الرفض',1);return false}return run('rejectPay',{id:i,ver:r.ver,reason:s},'تم رفض المسير').then(z=>z!==false)},'تأكيد الرفض')};
-A.pyc=i=>{const r=HR().runs.find(x=>x.id==i);if(['مسودة','مرفوض'].includes(r.st)){if(confirm('حذف المسودة؟')){dlg.close();run('cancelPay',{id:i,ver:r.ver},'تم الحذف')}return}dlg.close();revMdl('إلغاء المسير '+r.no,fld('السبب','reason','','text','full'),'cancelPay',{id:i},o=>run('cancelPay',{id:i,ver:r.ver,reason:o.reason,revDate:o.revDate},'تم الإلغاء'),'تأكيد')};
+A.pyc=async i=>{const r=HR().runs.find(x=>x.id==i);if(['مسودة','مرفوض'].includes(r.st)){if(await ask('حذف المسودة؟')){dlg.close();run('cancelPay',{id:i,ver:r.ver},'تم الحذف')}return}dlg.close();revMdl('إلغاء المسير '+r.no,fld('السبب','reason','','text','full'),'cancelPay',{id:i},o=>run('cancelPay',{id:i,ver:r.ver,reason:o.reason,revDate:o.revDate},'تم الإلغاء'),'تأكيد')};
 A.pyx=i=>{const r=HR().runs.find(x=>x.id==i);docOut(printHead('مسير رواتب '+r.period)+`<p>الرقم: ${esc(r.no)} — الحالة: ${esc(r.st)}</p>`+tbl(['الكود','الموظف','الأساسي','البدلات','مكافأة','استقطاعات','خصم سلفة','الصافي'],r.lines.map(l=>[esc(l.code),esc(l.name),f(l.basic),f(l.allow),f(l.bonus),f((+l.ded)+(+l.other||0)),f(l.advDed),f(l.net)]).concat([['','<b>الإجمالي</b>','','','','<b>'+f(r.dedTotal)+'</b>','','<b>'+f(r.net)+'</b>']]))+`<div class="sg"><div>أعدّه<br>${esc(r.byName)}</div><div>المراجعة</div><div>اعتماد</div></div>`+printFoot())};
 })();

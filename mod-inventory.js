@@ -134,9 +134,9 @@ A.creq=i=>A.nreq('',i);
 A.nreq=(i,cp)=>{const src=cp?vdoc(cp):null,x=i?vdoc(i):{items:src?src.items.map(z=>({item:z.item,q:z.q})):[],party:src?src.party:(D.user.dept||''),proj:src?src.proj:'',note:src?src.note:'',date:today()};mdl(i?'تعديل طلب صرف':cp?'طلب صرف (نسخة من '+src.no+')':'طلب صرف جديد',dsl('الجهة / القسم الطالب',x.party)+fld('التاريخ','date',x.date,'date')+psl('المشروع / البرنامج',x.proj,'full')+led('q',x.items)+fld('ملاحظات','note',x.note,'ta','full'),()=>{const o=rd(),it=lget().filter(z=>z.item||z.q!=='');
   if(!o.dept.trim()||!it.length){toast('أدخل الجهة وصنفًا واحدًا على الأقل',1);return false}if(it.some(z=>!z.item||!(+z.q>0))){toast('اختر الصنف وأدخل كمية أكبر من صفر لكل بند',1);return false}
   return run('saveReq',{...o,items:it.map(z=>({item:z.item,q:+z.q})),id:i||undefined,ver:x.ver},'تم حفظ الطلب')})};
-A.rok=i=>{if(confirm('اعتماد طلب الصرف؟'))run('decideReq',{id:i,ver:vdoc(i).ver,decision:'معتمد'},'تم اعتماد الطلب')};
+A.rok=async i=>{if(await ask('اعتماد طلب الصرف؟'))run('decideReq',{id:i,ver:vdoc(i).ver,decision:'معتمد'},'تم اعتماد الطلب')};
 A.rrj=i=>mdl('رفض طلب الصرف '+vdoc(i).no,fld('سبب الرفض (إلزامي)','reason','','ta','full'),()=>{const r=rd().reason.trim();if(!r){toast('اكتب سبب الرفض',1);return false}return run('decideReq',{id:i,ver:vdoc(i).ver,decision:'مرفوض',reason:r},'تم رفض الطلب')},'تأكيد الرفض');
-A.rcn=i=>{if(confirm('تأكيد إلغاء طلب الصرف؟'))run('cancelReq',{id:i,ver:vdoc(i).ver},'تم إلغاء الطلب')};
+A.rcn=async i=>{if(await ask('تأكيد إلغاء طلب الصرف؟'))run('cancelReq',{id:i,ver:vdoc(i).ver},'تم إلغاء الطلب')};
 
 /* ---------- الصرف (ISS) ---------- */
 V.i_iss=()=>head('أذون الصرف',isM()?'diss':'','+ صرف مباشر',isM()?`<button class="b o" data-a="dscr" data-i="">إعدام مخزون</button>`:'')+`<div class="box">${tbl(['الرقم','التاريخ','المخزن','الطلب','المستلم / الجهة','الحالة','إجراءات'],docs('ISS').map(x=>[x.no,x.date,esc(whn(x.wh)),esc(x.refNo),esc(x.party),st(x.st),btn('vd',x.id,'عرض','o')+btn('pd',x.id,'طباعة','g')+btn('pdx',x.id,'Excel','g')+rvBtn(x)]))}</div>`;
@@ -191,9 +191,9 @@ A.ntrf=i=>{const x=i?vdoc(i):{items:[],date:today()};const o=actWh().map(w=>[w.i
   mdl(i?'تعديل تحويل':'تحويل مخزني جديد',sel('من مخزن','wh',o.filter(a=>whSel(0).includes('value="'+a[0]+'"')),x.wh)+sel('إلى مخزن','wh2',o,x.wh2)+fld('التاريخ','date',x.date,'date')+led('q',x.items)+fld('ملاحظات','note',x.note,'ta','full'),()=>{const v=rd(),it=lget();
     if(!v.wh||!v.wh2||v.wh==v.wh2){toast('اختر مخزنين مختلفين',1);return false}if(!it.length||it.some(z=>!z.item||!(+z.q>0))){toast('أضف أصنافًا بكميات أكبر من صفر',1);return false}
     return run('saveTrf',{...v,items:it.map(z=>({item:z.item,q:+z.q})),id:i||undefined,ver:x.ver},'تم حفظ التحويل')})};
-A.tsd=i=>{if(confirm('إرسال التحويل؟ سيُخصم من المخزن المصدر فورًا.'))run('sendTrf',{id:i,ver:vdoc(i).ver},'تم إرسال التحويل')};
-A.trc=i=>{if(confirm('تأكيد استلام التحويل في المخزن المستلم؟'))run('receiveTrf',{id:i,ver:vdoc(i).ver},'تم استلام التحويل')};
-A.tcn=i=>{const d=vdoc(i);if(d.st=='مسودة'){if(confirm('إلغاء التحويل؟'))run('cancelTrf',{id:i,ver:d.ver},'تم الإلغاء');return}
+A.tsd=async i=>{if(await ask('إرسال التحويل؟ سيُخصم من المخزن المصدر فورًا.'))run('sendTrf',{id:i,ver:vdoc(i).ver},'تم إرسال التحويل')};
+A.trc=async i=>{if(await ask('تأكيد استلام التحويل في المخزن المستلم؟'))run('receiveTrf',{id:i,ver:vdoc(i).ver},'تم استلام التحويل')};
+A.tcn=async i=>{const d=vdoc(i);if(d.st=='مسودة'){if(await ask('إلغاء التحويل؟'))run('cancelTrf',{id:i,ver:d.ver},'تم الإلغاء');return}
   mdl('إلغاء التحويل '+d.no,fld('سبب الإلغاء (إلزامي)','reason','','ta','full'),()=>{const r=rd().reason.trim();if(!r){toast('اكتب سبب الإلغاء',1);return false}return run('cancelTrf',{id:i,ver:d.ver,reason:r},'تم الإلغاء وإرجاع الكميات')},'تأكيد الإلغاء')};
 
 /* ---------- الجرد ---------- */
@@ -207,8 +207,8 @@ A.ncnt=i=>{const x=i?vdoc(i):{items:[],date:today()};
     return run('saveCnt',{...o,items:it.map(z=>({item:z.item,cnt:+z.cnt})),id:i||undefined,ver:x.ver},'تم حفظ الجرد')})};
 window.cfill=()=>{const w=($('#m [name=wh]')||{}).value;if(!w){toast('اختر المخزن أولًا',1);return}const its=IV().items.filter(i=>stk(w,i.id)>0);
   if(!its.length){toast('لا توجد أصناف ذات رصيد في هذا المخزن',1);return}$('#le tbody').innerHTML=its.map(i=>lrow('cnt',{item:i.id})).join('');icalc()};
-A.csb=i=>{if(confirm('تقديم الجرد للاعتماد؟'))run('submitCnt',{id:i,ver:vdoc(i).ver},'تم تقديم الجرد')};
-A.cok=i=>{if(confirm('اعتماد الجرد وترحيل فروقه على المخزون؟'))run('decideCnt',{id:i,ver:vdoc(i).ver,decision:'مرحّل'},'تم اعتماد الجرد وترحيل الفروق')};
+A.csb=async i=>{if(await ask('تقديم الجرد للاعتماد؟'))run('submitCnt',{id:i,ver:vdoc(i).ver},'تم تقديم الجرد')};
+A.cok=async i=>{if(await ask('اعتماد الجرد وترحيل فروقه على المخزون؟'))run('decideCnt',{id:i,ver:vdoc(i).ver,decision:'مرحّل'},'تم اعتماد الجرد وترحيل الفروق')};
 A.crj=i=>mdl('رفض الجرد '+vdoc(i).no,fld('سبب الرفض (إلزامي)','reason','','ta','full'),()=>{const r=rd().reason.trim();if(!r){toast('اكتب سبب الرفض',1);return false}return run('decideCnt',{id:i,ver:vdoc(i).ver,decision:'مرفوض',reason:r},'تم رفض الجرد')},'تأكيد الرفض');
 
 /* ---------- الأصناف ---------- */

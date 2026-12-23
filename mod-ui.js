@@ -212,7 +212,7 @@ A.dzgo=i=>{const p=(D.profiles||[]).find(x=>x.id==i);if(!p)return;
   Object.keys(MODN).forEach(k=>{DES.modR[k]=(p.mods&&p.mods[k])||'none'});
   document.body.classList.add('dzmode');try{dlg.close()}catch(e){}
   UX.home=true;render();bar();toast('وضع التصميم: علّم على ما يظهر لأصحاب الدور «'+p.name+'»')};
-A.dzcancel=()=>{if(!DES)return;if(!confirm('إلغاء التصميم بدون حفظ؟'))return;exit()};
+A.dzcancel=async ()=>{if(!DES)return;if(!await ask('إلغاء التصميم بدون حفظ؟'))return;exit()};
 const exit=()=>{DES=null;document.body.classList.remove('dzmode');document.querySelectorAll('input.dz').forEach(x=>x.remove());document.querySelectorAll('[data-dzk],[data-dzn]').forEach(x=>{delete x.dataset.dzk;delete x.dataset.dzn;x.classList.remove('dzoff')});document.querySelectorAll('.dzblk').forEach(x=>x.classList.remove('dzblk'));bar();UX.home=true;render()};
 A.dzsave=async()=>{if(!DES)return;const d=DES,p=d.p,mods={};
   Object.keys(MODN).forEach(k=>{mods[k]=modOn(k)?d.modR[k]:'none'});

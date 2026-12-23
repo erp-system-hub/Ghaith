@@ -152,5 +152,5 @@ A.nkt=async i=>{try{S.TY=await api('listIssueTypes');S.tts=Date.now()}catch(e){t
    +sel('مساعدة لمستفيد؟','aid',[['true','نعم — يتطلب مستفيدًا ويسجّل مساعدة عينية'],['false','لا — مصروف عام']],String(!!x.aid),'full')
    +(i?sel('الحالة','active',[['true','فعّال'],['false','موقوف']],String(x.active!==false)):'')+fld('ملاحظات','note',x.note||'','text','full'),
    ()=>{const o=rd();if(!o.name.trim()){toast('أدخل الاسم',1);return false}if(T.linked&&!o.acc){toast('اختر حساب المصروف',1);return false}if(i){o.id=i;o.ver=x.ver}return run('saveIssueType',o,'تم الحفظ').then(z=>{if(z===false)return false;reset();return true})})};
-A.dkt=i=>{if(confirm('حذف نوع الصرف؟'))run('delIssueType',{id:i},'تم الحذف').then(z=>{if(z!==false)reset()})};
+A.dkt=async i=>{if(await ask('حذف نوع الصرف؟'))run('delIssueType',{id:i},'تم الحذف').then(z=>{if(z!==false)reset()})};
 })();
