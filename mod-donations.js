@@ -375,13 +375,13 @@ A.qd=()=>{
   f0.items=$$('#dl tbody tr').map(r=>({item:r.querySelector('.ik').value,q:r.querySelector('.iq').value,c:r.querySelector('.ic').value}));
   if($('#pjb'))f0.projs=pjRead();
   const ctx=ndnCtx,id=($('#m .dnform')&&ctx&&!String(ctx).startsWith('d:')&&!String(ctx).startsWith('p:'))?ctx:'';
-  const back=()=>{ndnPre={f:f0};setTimeout(()=>A.ndn(ctx),0)};
+  const was=pgDirty,back=()=>{ndnPre={f:f0};setTimeout(()=>{A.ndn(ctx);pgDirty=was},0)};   // بيانات التبرع المكتوبة تبقى «غير محفوظة» ذهابًا وعودة
   mdl('متبرع جديد (سريع)',fld('الاسم (الشخص / الجهة)','name','','text','full')+sel('نوع المتبرع','type',opt(TYPES),'فرد')+fld('الهاتف','phone','','tel')+nphBox({})+fld('البريد الإلكتروني','email','','email')+fld('المدينة','city')+`<div class="full"><button type="button" class="b s o" data-a="qdb" data-i="">↩ رجوع للتبرع دون حفظ</button></div>`,async()=>{
     const d={...rd(),noPhone:!!($('#nph')||{}).checked};let r;
     try{r=await api('saveDonor',d)}catch(e){
       if(/بنفس الاسم/.test(e.message)&&await ask(e.message+'\nهل هو متبرع مختلف فعلًا؟ اضغط موافق للحفظ رغم التشابه.')){try{r=await api('saveDonor',{...d,allowDup:true})}catch(e2){toast(e2.message,1);return false}}
       else{toast(e.message,1);return false}}
-    f0.donor=r.id;back();toast('تم حفظ المتبرع '+r.code);return true},'حفظ والعودة للتبرع');
+    f0.donor=r.id;back();toast('تم حفظ المتبرع '+r.code);return true},'حفظ والعودة للتبرع');pgDirty=was;
   A.qdb=()=>{dlg.close();back()};
 };
 /* إيصال التبرع */

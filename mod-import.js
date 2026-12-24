@@ -188,7 +188,7 @@ MODS.imp={title:'الاستيراد',has:()=>D.user.mods.imp&&hasEnts(),nav:()=>
 const ENT_ORDER=['donors','donations','pledges','comms','je','accounts','opn','items','suppliers','beneficiaries','employees'];
 const ENT_LBL={donors:'المتبرعون',donations:'التبرعات النقدية',pledges:'الالتزامات',comms:'التواصل مع المتبرعين',je:'قيود اليومية',accounts:'دليل الحسابات',opn:'أرصدة المخزون الافتتاحية',items:'أصناف المخزون',suppliers:'الموردون',beneficiaries:'المستفيدون',employees:'الموظفون'};
 async function ensureMeta(){if(!ST.meta||ST.meta._t<Date.now()-60000){const j=await api('impMeta');ST.meta=j;ST.meta._t=Date.now()}return ST.meta}
-const rerender=()=>{if(view==='i_imp'||view==='i_log')$('#v').innerHTML=V[view]()};
+const rerender=()=>{if((view==='i_imp'||view==='i_log')&&!UX.home){$('#v').innerHTML=V[view]();UX.bc()}};
 
 V.i_imp=()=>{
   const ks=(D.imp.ents||[]).slice().sort((a,b)=>ENT_ORDER.indexOf(a)-ENT_ORDER.indexOf(b));

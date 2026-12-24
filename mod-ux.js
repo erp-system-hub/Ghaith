@@ -69,8 +69,8 @@ const launcher=()=>window.homeView?homeView():'';
 {const o=A.go;A.go=i=>{UX.home=false;UX.fold=false;o(i)}}
 
 /* ---------- تغليف render ---------- */
-const crumb=()=>{const nav=navOf(mod),cur=(nav.find(n=>n[0]==view)||[])[1];
-  return `<div class="bc"><a data-a="home">الرئيسية</a>›<a data-a="mod" data-i="${mod}">${esc(modTitle(mod))}</a>${cur?`›<b>${esc(cur)}</b>`:''}</div>`};
+/* المسار فوق الشاشة: نفس مسار النماذج (bcView في index.html). الشاشة التي تعيد كتابة #v بنفسها تستدعي UX.bc() بعدها */
+UX.bc=()=>{const v=$('#v');if(UX.home||!D.user||v.querySelector('.bc'))return;v.insertAdjacentHTML('afterbegin',bcView());ltrNum(v.firstElementChild)};
 const num=s=>{const x=String(s).replace(/[,\s%\u200e\u200f]/g,'');return x!==''&&!isNaN(x)?+x:NaN};
 /* عمود تسلسل «م»: يُضاف تلقائيًا لكل جدول قائمة. الترقيم بعدّاد CSS فيتحدّث وحده مع البحث والفرز */
 const SEQ_SKIP=['#','م','الصف','التسلسل','مسلسل','ت'];
@@ -206,7 +206,7 @@ const GS=(()=>{
   side.querySelector('.hm').classList.toggle('on',UX.home);
   if(UX.home){nv&&(nv.innerHTML='');$('#v').innerHTML=launcher();return}
   const on=$('#mods button.on');if(on&&nv){nv.hidden=!!UX.fold;on.after(nv);on.classList.toggle('fold',!!UX.fold)}
-  const v=$('#v');if(!v.querySelector('.bc'))v.insertAdjacentHTML('afterbegin',crumb());
+  const v=$('#v');UX.bc();
   viewSwitch(v);sortable(v);if(window.viewDone)viewDone(v);}}
 document.addEventListener('click',e=>{if(mOpen&&(e.target.closest('#side button[data-a=go],#side button[data-a=home]')||!e.target.closest('#side,[data-a=sbt]'))){mOpen=false;applySb()}},true);
 

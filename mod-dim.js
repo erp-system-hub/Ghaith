@@ -22,7 +22,7 @@ const PRESETS=[
 ];
 const TYPES_AR={asset:'أصول',liability:'خصوم',equity:'صافي الأصول / حقوق',revenue:'إيرادات',expense:'مصروفات'};
 async function meta(){if(!ST.meta)ST.meta=await api('dimMeta');return ST.meta}
-const rr=()=>{if(view==='c_dim')$('#v').innerHTML=V.c_dim()};
+const rr=()=>{if(view==='c_dim'&&!UX.home){$('#v').innerHTML=V.c_dim();UX.bc()}};
 const dimL=k=>((ST.meta&&ST.meta.dims.find(d=>d.k===k))||{}).l||k;
 const nm=(k,n)=>k==='jt'&&window.JTN?window.JTN(n):n;
 

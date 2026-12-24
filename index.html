@@ -383,35 +383,51 @@ const pgb=(a,b,o)=>{const p=b>0?Math.round(a/b*100):0;return `<div class="pgb${p
 const hbr=(l,v,mx,t)=>`<div class="hbr"><span title="${esc(l)}">${esc(l)}</span><div><i style="width:${mx>0?Math.max(1.5,v/mx*100):0}%"></i></div><b>${t}</b></div>`;
 const cardsH=a=>`<div class="cards">${a.filter(Boolean).map(c=>`<div class="card ${c[2]||''}"${c[3]?` data-a="go" data-i="${c[3]}"`:''}><small>${c[0]}</small><h2>${c[1]}</h2></div>`).join('')}</div>`;
 let mdlHook=null;
-// مسار التنقّل: الرئيسية › المديول › الشاشة › عنوان النافذة
-function bcHtml(t){const P=[['home','الرئيسية']];
-  try{if(!(typeof UX!=='undefined'&&UX.home)&&MODS[mod]){P.push(['mod',MODS[mod].title]);const nv=(typeof ensureNav==='function'?ensureNav():MODS[mod].nav())||[],n=nv.find(x=>x[0]==view);if(n)P.push(['tab',n[1]])}}catch(e){}
-  return P.map(p=>`<a href="#" class="bcl" data-bc="${p[0]}">${esc(p[1])}</a>`).join('<span class="bcs">›</span>')+'<span class="bcs">›</span><b>'+esc(t)+'</b>'}
-let pgDirty=false;
-function mpage(forced){pgDirty=false;const hd=$('header');dlg.style.setProperty('--hh',(hd&&!hd.hidden?Math.round(hd.getBoundingClientRect().bottom):0)+'px');
+/* مسار التنقّل: الرئيسية › المديول › الشاشة › الصفحة الداخلية › عنوان النموذج
+   كل جزء ينقل إلى المكان المكتوب فيه بالضبط، بنفس المعالج فوق الشاشات وفوق النماذج:
+   اسم المديول ← أول شاشة فيه (لوحة التحكم)، واسم الشاشة ← الشاشة الأصلية حتى لو كنت داخل صفحة منها.
+   الشاشة التي لها صفحة داخلية (بطاقة وجبة، مجموعة إعدادات…) تسجّلها هنا: SUB[الشاشة]=()=>({t:العنوان,out:الخروج منها}) أو null، وout تُرجع false لو تراجع المستخدم */
+const SUB={},bcSub=v=>{try{return (SUB[v]&&SUB[v]())||null}catch(e){return null}};
+function bcParts(){const P=[['home','الرئيسية']];
+  try{if(!(typeof UX!=='undefined'&&UX.home)&&MODS[mod]){const at='|'+mod+'|'+view,n=(ensureNav()||[]).find(x=>x[0]==view);P.push(['mod'+at,MODS[mod].title]);
+    if(n){P.push(['tab'+at,n[1]]);const s=bcSub(view);if(s)P.push(['sub'+at,s.t])}}}catch(e){}
+  return P}
+const bcA=P=>P.map(p=>`<a href="#" class="bcl" data-bc="${esc(p[0])}">${esc(p[1])}</a><span class="bcs">›</span>`).join('');
+const bcHtml=(t,forced)=>(forced?'':bcA(bcParts()))+'<b>'+esc(t)+'</b>';
+const bcView=()=>{const P=bcParts(),l=P.pop();return `<div class="bc">${bcA(P)}<b>${esc(l[1])}</b></div>`};
+async function bcGo(k,m,v){
+  if(k==='home'){A.home();window.scrollTo(0,0);return}
+  if(k==='sub'&&m===mod&&v===view)return;   // الصفحة الداخلية ما زالت تحت النموذج كما تركتها
+  if(!avMods().includes(m))m=mod;
+  if(k==='mod')v=(MODS[m].nav().find(n=>tl(n[0])!=='x')||[])[0];
+  if(k!=='sub'){const s=bcSub(v);if(s&&await s.out()===false)return}
+  if(m!==mod){LASTV[mod]=view;mod=m}
+  A.go(v);window.scrollTo(0,0)}
+const bcClick=a=>{const [k,m,v]=a.dataset.bc.split('|');pgThen(()=>bcGo(k,m,v).catch(fail))};
+let pgDirty=false,pgUsed=false;   // pgUsed: المستخدم لمس الصفحة بعد فتح النموذج (ما يملؤه النظام وحده عند الفتح ليس «بيانات لم تُحفظ»)
+function mpage(forced){pgDirty=pgUsed=false;const hd=$('header');dlg.style.setProperty('--hh',(hd&&!hd.hidden?Math.round(hd.getBoundingClientRect().bottom):0)+'px');
   if(!dlg.open){pgDirty=false;if(forced)dlg.showModal();else dlg.show()}$('#mb').scrollTop=0;window.scrollTo(0,0)}
 // يغلق النموذج المفتوح ثم ينفّذ fn؛ وإن كانت فيه بيانات غير محفوظة يسأل أولًا
 function pgThen(fn){if(!dlg.open||!pgDirty){if(dlg.open)dlg.close();if(fn)fn();return true}
   ask('إغلاق هذه الشاشة؟\nفيها بيانات لم تُحفظ بعد وستفقدها.',{ok:'إغلاق بدون حفظ',no:'البقاء في الشاشة',bad:true}).then(y=>{if(y){pgDirty=false;dlg.close();if(fn)fn()}});return false}
 function closePg(){return pgThen()}
-function mdl(t,body,fn,ok='حفظ',forced){RID=newRid();$('#mb').oninput=$('#mb').onchange=null;$('#mt').innerHTML=bcHtml(t);ltrNum($('#mt'));$('#mb').innerHTML=body;$('#ms').textContent=ok;$('#ms').style.display=fn?'':'none';$('#mc').hidden=!!forced;H=fn;mpage(forced);$$('#mb input[name=proj]').forEach(i=>i.setAttribute('list','pjl'));if(tl(view)==='r'&&mod!=='adm'&&!force)roStrip('#mb');if(mdlHook)mdlHook();if(typeof attInit==='function'&&$('#mb .att'))attInit()}
+function mdl(t,body,fn,ok='حفظ',forced){RID=newRid();$('#mb').oninput=$('#mb').onchange=null;$('#mt').innerHTML=bcHtml(t,forced);ltrNum($('#mt'));$('#mb').innerHTML=body;$('#ms').textContent=ok;$('#ms').style.display=fn?'':'none';$('#mc').hidden=!!forced;H=fn;mpage(forced);$$('#mb input[name=proj]').forEach(i=>i.setAttribute('list','pjl'));if(tl(view)==='r'&&mod!=='adm'&&!force)roStrip('#mb');if(mdlHook)mdlHook();if(typeof attInit==='function'&&$('#mb .att'))attInit()}
 $('#ms').onclick=async()=>{const b=$('#ms');if(b.disabled)return;b.disabled=true;LB={el:b,t:Date.now()};const h0=H;try{const r=await H();if(r!==false&&H===h0){pgDirty=false;dlg.close()}}catch(x){fail(x)}finally{b.disabled=false}};
 // Ctrl+S يحفظ النموذج المفتوح
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'&&dlg.open){e.preventDefault();if($('#ms').style.display!=='none')$('#ms').click()}});
 dlg.oncancel=e=>{if(force)e.preventDefault()};
-$('#mb').addEventListener('input',()=>{pgDirty=true});$('#mb').addEventListener('change',()=>{pgDirty=true});
-$('#mt').addEventListener('click',e=>{const a=e.target.closest('[data-bc]');if(!a)return;e.preventDefault();const k=a.dataset.bc;pgThen(()=>{
-  if(k==='home'&&A.home)A.home();else if(k==='mod'){const nv=(typeof ensureNav==='function'?ensureNav():(MODS[mod]&&MODS[mod].nav())||[]);if(typeof UX!=='undefined')UX.home=false;if(nv[0])view=nv[0][0];render()}else render()})});
+['pointerdown','keydown','paste','drop'].forEach(n=>document.addEventListener(n,e=>{if(e.isTrusted)pgUsed=true},true));
+['input','change'].forEach(n=>$('#mb').addEventListener(n,e=>{if(e.isTrusted||pgUsed)pgDirty=true}));
 // أي ضغط على الشريط العلوي أو القائمة الجانبية (مديول/شاشة) يغلق الشاشة المفتوحة أولًا
 document.addEventListener('click',e=>{if(!dlg.open||force||!dlg.matches(':not(:modal)'))return;const b=e.target.closest&&e.target.closest('header [data-a],#side [data-a],#bnav [data-a]');if(!b||['sbt','cmd'].includes(b.dataset.a))return;
   if(!pgDirty){dlg.close();return}e.stopPropagation();e.preventDefault();pgThen(()=>act(b))},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dlg.open&&!force&&!$('#mc').hidden&&dlg.matches(':not(:modal)')&&!document.querySelector('dialog:modal'))closePg()});
 /* الضغط: يُنفَّذ الأمر حتى لو أعاد التحديث التلقائي رسم الشاشة بين نزول الإصبع ورفعه (كان الضغط يضيع بصمت) */
 let PD=null,ptr=0;
-document.addEventListener('pointerdown',e=>{ptr=Date.now();const b=e.target.closest&&e.target.closest('[data-a]');PD=b&&!e.button?{b,x:e.clientX,y:e.clientY}:null},true);
-const ptrUp=e=>{ptr=0;const p=PD;PD=null;if(p&&e.type==='pointerup'&&!p.b.isConnected&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<14)setTimeout(()=>act(p.b),0)};
+document.addEventListener('pointerdown',e=>{ptr=Date.now();const b=e.target.closest&&e.target.closest('[data-a],[data-bc]');PD=b&&!e.button?{b,x:e.clientX,y:e.clientY}:null},true);
+const ptrUp=e=>{ptr=0;const p=PD;PD=null;if(p&&e.type==='pointerup'&&!p.b.isConnected&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<14)setTimeout(()=>p.b.dataset.bc?bcClick(p.b):act(p.b),0)};
 addEventListener('pointerup',ptrUp,true);addEventListener('pointercancel',ptrUp,true);
-document.onclick=e=>{const b=e.target.closest('[data-a]');if(b)act(b)};
+document.onclick=e=>{const c=e.target.closest('[data-bc]');if(c){e.preventDefault();return bcClick(c)}const b=e.target.closest('[data-a]');if(b)act(b)};
 // أرقام بشرطات (رقم ضريبي، شهر 2026-12) بعد نص عربي تنعكس أجزاؤها في العرض؛ نعزل اتجاهها
 const ltrNum=root=>{if(!root)return;const w=document.createTreeWalker(root,4);let n;while(n=w.nextNode()){if(/\d-\d/.test(n.data)&&!n.data.includes('\u2066'))n.data=n.data.replace(/[A-Za-z]*-?\d+(?:-\d+)+/g,m=>'\u2066'+m+'\u2069')}};
 // الطباعة: ننتظر تحميل الشعار ثم نطبع محتوى #ps
