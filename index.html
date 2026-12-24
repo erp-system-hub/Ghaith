@@ -58,7 +58,7 @@ const AROLES={none:'بدون وصول',accountant:'محاسب',manager:'مدير
 const DROLES={none:'بدون وصول',officer:'مسؤول تبرعات',manager:'مدير تبرعات',viewer:'مراجع (اطلاع فقط)',admin:'مدير النظام'};
 const HROLES={none:'بدون وصول',officer:'مسؤول موارد بشرية',manager:'مدير موارد بشرية',viewer:'مراجع (اطلاع فقط)',admin:'مدير النظام'};
 const BROLES={none:'بدون وصول',officer:'مسؤول مستفيدين',manager:'مدير برامج المستفيدين',viewer:'مراجع (اطلاع فقط)',admin:'مدير النظام'};
-const MROLES={none:'بدون وصول',operator:'مشغّل / مسؤول إنتاج',manager:'مدير التصنيع',viewer:'مراجع (اطلاع فقط)',admin:'مدير النظام'};
+const MROLES={none:'بدون وصول',operator:'مشغّل / مسؤول إنتاج',manager:'مدير الإنتاج والتكاليف',viewer:'مراجع (اطلاع فقط)',admin:'مدير النظام'};
 const GROLES={none:'بدون وصول',officer:'مسؤول موازنات (إعداد الموازنات والمناقلات)',manager:'مدير موازنات (اعتماد وتكويد بنود وتصنيفات ورقابة)',viewer:'مراجع (اطلاع فقط)',admin:'مدير النظام'};
 const SROLES={none:'بدون وصول',officer:'مسؤول مبيعات (عملاء وفواتير وتحصيل)',manager:'مدير المبيعات (إلغاء وعكس)',viewer:'مراجع (اطلاع فقط)',admin:'مدير النظام'};
 const IMROLES={none:'بدون وصول',importer:'مستورد بيانات (حسب صلاحياته في المديولات)',admin:'مدير النظام'};
@@ -120,8 +120,8 @@ const newRid=()=>Math.random().toString(36).slice(2,12)+Date.now().toString(36);
    - العمليات السريعة لا تُظهر شيئًا (الشريط العلوي فقط) فلا يتعطل العمل
    - الأوامر (حفظ/اعتماد/ترحيل...) تظهر لها الشاشة لو تجاوزت 0.6 ثانية، والقراءات والتقارير لو تجاوزت 3 ثوانٍ
    - الاستيراد وقراءة المرفقات وفحص التحديثات لها مؤشراتها الخاصة فلا تُحجب */
-const LD_SKIP=/^(ping|pub|bootstrap|revInfo|attList|noteList|getFile|ctTick|imp(Meta|Check|Run|Begin|End|Log))$/;
-const LD_READ=/^(list\w*|get\w*|accLines|accMapInfo|xferPrev|coaCheck|coaTpl|coaOps|costAbs|costCard|\w*(List|Meta|Rep|Stmt|Cmp|Cost|Card)|tb|gl|ie|bs|cf|na|apAging|exportJE|exportAll|stockCard|reconcile|acctCheck|jeDims|invDims|rfqCmp|bomCost|mfgShort)$/;
+const LD_SKIP=/^(mfgDash|mealCosts|costCard|costAbs|costRep|mfgRep|mfgVar|mfgExps|mfgReady|mfgAvail|moCost|ping|pub|bootstrap|revInfo|attList|noteList|getFile|ctTick|imp(Meta|Check|Run|Begin|End|Log))$/;
+const LD_READ=/^(list\w*|get\w*|accLines|accMapInfo|xferPrev|coaCheck|coaTpl|coaOps|costAbs|costCard|\w*(List|Meta|Rep|Stmt|Cmp|Cost|Card)|tb|gl|ie|bs|cf|na|apAging|exportJE|exportAll|stockCard|reconcile|acctCheck|jeDims|invDims|rfqCmp|bomCost|mfgShort|mrp|canMake)$/;
 let ldN=0,ldT=0,ldAt=0,ldM=0,ldH=0;
 function ldrShow(){const d=$('#ldr');if(!d||d.open)return;try{d.showModal()}catch(e){d.setAttribute('open','')}ldAt=Date.now();$('#ldt').textContent='جارٍ التنفيذ…';$('#ldm').textContent='';['ldb','ldn','lde'].forEach(k=>{$('#'+k).hidden=true});clearTimeout(ldM);ldM=setTimeout(()=>{$('#ldm').textContent='ما زال التنفيذ جاريًا، من فضلك لا تغلق الصفحة'},7000)}
 function ldrOn(a){if(LD_SKIP.test(a))return 0;ldN++;if(ldN===1){clearTimeout(ldT);ldT=setTimeout(ldrShow,LD_READ.test(a)?3000:600)}return 1}
@@ -261,7 +261,8 @@ const UIS=(()=>{const T=new Set(),ck=e=>/^(checkbox|radio)$/.test(e.type);
 const OWN_V={c_trn:[['listTrn'],()=>A.f2r()],c_chq:[['listChq'],()=>A.f2r()],c_bnk:[['listBank'],()=>A.f2r()],c_adv:[['listAdv'],()=>A.f2r()],c_fa:[['listAsset'],()=>A.f2r()],
   c_bk:[['bkList'],()=>A.bkRe()],p_ct:[['listContract'],()=>A.ctRe()],ap_in:[['wfInbox'],()=>A.apre()],ap_hist:[['wfRuns'],()=>A.ahref()],
   bg_dash:[['budDash'],()=>A.bgre('dash')],c_bud:[['budList'],()=>A.bgre('docs')],bg_rev:[['budRevs'],()=>A.bgre('revs')],bg_item:[['budItems'],()=>A.bgre('items')],bg_dcat:[['donCats'],()=>A.bgre('cats')],
-  p_svc:[['listSvcP'],()=>A.svre('p')],s_svc:[['listSvcS'],()=>A.svre('s')],i_iss:[['listInk','listIssueTypes'],()=>A.ikre()],i_log:[['impLog'],()=>A.impLogRef()]};
+  p_svc:[['listSvcP'],()=>A.svre('p')],s_svc:[['listSvcS'],()=>A.svre('s')],i_iss:[['listInk','listIssueTypes'],()=>A.ikre()],i_log:[['impLog'],()=>A.impLogRef()],
+  ...Object.fromEntries(Object.entries({m_dash:['mfgDash'],m_bom:['mealCosts','costCard'],m_cost:['mealCosts'],m_exp:['mfgExps'],m_sim:['mealCosts','costCard'],m_ready:['mfgReady'],m_rep:['mealCosts','mfgVar','costAbs','costRep','mfgRep']}).map(([k,a])=>[k,[a,()=>A.mfRe()]]))};
 const OWN_ACT=new Set(Object.values(OWN_V).flatMap(x=>x[0]));
 const OWN={C:{},prime:{},tm:0,busy:false,last:'',
   note(pk,a,d,j,seq){const L=Object.keys(OWN.C).filter(k=>k!==pk&&OWN.C[k].a===a).sort((x,y)=>OWN.C[y].at-OWN.C[x].at);L.slice(1).forEach(k=>delete OWN.C[k]);OWN.C[pk]={a,d,seq,at:Date.now(),s:JSON.stringify(j)}},
@@ -417,7 +418,7 @@ const ltrNum=root=>{if(!root)return;const w=document.createTreeWalker(root,4);le
 function printHtml(html){
   $('#ps').innerHTML=html;tblAll($('#ps'));ltrNum($('#ps')); // الجداول الطويلة تُطبع كاملة
   // التوقيعات المخصصة لكل مستند + اسم الطابع ووقت الطباعة (الإعدادات ← المطبوعات والترقيم)
-  const T=[['طلب شراء','PR'],['أمر توريد','PO'],['إذن استلام','GRN'],['إذن صرف','ISS'],['تحويل مخزني','TRF'],['أمر تشغيل','MO'],['فاتورة مبيعات','SINV'],['سند صرف','PAY'],['سند سداد','PAY'],['إيصال سداد','PAY']];
+  const T=[['طلب شراء','PR'],['أمر توريد','PO'],['إذن استلام','GRN'],['إذن صرف','ISS'],['تحويل مخزني','TRF'],['أمر إنتاج','MO'],['أمر تشغيل','MO'],['فاتورة مبيعات','SINV'],['سند صرف','PAY'],['سند سداد','PAY'],['إيصال سداد','PAY']];
   $$('#ps .t').forEach(t=>{const k=T.find(x=>t.textContent.trim().startsWith(x[0]));if(!k)return;const v=String(S()['sg_'+k[1]]||'').split(/[،,]/).map(x=>x.trim()).filter(Boolean),g=(t.closest('.dst')||$('#ps')).querySelector('.sg');if(!v.length||!g)return;const nm=g.firstElementChild&&g.firstElementChild.innerHTML.split('<br>')[1]||'';g.innerHTML=v.map((x,i)=>`<div>${esc(x)}${i===0&&/أعد|مقدّم|مقدم/.test(x)&&nm?'<br>'+nm:''}</div>`).join('')});
   if(String(S().prnBy)!=='false'&&D.user&&!$('#ps .lbls')){const e=document.createElement('div');e.className='pby';e.textContent='طُبع بواسطة '+D.user.name+' — '+new Date().toLocaleString('en-GB').slice(0,17);const F=$$('#ps .ft');(F[F.length-1]||$('#ps')).append(e)}
   const im=$('#ps img');
@@ -574,11 +575,11 @@ const TABL={proc:['المشتريات',[['p_dash','لوحة التحكم'],['p_p
  ben:['المستفيدون',[['b_ben','المستفيدون'],['b_prog','البرامج'],['b_aid','المساعدات'],['b_rep','التقارير']]],
  bud:['الموازنة',[['bg_dash','لوحة التحكم'],['c_bud','الموازنات'],['bg_rev','المناقلات والتعديلات'],['c_bvr','تقارير الموازنة'],['bg_item','بنود الموازنة'],['bg_dcat','تصنيفات مصدر التبرع'],['c_bct','رقابة الموازنة']]],
  sal:['المبيعات',[['s_dash','لوحة التحكم'],['s_cus','العملاء'],['s_quo','عروض الأسعار'],['s_inv','فواتير المبيعات'],['s_ret','مرتجعات المبيعات'],['s_svc','دليل الخدمات'],['s_rep','التقارير']]],
- mfg:['التصنيع',[['m_dash','لوحة التحكم'],['m_plan','تخطيط الاحتياجات'],['m_sch','جدول الإنتاج'],['m_mo','أوامر التصنيع'],['m_qc','الجودة'],['m_bom','قوائم المواد'],['m_wc','مراكز العمل'],['m_rep','التقارير']]],
+ mfg:['التكاليف والإنتاج',[['m_dash','لوحة التحكم'],['m_bom','الوجبات وبطاقة التكلفة'],['m_cost','المصروفات التشغيلية'],['m_exp','المصروفات الفعلية'],['m_sim','المحاكاة'],['m_mo','أوامر الإنتاج'],['m_sch','جدول الإنتاج'],['m_qc','الجودة'],['m_ready','جاهزية التنفيذ'],['m_plan','خطة الاحتياجات والشراء'],['m_rep','التقارير'],['m_wc','مراكز العمل']]],
  imp:['الاستيراد',[['i_imp','استيراد من Excel'],['i_log','سجل الاستيراد']]],
  ap:['الاعتمادات',[['ap_in','اعتماداتي'],['ap_dl','التفويض'],['ap_cfg','سلاسل الاعتماد'],['ap_hist','سجل السلاسل']]]};
 const VB=[['v','عرض'],['c','إنشاء/تعديل'],['a','اعتماد/ترحيل'],['d','حذف/إلغاء'],['x','تقارير']];
-const MODN={proc:'المشتريات',inv:'المخازن',acc:'الحسابات',don:'التبرعات',hr:'الموارد البشرية',ben:'المستفيدون',mfg:'التصنيع',sal:'المبيعات',bud:'الموازنة',imp:'الاستيراد'};
+const MODN={proc:'المشتريات',inv:'المخازن',acc:'الحسابات',don:'التبرعات',hr:'الموارد البشرية',ben:'المستفيدون',mfg:'التكاليف والإنتاج',sal:'المبيعات',bud:'الموازنة',imp:'الاستيراد'};
 const MODR={proc:ROLES,inv:IROLES,acc:AROLES,don:DROLES,hr:HROLES,ben:BROLES,mfg:MROLES,sal:SROLES,bud:GROLES,imp:IMROLES};
 const LIMN=[['pr','حد اعتماد طلب الشراء'],['po','حد اعتماد أمر التوريد'],['pay','حد سداد الموردين'],['je','حد ترحيل القيد'],['don','حد اعتماد التبرع']];
 const wlist=()=>((D.inv&&D.inv.wh)||[]);

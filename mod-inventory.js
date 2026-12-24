@@ -14,7 +14,7 @@ const roleOf=()=>is('admin')?'admin':ir();
 const actWh=()=>IV().wh.filter(w=>w.active);
 const DT={REQ:'طلب صرف',ISS:'إذن صرف',GRN:'إذن استلام',TRF:'تحويل مخزني',CNT:'جرد',OPN:'رصيد افتتاحي',DNI:'استلام تبرع عيني',PRT:'مرتجع للمورد',PGR:'استلام فاتورة شراء',SRT:'مرتجع مبيعات'};
 // أسماء حركات دفتر المخزون (بطاقة الصنف)
-const LT={GRN:'استلام من مورد',ISS:'صرف',OPN:'رصيد افتتاحي',DNI:'تبرع عيني',PGR:'فاتورة شراء مباشرة',PRT:'مرتجع للمورد',SRT:'مرتجع مبيعات','TRF-OUT':'تحويل صادر','TRF-IN':'تحويل وارد','TRF-RET':'إرجاع تحويل','CNT-ADJ':'تسوية جرد',MIS:'صرف للتصنيع',MRT:'مرتجع تصنيع',MFR:'استلام منتج تام'};
+const LT={GRN:'استلام من مورد',ISS:'صرف',OPN:'رصيد افتتاحي',DNI:'تبرع عيني',PGR:'فاتورة شراء مباشرة',PRT:'مرتجع للمورد',SRT:'مرتجع مبيعات','TRF-OUT':'تحويل صادر','TRF-IN':'تحويل وارد','TRF-RET':'إرجاع تحويل','CNT-ADJ':'تسوية جرد',MIS:'صرف للإنتاج',MRT:'مرتجع إنتاج',MFR:'استلام منتج تام'};
 window.ledType=t=>{t=String(t);return t.startsWith('REV-')?'عكس '+(LT[t.slice(4)]||t.slice(4)):LT[t]||t};
 const scrapD=d=>d.type==='ISS'&&d.refNo==='إعدام';
 const dT=d=>scrapD(d)?'إذن إعدام مخزون':DT[d.type]||d.type;
@@ -224,7 +224,7 @@ dlg.addEventListener('change',e=>{if(e.target&&e.target.name==='type'&&$('#m .it
 A.citm=i=>A.nitm('',i);
 A.nitm=(i,cp)=>{const x=i?itm(i):cp?{...itm(cp),name:'',bar:'',code:''}:{active:true},t=ityp(x),hid=c=>c?'':' hidden',sups=(D.sup||[]);
   mdl(i?'تعديل صنف '+x.code:'صنف جديد',sec('البيانات الأساسية')+fld('اسم الصنف','name',x.name,'text','full f1')+sel('نوع الصنف','type',[['مخزني','مخزني — يدخل المخزن'],['مستهلك','مستهلك — مصروف عند الاستلام'],['خدمة','خدمة'],['أصل','أصل ثابت']],t,'full f1')
-   +fld('وحدة القياس','unit',x.unit)+fld('التصنيف','cat',x.cat)+`<div class="it-stk"${hid(t==='مخزني')}>${fld('الباركود','bar',x.bar)}</div>`+fld('سعر البيع الافتراضي','price',x.price||'','number')
+   +fld('وحدة القياس','unit',x.unit)+fld('التصنيف','cat',x.cat)+`<div class="it-stk"${hid(t==='مخزني')}>${fld('الباركود','bar',x.bar)}</div>`+fld('سعر البيع الافتراضي','price',x.price||'','number')+(D.inv&&D.inv.cost?`<div class="it-stk"${hid(t==='مخزني')}>${fld('السعر المعياري (لحساب التكلفة)','std',x.std||'','number')}</div>`:'')
    +`<div class="it-acc full f1"${hid(t!=='مخزني')}>${sel('الحساب (اختياري)','acc',[['','— الحساب الافتراضي للنوع —']].concat(expAccs(t==='أصل')),x.acc||'')}</div><div class="it-life"${hid(t==='أصل')}>${fld('العمر الإنتاجي (بالأشهر)','life',x.life||'','number')}</div>`
    +`<div class="it-stk full"${hid(t==='مخزني')}><div class="db">${sec('التخزين وإعادة الطلب')}${fld('الحد الأدنى','min',x.min||0,'number')}${fld('الحد الأقصى (يُطلب حتى يصل إليه)','max',x.max||'','number')}${fld('مضاعف الطلب (أقل كمية تُطلب)','rq',x.rq||'','number')}${fld('مدة التوريد (أيام)','lead',x.lead||'','number')}${sups.length?sel('المورد المعتاد','sup',[['','—']].concat(sups.map(s=>[s.id,s.name])),x.sup||''):''}${fld('مكان التخزين (رف / صف)','bin',x.bin)}${fld('وحدة الشراء (إن اختلفت)','u2',x.u2)}${fld('كم وحدة مخزنية في وحدة الشراء','cf2',x.cf2||'','number')}
      ${sec('الصلاحية')}${sel('تتبع تاريخ الصلاحية','track',[['false','لا'],['true','نعم — إلزامي عند كل استلام']],x.track?'true':'false')}${fld('مدة الصلاحية (أيام)','shelf',x.shelf||'','number')}</div></div>`

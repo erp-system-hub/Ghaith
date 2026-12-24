@@ -29,8 +29,8 @@ const todos=()=>{const t=T0(),L=[],me=D.user.username,ad=is('admin'),add=(k,m,v,
   add('in','inv','i_req',N(()=>docs.filter(d=>d.type==='REQ'&&['معتمد','مصروف جزئيًا'].includes(d.st)).length),'طلبات صرف جاهزة للصرف','','inv');
   if(ad||iis('manager')){add('wn','inv','i_req',N(()=>docs.filter(d=>d.type==='REQ'&&d.st==='جديد').length),'طلبات صرف تنتظر الاعتماد','','inv');add('wn','inv','i_cnt',N(()=>docs.filter(d=>d.type==='CNT'&&d.st==='مقدم').length),'جرد ينتظر الاعتماد','','inv')}
   add('in','inv','i_trf',N(()=>docs.filter(d=>d.type==='TRF'&&d.st==='مرسل').length),'تحويلات في الطريق','','truck');
-  add('wn','mfg','m_mo',N(()=>D.mfg.orders.filter(x=>x.st==='مسودة').length),'أوامر تصنيع تنتظر الاعتماد','','mfg');
-  add('er','mfg','m_mo',N(()=>D.mfg.orders.filter(x=>['معتمد','قيد التنفيذ'].includes(x.st)&&x.due&&x.due<t).length),'أوامر تصنيع متأخرة','','mfg');
+  add('wn','mfg','m_mo',N(()=>D.mfg.orders.filter(x=>x.st==='مسودة').length),'أوامر إنتاج تنتظر الاعتماد','','mfg');
+  add('er','mfg','m_mo',N(()=>D.mfg.orders.filter(x=>['معتمد','قيد التنفيذ'].includes(x.st)&&x.due&&x.due<t).length),'أوامر إنتاج متأخرة','','mfg');
   add('wn','acc','c_je',N(()=>D.acc.je.filter(j=>j.st==='مسودة').length),'قيود بانتظار الترحيل','','acc');
   add('in','acc','c_dpn',N(()=>D.acc.donPend.pend.length),'تبرعات تنتظر تأكيد التحصيل','','don');
   add('wn','don','d_don',N(()=>D.don.donations.filter(x=>x.st==='مسودة').length),'تبرعات بحالة مسودة','','don');
@@ -43,7 +43,7 @@ const todos=()=>{const t=T0(),L=[],me=D.user.username,ad=is('admin'),add=(k,m,v,
 window.todoList=todos;
 
 /* ---------- إجراءات سريعة ---------- */
-const quick=n=>[['proc','p_pr','npr','طلب شراء'],['inv','i_req','nreq','طلب صرف'],['don','d_don','ndn','تسجيل تبرع'],['ben','b_aid','nad2','مساعدة'],['inv','i_grn','ngrn','استلام مخزني'],['mfg','m_mo','nmo','أمر تصنيع'],['acc','c_je','nje','قيد يومية'],['hr','h_lv','nlv','طلب إجازة']]
+const quick=n=>[['proc','p_pr','npr','طلب شراء'],['inv','i_req','nreq','طلب صرف'],['don','d_don','ndn','تسجيل تبرع'],['ben','b_aid','nad2','مساعدة'],['inv','i_grn','ngrn','استلام مخزني'],['mfg','m_mo','nmo','أمر إنتاج'],['acc','c_je','nje','قيد يومية'],['hr','h_lv','nlv','طلب إجازة']]
   .filter(q=>can(q[0],q[1])&&typeof A[q[2]]==='function'&&tl(q[1])!=='r'&&canV('c',q[1])&&!(q[0]==='inv'&&iis('viewer')&&!is('admin'))).slice(0,n||5);
 window.quickActs=()=>quick(9);
 A.qk=i=>pgThen(()=>{const [m,v,a]=i.split('|');A.jump(m+'|'+v);A[a]('')});
@@ -65,7 +65,7 @@ window.homeView=()=>{const h=new Date().getHours(),u=D.user,ks=avMods(),L=D.__co
   if(s&&can('acc','c_dash'))k.push(['رصيد الخزائن والبنوك',kfmt(s.cash),'','c_dash'],['مستحق للموردين',kfmt(s.ap),'','c_ap'],['الفائض (العجز) منذ البداية',kfmt(s.surplus),s.surplus<0?'al':'','c_rep']);
   if(dn)k.push(['تبرعات الشهر',kfmt(dm[5][1]),'','d_don']);
   if(D.inv&&D.inv.cost&&can('inv','i_stock'))k.push(['قيمة المخزون',kfmt(D.inv.stock.reduce((a,x)=>a+(x.v||0),0)),'','i_stock']);
-  if(D.mfg&&can('mfg','m_mo'))k.push(['أوامر تصنيع قيد التنفيذ',D.mfg.orders.filter(x=>x.st==='قيد التنفيذ').length,'','m_mo']);
+  if(D.mfg&&can('mfg','m_mo'))k.push(['أوامر إنتاج تحت التشغيل',D.mfg.orders.filter(x=>x.st==='قيد التنفيذ').length,'','m_mo']);
   if(D.ben&&D.ben.list&&can('ben','b_ben'))k.push(['المستفيدون',kfmt(D.ben.list.length),'','b_ben']);
   if(!k.length&&D.pr&&can('proc','p_pr'))k.push(['إجمالي طلباتي',D.pr.length,'','p_pr'],['معتمدة',D.pr.filter(p=>['معتمد','محوّل'].includes(p.st)).length,'gd','p_pr'],['بانتظار الاعتماد',D.pr.filter(p=>p.st==='جديد').length,'wn','p_pr']);
   const V2M={c:'acc',d:'don',i:'inv',m:'mfg',b:'ben',p:'proc'};
