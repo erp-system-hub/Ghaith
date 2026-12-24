@@ -55,7 +55,7 @@ header #mods,header #nav{display:none}
 #hb .pv .av{width:30px!important;height:30px!important;background:var(--p)!important;color:var(--pi)!important;flex:none}
 .netp{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:99px;font-size:12px;font-weight:600;background:var(--nub);color:var(--nu);white-space:nowrap}
 .netp i{width:7px;height:7px;border-radius:50%;background:currentColor}
-.netp.slow{background:var(--wnb);color:var(--wn)}.netp.off{background:var(--erb);color:var(--er)}.netp.sync i{animation:pls 1s infinite alternate}
+.netp.slow{background:var(--wnb);color:var(--wn)}.netp.off{background:var(--erb);color:var(--er)}.netp.sync i{animation:pls 1s infinite alternate}.netp.wait{background:var(--inb);color:var(--in)}
 @keyframes pls{to{opacity:.25}}
 @media(max-width:1020px){#hb .pv .pn,#hb [data-a=xl] span{display:none}#hb .pv{padding:0 4px!important}}
 
@@ -279,7 +279,7 @@ dialog#m>.db{flex:1;overflow:auto;padding:18px clamp(12px,1.6vw,24px) 28px;grid-
 header.gso{z-index:40}
 
 /* ---------- الرئيسية ---------- */
-/* رأس الرئيسية: سطح الماء نفسه الذي في شاشة الدخول، يتحرك ثوانٍ عند الفتح ثم يسكن */
+/* رأس الرئيسية: الموج الهادئ نفسه الذي في شاشة الدخول (fx.js) */
 .hi{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:18px 24px;flex-wrap:wrap;margin:0 0 16px;padding:clamp(20px,2.6vw,34px) clamp(16px,2.4vw,32px);min-height:176px;background:var(--sd);color:#fff;border-radius:22px;overflow:hidden;isolation:isolate}
 .hi>canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
 .hi h1{margin:0;font-size:clamp(22px,2.6vw,34px);font-weight:300;line-height:1.35}.hi p{margin:4px 0 0;color:#c4dad5}
@@ -328,8 +328,7 @@ header.gso{z-index:40}
 .lnt2{grid-area:net;font-size:12.5px;color:#b7cdc8;display:flex;align-items:center;gap:8px;justify-content:center}.lnt2 i{width:7px;height:7px;border-radius:50%;background:#8fa7a2}.lnt2.ok i{background:#5fe0a0}.lnt2.slow i{background:#f0b95a}.lnt2.off i{background:#ff8a7e}
 @media(max-width:800px){.lx{grid-template:"brand" auto "tag" 1fr "form" auto "net" auto/minmax(0,1fr);gap:10px;padding:18px 16px 14px}.ltg{font-size:clamp(27px,8.4vw,46px);font-weight:250;margin:0;align-self:center;max-width:none}.lx.pic .ltg{align-self:end;margin:0 0 8px}.lx .lg{border-radius:22px;padding:20px 18px 14px;max-width:460px;justify-self:center}.lg h1{font-size:22px;margin-bottom:12px}.lbr img{height:46px}.lbr{min-height:46px}}
 @media(max-height:640px){.ltg{font-size:clamp(20px,4vw,34px)}.lbr img{height:40px}.lbr{min-height:40px}.lg h1{margin-bottom:10px;font-size:21px}.lg input{height:44px;margin-bottom:8px}.pwe{top:3px}.lg .b{height:46px}}
-@property --hole{syntax:'<length>';inherits:false;initial-value:0px}
-.lwo{position:fixed;inset:0;z-index:210;pointer-events:none;-webkit-mask:radial-gradient(circle at var(--x) var(--y),#0000 var(--hole),#000 calc(var(--hole) + 110px));mask:radial-gradient(circle at var(--x) var(--y),#0000 var(--hole),#000 calc(var(--hole) + 110px));transition:--hole .85s cubic-bezier(.45,0,.2,1),opacity .25s .62s}.lwo.go{--hole:150vmax;opacity:0}
+.lwo{position:fixed;inset:0;z-index:210;pointer-events:none;transition:opacity .6s ease}.lwo.go{opacity:0}
 
 /* ---------- الانتظار والتنبيهات ---------- */
 #busy{position:fixed;top:0;left:0;right:0;height:2.5px;z-index:90;overflow:hidden}#busy::after{content:'';position:absolute;inset:0;width:35%;background:var(--a);animation:bz 1s ease-in-out infinite}

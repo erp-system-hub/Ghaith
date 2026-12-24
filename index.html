@@ -103,8 +103,8 @@ const BR={K:'gh_brand',F:['org','tag','p','a','logo','loginImg'],ok:false,last:'
     if(o&&typeof o==='object'&&BR.F.every(k=>typeof o[k]==='string')){BR.F.forEach(k=>{D.settings[k]=o[k]});BR.ok=true;BR.last=BR.snap()}}catch(e){}},
   save(){const sn=BR.snap();if(sn===BR.last)return;BR.last=sn;try{const o={};BR.F.forEach(k=>{o[k]=String((D.settings||{})[k]||'')});localStorage.setItem(BR.K,JSON.stringify(o))}catch(e){}},
   /* إعادة رسم شاشة الدخول دون أن يضيع ما كتبه المستخدم في الخانتين ولا مكان المؤشر */
-  keep(fn){const u=$('#lu'),p=$('#lp'),a=document.activeElement,s=u&&{u:u.value,p:p?p.value:'',f:a&&a.id};fn();
-    if(!s)return;const u2=$('#lu'),p2=$('#lp');if(u2)u2.value=s.u;if(p2)p2.value=s.p;const f=s.f&&$('#'+s.f);if(f&&f.focus)f.focus()}
+  keep(fn){const u=$('#lu'),p=$('#lp'),a=document.activeElement,g=$('#lgs'),s=u&&{u:u.value,p:p?p.value:'',f:a&&a.id,m:g?[g.textContent,g.className]:null};fn();
+    if(!s)return;const u2=$('#lu'),p2=$('#lp');if(u2)u2.value=s.u;if(p2)p2.value=s.p;const g2=$('#lgs');if(g2&&s.m){g2.textContent=s.m[0];g2.className=s.m[1]}const f=s.f&&$('#'+s.f);if(f&&f.focus)f.focus()}
 };
 /* إخفاء الحركات المعكوسة عند طباعة/تصدير كشوف الحسابات (تفضيل محفوظ في المتصفح) */
 window.HR={on(){try{return localStorage.getItem('gh_hidrev')==='1'}catch(e){return false}},set(v){try{localStorage.setItem('gh_hidrev',v?'1':'0')}catch(e){}},
@@ -113,6 +113,7 @@ window.HR={on(){try{return localStorage.getItem('gh_hidrev')==='1'}catch(e){retu
 document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.hr!==undefined){HR.set(t.checked);document.querySelectorAll('input[data-hr]').forEach(x=>{x.checked=t.checked})}});
 
 /* ---------- الاتصال بالخادم ---------- */
+let pendingRemote=false,gapOpen=false,dataSeq=0; // تعديل من مستخدم آخر لم يُعرض بعد / بيانات تنقصها تعديلات غيرنا / عدّاد يزيد مع كل بيانات جديدة
 let nb=0,RID='',SES=0; // SES: رقم جلسة الشاشة، يزيد مع كل خروج، فلا يؤثر رد متأخر من جلسة سابقة على الجلسة الحالية
 const newRid=()=>Math.random().toString(36).slice(2,12)+Date.now().toString(36);
 /* ---- شاشة الانتظار ----
@@ -155,7 +156,7 @@ document.addEventListener('DOMContentLoaded',()=>{const d=$('#ldr');if(d)d.addEv
    • كل طلب كتابة يحمل معرّفًا (rid) يتجاهله الخادم إن تكرر، فإعادة الإرسال بعد انقطاع الشبكة لا تنفّذ العملية مرتين
    • حالة الشبكة تظهر في الشريط العلوي: بطيء / غير متصل / مزامنة */
 const NET={st:'ok',lat:0,set(x){if(NET.st===x)return;NET.st=x;NET.paint()},
-  paint(){const e=document.getElementById('netp');if(!e)return;const T={ok:'',sync:'مزامنة…',slow:'الشبكة بطيئة',off:'غير متصل'}[NET.st];e.className='netp '+NET.st;e.hidden=!T;e.innerHTML='<i></i><span>'+T+'</span>';e.title=T}};
+  paint(){const e=document.getElementById('netp');if(!e)return;const k=NET.st==='ok'&&pendingRemote&&D.user&&uiBusy()?'wait':NET.st,T={ok:'',sync:'مزامنة…',slow:'الشبكة بطيئة',off:'غير متصل',wait:'وصل تحديث'}[k];if(e.dataset.k===k)return;e.dataset.k=k;e.className='netp '+k;e.hidden=!T;e.innerHTML='<i></i><span>'+T+'</span>';e.title=k==='wait'?'عدّل مستخدم آخر البيانات. ستظهر التعديلات فور انتهائك من الإدخال أو إغلاق الشاشة المفتوحة':T}};
 addEventListener('offline',()=>NET.set('off'));addEventListener('online',()=>{NET.set('ok');if(D.user&&typeof tick==='function')tick()});
 const LONG=/^(imp(Run|Check|End)|exportAll|exportJE|backup|approveDonations|budMigrate|acctCheck|reconcile|seed\w*|migrateUsers|sysHealth|upgradeDb)$/;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -169,7 +170,8 @@ async function post(payload,ms,tries){const body=JSON.stringify(payload);
     catch(e){if(n+1>=tries||(!navigator.onLine&&n>=1)){NET.set(navigator.onLine?'slow':'off');throw new Error(navigator.onLine?'تعذّر الاتصال بالخادم بعد عدة محاولات. بياناتك ما زالت على الشاشة، أعد المحاولة بعد لحظات.':'لا يوجد اتصال بالإنترنت. بياناتك ما زالت على الشاشة، أعد المحاولة عند عودة الاتصال.')}
       NET.set(navigator.onLine?'slow':'off');await sleep([700,2200,5000][n]||5000)}}}
 async function api(a,d={},rid0){
-  const ses=SES,tk=tok;$('#busy').hidden=false;nb++;let ldk=ldrOn(a);const lb=LB&&Date.now()-LB.t<1500&&!LD_SKIP.test(a)?LB.el:null;if(lb)lb.classList.add('bsy');
+  const pk=OWN_ACT.has(a)?a+JSON.stringify(d):'';if(pk&&OWN.prime[pk]){const j=OWN.prime[pk];delete OWN.prime[pk];OWN.note(pk,a,d,j,dataSeq);return j}
+  const ses=SES,tk=tok,seq0=dataSeq;$('#busy').hidden=false;nb++;let ldk=ldrOn(a);const lb=LB&&Date.now()-LB.t<1500&&!LD_SKIP.test(a)?LB.el:null;if(lb)lb.classList.add('bsy');
   try{
     const free=['bootstrap','login','pub','ping','forgotPw','resetPw'].includes(a);
     const pl={action:a,token:tok,data:d,sync:(free||/^(imp(Meta|Check|Run|Begin|End|Log)|approveDonations|upgradeDb)$/.test(a))?undefined:1,rid:free?undefined:(rid0||((dlg.open&&RID)?RID:newRid()))};let j;
@@ -182,7 +184,12 @@ async function api(a,d={},rid0){
     if(!j.ok){if(j.auth&&a!=='login'&&tk===tok)out(true);throw new Error((j.error||'خطأ غير معروف')+(j.busy?'. لم يُنفَّذ طلبك، أعد المحاولة بعد لحظات':''))}
     if(j.follow&&(j.follow.msg||j.follow.warn)){const fw=j.follow;setTimeout(()=>toast(fw.msg||fw.warn,!fw.msg),400)}
     // الخادم أرجع أحدث البيانات مع نتيجة العملية: نطبّقها فورًا بدل طلب تحميل ثانٍ
-    if(j.boot&&a!=='login'){const b=j.boot;delete j.boot;delete b.ok;const part=!!b.partial;delete b.partial;if(b.user&&!b.user.mustChange){applyBoot(b);if(part)schedFull()}fbNotify()}
+    if(j.boot&&a!=='login'){const b=j.boot,v0=D.v,pv=b.pv;delete j.boot;delete b.ok;delete b.pv;const part=!!b.partial;delete b.partial;
+      // pv: رقم النسخة قبل هذه العملية مباشرة. إن طابق ما عندنا فلا شيء فاتنا، وإلا فقد عدّل غيرنا في الأثناء فنجلب تعديلاته حالًا
+      if(b.user&&!b.user.mustChange){applyBoot(b);if(part&&(!pv||pv!==v0)){gapOpen=true;syncSoon(pv?200:3500)}}
+      notifyOthers()}
+    else if(/^(approveDonations|impEnd|upgradeDb)$/.test(a))notifyOthers(1200);
+    if(pk)OWN.note(pk,a,d,j,seq0);
     return j;
   }catch(x){x.api=1;throw x}finally{if(!--nb)$('#busy').hidden=true;if(ldk)ldrOff();if(lb)lb.classList.remove('bsy')}
 }
@@ -213,18 +220,71 @@ async function run(a,d,msg){try{const j=await api(a,d);await load(1);if(j&&j.wf&
 let lastApply=0;
 let BG=false,VH='';
 function applyBoot(j,quiet,bg){
-  const same=!!j.same;delete j.ok;delete j.partial;delete j.same;
-  if(j.sv){D.__sv={sv:j.sv,day:j.day,usig:j.usig,appv:j.appv}}['sv','day','usig','appv'].forEach(k=>delete j[k]);
-  if(same){D.v=j.v||D.v;lastApply=Date.now();LC.save();return}
-  const q=$('#v input[placeholder="بحث..."]'),qv=q?q.value:'',sy=window.scrollY;
-  D=Object.assign(D,j);if(j.settings){BR.ok=true;BR.save()}lastApply=Date.now();if(!quiet){BG=!!bg;try{render()}finally{BG=false}}
+  const same=!!j.same;['ok','partial','same','pv'].forEach(k=>delete j[k]);
+  if(j.sv){D.__sv={sv:j.sv,day:j.day,usig:j.usig,appv:j.appv};gapOpen=false}['sv','day','usig','appv'].forEach(k=>delete j[k]); // sv يصل فقط مع بيانات مكتملة (فيها تعديلات الجميع)
+  // «لا جديد»: البيانات كما هي، لكن إن كانت شاشة الدخول ما زالت ظاهرة يجب رسم النظام (كان الدخول ينجح وتبقى شاشة الدخول حتى إعادة تحميل الصفحة)
+  if(same){D.v=j.v||D.v;lastApply=Date.now();LC.save();if(D.user&&$('header').hidden)render();return}
+  const q=$('#v input[placeholder="بحث..."]'),qv=q?q.value:'',sy=window.scrollY,ui=quiet?null:UIS.snap();
+  D=Object.assign(D,j);dataSeq++;if(j.settings){BR.ok=true;BR.save()}lastApply=Date.now();if(!quiet){BG=!!bg;try{render()}finally{BG=false}}
   const q2=$('#v input[placeholder="بحث..."]');if(q2&&qv){q2.value=qv;flt(q2)}
-  window.scrollTo(0,sy);if(!D.__core)LC.save();
+  if(ui)UIS.back(ui);
+  window.scrollTo(0,sy);if(!D.__core)LC.save();OWN.check();
 }
+/* ---------- التحديث التلقائي لا يُضيع ما ضبطه المستخدم في الشاشة ----------
+   الفلاتر المختارة، ترتيب الأعمدة، الصفوف المعروضة في الجداول الطويلة، والتمرير الأفقي: تُحفظ قبل إعادة الرسم وتُعاد بعده.
+   أما ما يُكتب أو يُحدَّد داخل صفوف الجداول (كميات، خانات اختيار) فيؤجل التحديث كله حتى يُحفظ أو يُلغى (inRows) */
+const UIS=(()=>{const T=new Set(),ck=e=>/^(checkbox|radio)$/.test(e.type);
+  const def=e=>ck(e)?e.defaultChecked:e.tagName==='SELECT'?(([...e.options].find(o=>o.defaultSelected)||e.options[0]||{}).value):e.defaultValue,val=e=>ck(e)?e.checked:e.value;
+  const on=e=>{const t=e.target;if(t&&t.closest&&t.closest('#v')&&/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName)&&!/^(file|password|button|submit)$/.test(t.type)&&!t.matches('.ss>input,.dap,#dapall'))T.add(t)};
+  document.addEventListener('input',on,true);document.addEventListener('change',on,true);
+  const cur=()=>{T.forEach(e=>{if(!e.isConnected)T.delete(e)});return [...T].filter(e=>!e.multiple&&val(e)!==def(e))};
+  const key=e=>e.tagName+'|'+(e.id||e.name||e.placeholder||e.title||e.getAttribute('onchange')||e.getAttribute('oninput')||''),all=k=>[...document.querySelectorAll('#v input,#v select,#v textarea')].filter(e=>key(e)===k);
+  return{
+    inRows:()=>cur().some(e=>e.closest('td,th')),
+    snap(){const v=$('#v');if(!v||!v.firstElementChild||v.querySelector('.lx'))return null;
+      return{first:v.firstElementChild,at:mod+'/'+view+'/'+!!(window.UX&&UX.home),
+        F:cur().filter(e=>!e.closest('td,th')&&!e.matches('.dtt')&&e.placeholder!=='بحث...').map(e=>[key(e),all(key(e)).indexOf(e),val(e)]),
+        T:$$('#v table').map(t=>{const h=t.querySelector('th.asc,th.dsc');return{n:t.tBodies[0]?t.tBodies[0].rows.length:0,s:h?[h.textContent.trim(),h.classList.contains('asc')]:null}}),
+        X:$$('#v .box').map(b=>b.scrollLeft)}},
+    back(o){const v=$('#v');if(o.at!==mod+'/'+view+'/'+!!(window.UX&&UX.home)||v.firstElementChild===o.first)return;
+      $$('#v table').forEach((t,i)=>{const p=o.T[i];if(!p||!t.tBodies[0])return;
+        if(t.dataset.lz&&p.n>t.tBodies[0].rows.length){tblMore(t,p.n-t.tBodies[0].rows.length);if(!t.dataset.lz){const b=t.parentElement.querySelector('[data-more]');if(b)b.remove()}}
+        if(p.s){const h=[...t.querySelectorAll('th')].find(x=>x.textContent.trim()===p.s[0]);if(h&&h.onclick){h.onclick();if(!p.s[1])h.onclick()}}});
+      $$('#v .box').forEach((b,i)=>{if(o.X[i])b.scrollLeft=o.X[i]});
+      // الشاشات التي تعيد فلاترها بنفسها تفعل ذلك بعد الرسم مباشرة؛ نُكمل ما لم يُستعَد فقط
+      if(o.F.length)requestAnimationFrame(()=>{const L=o.F.map(([k,i,x])=>[all(k)[i],x]).filter(([e,x])=>e&&val(e)!==x);
+        L.forEach(([e,x])=>{if(ck(e))e.checked=x;else e.value=x});L.forEach(([e])=>e.dispatchEvent(new Event(e.tagName==='SELECT'||ck(e)?'change':'input',{bubbles:true})))})}
+  }})();
+/* ---------- الشاشات التي تجلب قوائمها بنفسها (الخزينة، البنوك، العقود، اعتماداتي، الموازنة، الخدمات، سجل الصرف…) ----------
+   كانت تحتفظ بنسختها حتى إغلاق الصفحة فلا تظهر فيها تعديلات الآخرين. الآن: بعد أي تغيير في البيانات تُجلب قائمة الشاشة المفتوحة في الخلفية،
+   وتُستبدل فقط إن اختلفت (بلا «جارٍ التحميل»)، والشاشات الأخرى تجلب الجديد عند فتحها. لإضافة شاشة: سطر واحد في OWN_V */
+const OWN_V={c_trn:[['listTrn'],()=>A.f2r()],c_chq:[['listChq'],()=>A.f2r()],c_bnk:[['listBank'],()=>A.f2r()],c_adv:[['listAdv'],()=>A.f2r()],c_fa:[['listAsset'],()=>A.f2r()],
+  c_bk:[['bkList'],()=>A.bkRe()],p_ct:[['listContract'],()=>A.ctRe()],ap_in:[['wfInbox'],()=>A.apre()],ap_hist:[['wfRuns'],()=>A.ahref()],
+  bg_dash:[['budDash'],()=>A.bgre('dash')],c_bud:[['budList'],()=>A.bgre('docs')],bg_rev:[['budRevs'],()=>A.bgre('revs')],bg_item:[['budItems'],()=>A.bgre('items')],bg_dcat:[['donCats'],()=>A.bgre('cats')],
+  p_svc:[['listSvcP'],()=>A.svre('p')],s_svc:[['listSvcS'],()=>A.svre('s')],i_iss:[['listInk','listIssueTypes'],()=>A.ikre()],i_log:[['impLog'],()=>A.impLogRef()]};
+const OWN_ACT=new Set(Object.values(OWN_V).flatMap(x=>x[0]));
+const OWN={C:{},prime:{},tm:0,busy:false,last:'',
+  note(pk,a,d,j,seq){const L=Object.keys(OWN.C).filter(k=>k!==pk&&OWN.C[k].a===a).sort((x,y)=>OWN.C[y].at-OWN.C[x].at);L.slice(1).forEach(k=>delete OWN.C[k]);OWN.C[pk]={a,d,seq,at:Date.now(),s:JSON.stringify(j)}},
+  of(v){return Object.entries(OWN.C).filter(([,c])=>OWN_V[v][0].includes(c.a))},
+  stale(v){return OWN.of(v).filter(([,c])=>c.seq<dataSeq)},
+  reset(){OWN.C={};OWN.prime={};OWN.last=''},
+  // يُستدعى مع رسم الشاشة: عند الدخول إليها من شاشة أخرى بنسخة قديمة تُطلب من جديد (بعد اكتمال الرسم الحالي وقبل أن يظهر)
+  enter(){const h=!!(window.UX&&UX.home),k=h?'':view,ch=k!==OWN.last;OWN.last=k;if(!ch||!OWN_V[k]||!OWN.stale(k).length)return;OWN.of(k).forEach(([x])=>delete OWN.C[x]);queueMicrotask(()=>{if(D.user&&view===k)OWN_V[k][1]()})},
+  check(){clearTimeout(OWN.tm);OWN.tm=setTimeout(OWN.run,120)},
+  async run(){const v=view;if(!D.user||(window.UX&&UX.home)||!OWN_V[v]||OWN.busy||document.hidden)return;const L=OWN.stale(v);if(!L.length)return;
+    OWN.busy=true;const ses=SES,seq=dataSeq;
+    try{const J=await Promise.all(L.map(([,c])=>post1(JSON.stringify({action:c.a,token:tok,data:c.d}),45000)));
+      for(let i=0;i<240&&uiBusy();i++)await sleep(250);
+      if(ses!==SES||view!==v||(window.UX&&UX.home)||uiBusy()||J.some(j=>!j.ok))return;
+      const ch=L.some(([,c],i)=>c.s!==JSON.stringify(J[i]));L.forEach(([k,c])=>{c.seq=seq;if(OWN.C[k])OWN.C[k].seq=Math.max(OWN.C[k].seq,seq)});
+      if(!ch)return;L.forEach(([k],i)=>{OWN.prime[k]=J[i]});const ui=UIS.snap(),q=$('#v input[placeholder="بحث..."]'),qv=q?q.value:'',sy=scrollY;
+      OWN_V[v][1]();setTimeout(()=>{OWN.prime={};const q2=$('#v input[placeholder="بحث..."]');if(q2&&qv&&q2.value!==qv){q2.value=qv;flt(q2)}if(ui)UIS.back(ui);scrollTo(0,sy)},0)
+    }catch(e){}finally{OWN.busy=false;if(ses===SES&&dataSeq>seq)OWN.check()}}};
 /* ---------- النسخة المحلية المشفّرة (سرعة الفتح مع الإنترنت الضعيف) ----------
    • آخر بيانات محمّلة تُحفظ على هذا الجهاز مشفّرة (AES-GCM) بمفتاح مشتق من كلمة مرور المستخدم؛ لا تُقرأ بدونها، والمفتاح يُمسح عند الخروج
    • عند الدخول أو إعادة التحميل تظهر الشاشة فورًا منها، ثم يُرسل للخادم رقم إصدار كل جدول فيرجع بالأقسام التي تغيّرت فقط (أو لا شيء)
    • يمكن لمدير النظام إيقافها من الإعدادات ← الحماية والجلسات */
+const upTo=(p,ms)=>Promise.race([p,sleep(ms).then(()=>null)]); // قاعدة المتصفح المحلية قد تتعلق أحيانًا: لا ننتظرها أكثر من ms حتى لا يتوقف الدخول
 const LC=(()=>{const K='gh_ck',N='ghaith-erp',enc=new TextEncoder(),can=!!(window.crypto&&crypto.subtle&&window.indexedDB);let key=null,tm=0;
   const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))),ub=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
   const db=()=>new Promise((ok,no)=>{const r=indexedDB.open(N,1);r.onupgradeneeded=()=>r.result.createObjectStore('boot');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
@@ -241,9 +301,6 @@ const LC=(()=>{const K='gh_ck',N='ghaith-erp',enc=new TextEncoder(),can=!!(windo
     async load(un){if(!key)return null;try{const r=await tx('readonly',s=>s.get(un));if(!r)return null;const p=await crypto.subtle.decrypt({name:'AES-GCM',iv:r.iv},key,r.d);return JSON.parse(new TextDecoder().decode(p))}catch(e){return null}},
     save(){if(!can||!key||!D.user||D.__core||!D.__sv)return;if(D.sec&&D.sec.cache===false){o.wipe();return}clearTimeout(tm);tm=setTimeout(async()=>{try{if(!D.user||D.__core||!key)return;const un=D.user.username,iv=crypto.getRandomValues(new Uint8Array(12)),m=D.__sv,d=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(JSON.stringify(D)));await tx('readwrite',s=>s.put({iv,d,m},un))}catch(e){}},2500)}
   };return o})();
-/* بعد الحفظ يعود الرد بالأقسام المتأثرة فقط؛ نكمل مزامنة ما غيّره الآخرون في الخلفية بعد هدوء المستخدم */
-let fullT=0;
-function schedFull(){clearTimeout(fullT);fullT=setTimeout(async()=>{if(!D.user)return;if(uiBusy()||$('#sf')||dlg.open){schedFull();return}try{if(!await syncBg())schedFull()}catch(e){}},9000)}
 // مزامنة: نرسل أرقام إصدارات الجداول التي عندنا، فيعيد الخادم ما تغيّر فقط (وإن تعذّر ذلك يعيد كل البيانات)
 const pull=()=>api('bootstrap',D.__sv&&!D.__core?{since:D.__sv}:{});
 const afterBoot=()=>{fbStart();if(D.user&&D.user.mustChange&&!force){force=true;A.pw()}};
@@ -252,7 +309,7 @@ async function load(q){
   if(q&&Date.now()-lastApply<1500)return;
   try{
     if(!D.user){
-      await LC.resume();const un=tokUser(),old=un&&!sessDead()?await LC.load(un):null;
+      await LC.resume();const un=tokUser(),old=un&&!sessDead()?await upTo(LC.load(un),4000):null;
       if(old&&old.user&&old.user.username===un){D=Object.assign(D,old);D.__core=false;BR.ok=true;lastApply=0;render();
         NET.set('sync');pull().then(j=>{NET.set('ok');applyBoot(j);afterBoot()}).catch(e=>{if(D.user&&!e.stale)toast('تُعرض آخر بيانات محفوظة على هذا الجهاز. '+e.message,1)});return}
       // الإقلاع على مرحلتين: نواة خفيفة تُظهر الشاشة فورًا، ثم تُحمَّل بقية البيانات في الخلفية
@@ -290,7 +347,7 @@ function secCheck(){
     if(left<=6e4&&!secWarn){secWarn=1;toast('سيتم تسجيل الخروج خلال دقيقة لعدم النشاط — حرّك الماوس للاستمرار',1)}}
 }
 secTouch(1);setInterval(secCheck,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)secCheck()});
-function out(expired,msg){const old=tok;SES++;tok='';tokClear(old);LC.forget();D=JSON.parse(D0);BR.load();force=false;if(dlg.open)dlg.close();render();if(expired)toast(msg||'انتهت الجلسة، سجّل الدخول مرة أخرى',1)}
+function out(expired,msg){const old=tok;SES++;tok='';pendingRemote=gapOpen=false;OWN.reset();tokClear(old);LC.forget();D=JSON.parse(D0);BR.load();force=false;if(dlg.open)dlg.close();render();if(expired)toast(msg||'انتهت الجلسة، سجّل الدخول مرة أخرى',1)}
 
 /* ---------- عناصر مساعدة للواجهة (مشتركة بين المديولات) ---------- */
 /* الجداول الطويلة: يُرسم أول 120 صفًا فورًا ويُكمَل الباقي عند النزول أو البحث أو الفرز أو التصدير (tblAll) فلا تتأخر الشاشة */
@@ -388,29 +445,31 @@ function loginFrame(inner){$('header').hidden=true;applyTheme();const c=S(),kn=B
   <div class="lbr">${c.logo?`<img src="${esc(c.logo)}" alt="">`:''}<b>${kn?esc(c.org):''}</b></div>
   <p class="ltg">${kn?esc(c.tag||''):''}</p><div class="lg">${inner}</div>
   <div class="lnt2" id="lnet" role="status"></div></div>`;
-  if(window.FX)FX.login($('#v .lx'));lnetPaint();
+  if(window.FX)try{FX.login($('#v .lx'))}catch(e){}lnetPaint();
   if(pic){const ai=$('#v .lai'),u=c.loginImg,im=new Image();im.onload=()=>{if(!ai.isConnected&&!document.querySelector('.lwo'))return;ai.style.backgroundImage=`url(${JSON.stringify(u)})`;ai.classList.add('in')};im.src=u}}
 /* حالة الاتصال الفعلية تحت النموذج: تُقاس من رد الخادم، فيعرف المستخدم مع الشبكة الضعيفة أين المشكلة */
 function lnetPaint(){const e=$('#lnet');if(!e)return;const off=!navigator.onLine||NET.st==='off',sl=NET.st==='slow'||NET.lat>6000;
   e.className='lnt2 '+(off?'off':sl?'slow':NET.lat?'ok':'');e.innerHTML='<i></i>'+(off?'لا يوجد اتصال بالإنترنت':sl?'الشبكة بطيئة، والدخول يعمل':NET.lat?'متصل بالخادم':'جارٍ الاتصال بالخادم')}
 {const o=NET.paint;NET.paint=()=>{o();lnetPaint()}}
 addEventListener('offline',lnetPaint);addEventListener('online',lnetPaint);
+let LGN=false,brLate=false; // LGN: طلب دخول جارٍ (لا يُعاد رسم شاشة الدخول تحته)، brLate: وصلت هوية المؤسسة أثناءه
 function loginView(){const c=S();
   loginFrame(`<h1>تسجيل الدخول</h1><form id="lfm" novalidate><label for="lu">اسم المستخدم</label><input id="lu" dir="ltr" autocomplete="username" autocapitalize="off" spellcheck="false"><label for="lp">كلمة المرور</label><div class="pwf"><input id="lp" type="password" dir="ltr" autocomplete="current-password"><button type="button" class="pwe" id="lpe" aria-label="إظهار كلمة المرور" title="إظهار / إخفاء كلمة المرور">${EYE}</button></div><button class="b" id="lb" type="submit"><span>دخول</span></button></form><div class="lgs" id="lgs" role="status"></div><p class="lk"><a href="#" id="lfg">نسيت كلمة المرور؟</a></p>`);
   const say=(t,e)=>{const x=$('#lgs');if(x){x.textContent=t||'';x.className='lgs'+(e?' er':'')}},cap=t=>{const s=$('#lb span');if(s)s.textContent=t};
   const go=async()=>{const b=$('#lb'),un=$('#lu').value.trim().toLowerCase(),pw=$('#lp').value;if(b.disabled)return;
     if(!un||!pw){say('اكتب اسم المستخدم وكلمة المرور',1);(un?$('#lp'):$('#lu')).focus();return}
-    b.disabled=true;b.classList.add('go');cap('نتحقق من الحساب');say('');if(window.FX)FX.ping(b);const slow=setTimeout(()=>say('الشبكة بطيئة، ما زلنا نحاول'),6000);
+    LGN=true;let er='';b.disabled=true;b.classList.add('go');cap('نتحقق من الحساب');say('');if(window.FX)try{FX.ping(b)}catch(e){}const slow=setTimeout(()=>say('الشبكة بطيئة، ما زلنا نحاول'),6000);
     try{
       // المفتاح المحلي يُشتق بالتوازي مع طلب الدخول، وأرقام الإصدارات المحفوظة تجعل الرد أصغر ما يمكن
-      const kp=LC.derive(un,pw),since=await LC.meta(un);
+      const kp=LC.derive(un,pw),since=await upTo(LC.meta(un),1500);
       const j=await api('login',{username:un,password:pw,since:since||undefined});cap('نفتح بياناتك');
       tok=j.token;tokSet(tok);secTouch(1);force=false;mod='';view='';await kp;await MODS_P;LC.keep();
-      const b0=j.boot,old=b0&&b0.sv&&b0.partial?await LC.load(un):null;
+      const b0=j.boot,old=b0&&b0.sv&&b0.partial?await upTo(LC.load(un),4000):null;
       if(b0&&old){D=Object.assign(D,old);D.__core=false;applyBoot(b0);afterBoot()}                    // أسرع حالة: النسخة المحلية + ما تغيّر فقط، بطلب واحد
       else if(b0&&!b0.partial){b0.__core=true;applyBoot(b0);afterBoot();bgFull()}                        // أول دخول من هذا الجهاز: النواة ثم الباقي
       else{D.user=null;await load();if(!D.user)throw new Error('تعذّر تحميل البيانات، أعد المحاولة')}
-    }catch(e){say(e.message,1)}finally{clearTimeout(slow);if($('#lb')){b.disabled=false;b.classList.remove('go');cap('دخول')}}};
+    }catch(e){er=e.message}finally{LGN=false;clearTimeout(slow);
+      if($('#v .lx')){if(brLate)BR.keep(loginView);const n=$('#lb');if(n){n.disabled=false;n.classList.remove('go');cap('دخول')}if(er)say(er,1)}brLate=false}};
   $('#lfg').onclick=e=>{e.preventDefault();fgView($('#lu').value)};
   $('#lfm').onsubmit=e=>{e.preventDefault();go()};$('#lu').onkeydown=e=>{if(e.key=='Enter'&&!$('#lp').value){e.preventDefault();$('#lp').focus()}};
   $('#lp').addEventListener('keyup',e=>{if(e.getModifierState&&e.getModifierState('CapsLock'))say('زر Caps Lock مفعّل',1);else if($('#lgs').textContent.startsWith('زر Caps'))say('')});
@@ -457,8 +516,8 @@ function render(){
   if(typeof ssClose==='function')ssClose();
   if(!API_URL)return setupView();
   if(!D.user){VH='';return loginView()}
-  if(window.FX&&$('#v .lx'))FX.leave();
-  applyTheme();const c=S();$('header').hidden=false;
+  if(window.FX&&$('#v .lx'))try{FX.leave()}catch(e){}
+  OWN.enter();applyTheme();const c=S();$('header').hidden=false;
   const nav=ensureNav();
   const ico=(k,n)=>typeof svg==='function'?svg(k,n||18):'';
   $('#hb').innerHTML=(c.logo?`<img src="${esc(c.logo)}" alt="">`:'')+`<b>${esc(c.org)}</b><span id="netp" class="netp" hidden role="status"></span><button class="b h ib" data-a="xl" title="تصدير الشاشة الحالية إلى Excel">${ico('xls')}<span>Excel</span></button><button class="b h ib" data-a="ref" title="تحديث البيانات" aria-label="تحديث">${ico('ref')}</button><button class="b h ib" data-a="bell" title="الإشعارات" aria-label="الإشعارات">${ico('bell',19)}${D.unread?`<b class="bn">${D.unread>99?'99+':D.unread}</b>`:''}</button><button class="b h pv" data-a="prof" title="الملف الشخصي" aria-haspopup="true"><span class="pn">${esc(D.user.name)}</span><span class="av">${avIn(D.user)}</span></button>`;NET.paint();
@@ -626,8 +685,8 @@ const MODS_P=(async()=>{
     const j=await api('pub');
     if(D.user)return; // دخل المستخدم أثناء الانتظار: بيانات bootstrap أحدث وأكمل
     Object.assign(D.settings,j.settings);BR.ok=true;BR.save();
-    if(!was||BR.snap()!==snap)BR.keep(loginView)
-  }catch(e){const w=BR.ok;BR.ok=true;if(!w&&!D.user)BR.keep(loginView)}
+    if(!was||BR.snap()!==snap){if(LGN)brLate=true;else BR.keep(loginView)}
+  }catch(e){const w=BR.ok;BR.ok=true;if(!w&&!D.user){if(LGN)brLate=true;else BR.keep(loginView)}}
 })();
 /* نسخة النظام على الجهاز (Service Worker): تفتح الملفات من الجهاز فورًا، ويُفحص الجديد في الخلفية ثم يُعرض زر التحديث */
 if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>{
@@ -704,56 +763,79 @@ addEventListener('scroll',e=>{if(ssOpen&&!ssOpen.contains(e.target))ssPlace()},t
    Apps Script لا يدفع إشعارات للمتصفحات، لذلك نستخدم قناة إشعار خفيفة خارجه: كل متصفح ينفّذ عملية كتابة يرسل «علامة تغيير»
    إلى مسار v في قاعدة Firebase، وكل المتصفحات الأخرى (في أي مكان) تستمع إليه عبر EventSource فتتحدث خلال أقل من ثانية.
    العلامة لا تحمل أي بيانات، وكل متصفح يتحقق من رقم النسخة عبر ping قبل التحديث. بدون ضبط FB يعمل الفحص الدوري كما كان. */
-const FBU=String(CFG.FB||'').trim().replace(/\/+$/,'');
-let fbLast='',fbSeen=null,fbOpen=false,fbES=null;
-function fbNotify(){
-  if(!FBU)return;
-  fbLast=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  try{fetch(FBU+'/v.json',{method:'PUT',body:JSON.stringify(fbLast),keepalive:true}).catch(()=>{})}catch(e){}
-}
+const FBU=String(CFG.FB||'').trim().replace(/\/+$/,''),CID=Math.random().toString(36).slice(2,8);
+let fbSeen,fbOpen=false,fbES=null,noteT=0,noteN=0,TABS=null;
+const fbLive=()=>!!fbES&&fbES.readyState===1;
+// بعد أي حفظ ناجح: إشعار باقي المستخدمين (Firebase) وباقي نوافذ هذا الجهاز. العلامة = رقم النسخة + معرّف النافذة، بلا أي بيانات
+function notifyOthers(ms){clearTimeout(noteT);if(ms){noteT=setTimeout(notifyOthers,ms);return}
+  const m=String(D.v||'').slice(0,20)+'~'+CID+(++noteN).toString(36);
+  if(TABS)try{TABS.postMessage(m)}catch(e){}
+  if(FBU)try{fetch(FBU+'/v.json',{method:'PUT',body:JSON.stringify(m),keepalive:true}).catch(()=>{})}catch(e){}}
+// وصل إشعار تعديل: نجلب الجديد حالًا (تأخير عشوائي بسيط حتى لا يطلب كل المستخدمين في اللحظة نفسها)
+function gotNote(m){m=String(m||'');const [v,w]=m.split('~');if(!D.user||(w&&w.startsWith(CID))||(v&&v===D.v))return;syncSoon(40+Math.random()*350)}
+try{TABS=new BroadcastChannel('gh-sync');TABS.onmessage=e=>gotNote(e.data)}catch(e){}
 function fbStart(){
   if(!FBU||!window.EventSource||fbES)return;
   fbES=new EventSource(FBU+'/v.json');
   fbES.addEventListener('put',e=>{
-    try{
-      const d=JSON.parse(e.data);if(d.path!=='/')return;
-      const v=d.data;
-      if(fbSeen===null){fbSeen=v;return}
-      if(v===fbSeen||v===fbLast){fbSeen=v;return}
-      fbSeen=v;if(D.user)tick();
-    }catch(x){}
+    try{const d=JSON.parse(e.data);if(d.path!=='/')return;const v=d.data,first=fbSeen===undefined;if(v===fbSeen)return;fbSeen=v;if(!first)gotNote(v)}catch(x){}
   });
-  fbES.onopen=()=>{if(fbOpen&&D.user)tick();fbOpen=true};
+  fbES.onopen=()=>{if(fbOpen&&D.user)syncSoon(100);fbOpen=true};
+  fbES.onerror=()=>{if(fbES&&fbES.readyState===2){fbES=null;setTimeout(()=>{if(D.user)fbStart()},15000)}}; // قطع نهائي: نعيد فتح القناة، والفحص الدوري يعمل في الأثناء
 }
 /* ---------- المزامنة الفورية بين المستخدمين ----------
-   فحص خفيف (ping) كل بضع ثوانٍ؛ إن تغيّر رقم نسخة البيانات نحمّل أحدث البيانات فورًا.
-   يتوقف مؤقتًا أثناء التحرير (نافذة مفتوحة أو حقل قيد الكتابة) ويُستأنف لحظة الانتهاء. */
-let lastAct=Date.now(),pingBusy=false,pendingRemote=false;
-// (سرعة) تحديث بيانات تغيّرت عند مستخدم آخر: لا أكثر من مرة كل 12–18 ثانية لكل متصفح (عشوائي حتى لا يطلب الجميع في اللحظة نفسها)؛ تحميل النظام كاملًا ثقيل
-const REFRESH_GAP=12000+Math.floor(Math.random()*6000);
+   طلب خفيف واحد كل ~3 ثوانٍ أثناء النشاط يسأل «هل تغيّر شيء؟»، وإن تغيّر يعود الرد نفسه بالأقسام المتغيّرة فقط فتظهر حالًا. ومع قناة الإشعار (FB) يُطلب لحظة حفظ المستخدم الآخر.
+   أثناء الكتابة أو فتح نموذج لا تُمس الشاشة: يظهر «وصل تحديث» في الشريط العلوي، ويُطبَّق التحديث لحظة الانتهاء. */
+let lastAct=Date.now(),lastKey=0,pingBusy=false,want=false,syncT=0,syncDue=0,syncAt=0,syncMs=0,syncFail=0,pingAt=0;
 ['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
-const editing=()=>{if(dlg.open)return true;const a=document.activeElement;return !!(a&&a.closest&&a.closest('#v')&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&(a.type!=='search')&&a.getAttribute('placeholder')!=='بحث...')};
+addEventListener('input',()=>{lastKey=Date.now()},{passive:true,capture:true});
+// حقل نصي قيد الكتابة داخل الشاشة، أو نافذة مفتوحة، أو تحديد/كميات لم تُحفظ في صفوف جدول
+const editing=()=>{if(dlg.open||UIS.inRows())return true;const a=document.activeElement;if(!a||!a.closest||!a.closest('#v'))return false;
+  if(a.tagName==='SELECT')return Date.now()-lastAct<5000; // قد تكون القائمة مفتوحة الآن
+  return !!(/^(INPUT|TEXTAREA)$/.test(a.tagName)&&!/^(search|checkbox|radio|button|submit|file)$/.test(a.type)&&!a.closest('.ss')&&(a.getAttribute('placeholder')==='بحث...'?Date.now()-lastKey<1200:a.value!==a.defaultValue||Date.now()-lastKey<4000))};
 // المستخدم يكتب أو يضغط أو يفتح قائمة: التحديث التلقائي ينتظر حتى يفرغ
 const uiBusy=()=>editing()||!!ptr||!!ssOpen||!!document.querySelector('.ram[open],dialog.akd[open],.gs.open');
 // شاشة فيها نتيجة تقرير معروضة: تُحدَّث البيانات في الذاكرة ولا يُمسح التقرير من أمام المستخدم
 const keepView=()=>!!document.querySelector('#v [data-keep],#v .rpb,#v #rp table,#v #prb,#v #lgf');
-async function syncBg(){const la=lastApply,ses=SES,j=await pull();for(let i=0;i<240&&uiBusy();i++)await sleep(250);
-  if(ses!==SES||!D.user)return true;if(lastApply!==la||uiBusy())return false;D.__core=false;applyBoot(j,keepView(),true);afterBoot();return true}
+const canSync=()=>!D.__core&&!uiBusy()&&!$('#sf');
+const setPend=x=>{if(pendingRemote!==x){pendingRemote=x;NET.paint()}};
+// يطبّق بيانات وصلت في الخلفية عندما يفرغ المستخدم؛ false = تغيّر شيء في الأثناء فتُطلب من جديد
+async function applyBg(j,la){const ses=SES;if(uiBusy())setPend(true);for(let i=0;i<240&&uiBusy();i++)await sleep(200);
+  if(ses!==SES||!D.user)return true;if(lastApply!==la||uiBusy()||$('#sf'))return false;D.__core=false;applyBoot(j,keepView(),true);afterBoot();return true}
 async function tick(){
-  if(!D.user||document.hidden||pingBusy||nb>0||!navigator.onLine)return;
-  pingBusy=true;const ses=SES,tk=tok;
+  clearTimeout(syncT);syncT=0;syncDue=0;
+  if(!D.user||document.hidden||!navigator.onLine)return plan();
+  if(pingBusy||nb>0){want=true;return plan()}
+  const known=pendingRemote||gapOpen,go=canSync();
+  if(known&&!go&&Date.now()-pingAt<20000){setPend(true);NET.paint();return plan()} // نعرف أن هناك جديدًا والمستخدم مشغول: ننتظره دون إشغال الخادم
+  pingBusy=true;want=false;pingAt=Date.now();const ses=SES,tk=tok,la=lastApply;
   try{
-    const j=await post1(JSON.stringify({action:'ping',token:tok}),20000);if(ses!==SES)return;if(NET.st!=='slow'||j)NET.set('ok');
+    const j=await post1(JSON.stringify({action:'ping',token:tok,data:go&&D.v&&D.__sv?{v:gapOpen?'':D.v,since:D.__sv}:undefined}),45000);if(ses!==SES)return;NET.set('ok');
     if(window.maintSync){if(j.m)maintSync(j.m);if(!j.ok&&j.maint)maintSync(j.maint,true)}
-    if(!j.ok){if(j.auth&&tk===tok&&!nb)out(true);return}
-    pendingRemote=!!(D.v&&j.v!==D.v);
-    if(pendingRemote&&!D.__core&&!uiBusy()&&!$('#sf')&&Date.now()-lastApply>REFRESH_GAP&&await syncBg())pendingRemote=false
-  }catch(e){if(!navigator.onLine)NET.set('off')}
-  finally{pingBusy=false}
+    if(!j.ok){if(j.auth&&tk===tok&&!nb)out(true);else syncFail++;return}
+    syncFail=0;
+    if(!gapOpen&&(!D.v||j.v===D.v)){setPend(false);return}
+    if(!j.boot&&!canSync()){setPend(true);return}
+    syncMs=Date.now()-pingAt;
+    const done=j.boot?await applyBg(j.boot,la):await applyBg(await pull(),lastApply); // خادم قبل التحديث لا يرسل البيانات مع الفحص: نطلبها بطلب ثانٍ
+    if(ses!==SES)return;syncAt=Date.now();setPend(!done);
+  }catch(e){syncFail++;if(!navigator.onLine)NET.set('off')}
+  finally{pingBusy=false;plan()}
 }
-// 8 ثوانٍ أثناء النشاط، 30 ثانية بعد دقيقتين خمول، دقيقتان بعد 10 دقائق، وأبطأ مع الشبكة الضعيفة: كل فحص يشغل الخادم المشترك بين كل المستخدمين
-(function loop(){const idle=Date.now()-lastAct,d=(pendingRemote?6000:(FBU&&fbOpen)?(idle<12e4?30000:120000):(idle<12e4?8000:idle<6e5?30000:120000))*(NET.st==='slow'?2:1);setTimeout(async()=>{await tick();loop()},d)})();
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&D.user)tick()});
+// أقرب موعد يفوز
+function syncSoon(ms){const t=Date.now()+Math.max(ms,Math.min(8000,Math.max(900,syncMs))-(Date.now()-syncAt));if(syncT&&syncDue<=t)return;clearTimeout(syncT);syncDue=t;syncT=setTimeout(tick,Math.max(0,t-Date.now()))}
+/* الإيقاع: 3 ثوانٍ أثناء النشاط، 8 بعد دقيقتين خمول، 30 بعد 10 دقائق. مع قناة الإشعار يكفي فحص احتياطي كل 20 ثانية. ويتباطأ وحده مع بطء الشبكة أو ضغط الخادم */
+function plan(){
+  const idle=Date.now()-lastAct,k=(NET.st==='slow'?2:1)*Math.min(8,2**syncFail);
+  let d;
+  if(!D.user)d=1500;else if(document.hidden)d=60000;
+  else if(want||((pendingRemote||gapOpen)&&!syncFail))d=300;
+  else d=(fbLive()?(idle<12e4?20000:60000):idle<12e4?3000:idle<6e5?8000:30000)*k*(.85+Math.random()*.3);
+  syncSoon(d)}
+plan();
+// عاد المستخدم للعمل بعد خمول أو رجع للصفحة: فحص فوري بدل انتظار الموعد البطيء
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&D.user){lastAct=Date.now();syncSoon(0)}});
+['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{if(syncDue-Date.now()>4000&&!fbLive()&&!syncFail)syncSoon(400)},{passive:true}));
 </script>
 <script>
 /* ===== التاريخ: إدخال وعرض وطباعة بصيغة يوم/شهر/سنة =====
