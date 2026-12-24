@@ -18,11 +18,37 @@
 <meta name="application-name" content="غيث">
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link rel="preload" href="fonts/data-ar-400.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/head-ar.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="app.css">
-<script src="config.js"></script>
-<script src="fx.js"></script>
+<link rel="preload" href="app.css" as="style">
+<link rel="stylesheet" href="app.css" media="print" onload="this.media='all';window.SPL?SPL.css():(window.CSS_OK=true)" onerror="this.onload()">
 </head>
 <body>
+<style>
+/* علامة البداية: أنماطها هنا داخل الصفحة لتظهر من أول لحظة قبل وصول app.css. نفس خلفية شاشة الدخول فيكون الانتقال بينهما بلا قفزة */
+#spl{position:fixed;inset:0;z-index:2147481000;display:grid;place-content:center;justify-items:center;gap:22px;color:#eaf4f1;font:400 15px/1.6 var(--fh,'Segoe UI',Tahoma,sans-serif);
+ background:radial-gradient(75% 62% at 50% 46%,color-mix(in oklab,var(--p,#1b6b4a) 36%,transparent),transparent),color-mix(in oklab,var(--p,#1b6b4a) 30%,#040d14);transition:opacity .28s ease}
+#spl.go{opacity:0;pointer-events:none}#spl[hidden]{display:none}#spl p{margin:0}
+#spl svg{width:104px;height:104px;display:block;overflow:visible}
+#spl .r0{fill:none;stroke:#ffffff24;stroke-width:3}#spl .r1{fill:none;stroke:var(--a,#d9a441);stroke-width:3;stroke-linecap:round;stroke-dasharray:82 220;transform-origin:52px 52px;animation:splr 1.05s linear infinite}
+#spl .d0{fill:#ffffff17}#spl .w1{fill:color-mix(in oklab,var(--p,#1b6b4a) 40%,#a5f0d2);animation:splw 1.5s linear infinite}
+@keyframes splr{to{transform:rotate(1turn)}}@keyframes splw{to{transform:translateX(-32px)}}
+</style>
+<div id="spl" role="status"><svg viewBox="0 0 104 104" aria-hidden="true"><defs><clipPath id="splc"><path d="M52 25C60 37 68 46.5 68 57.5A16 16 0 0 1 36 57.5C36 46.5 44 37 52 25Z"/></clipPath></defs><circle class="r0" cx="52" cy="52" r="48"/><circle class="r1" cx="52" cy="52" r="48"/><g clip-path="url(#splc)"><rect class="d0" x="34" y="22" width="36" height="54"/><path class="w1" d="M34 56q8-6 16 0t16 0 16 0 16 0 16 0V80H34Z"/></g></svg><p>جارٍ تجهيز النظام…</p></div>
+<script>
+/* تظهر عند فتح النظام (وعند أول دخول من الجهاز) حتى تجهز البيانات، وبحد أقصى 3 ثوانٍ مهما كانت الشبكة؛ وإن جهز النظام أسرع اختفت فورًا.
+   SPL.show(جاهز؟) تُظهرها وتراقب الجاهزية، وSPL.done() تُخفيها */
+window.CSS_OK=!!window.CSS_OK;   // قد يصل app.css قبل هذا السطر
+window.SPL=(function(){var e=document.getElementById('spl'),MAX=2700,MIN=450,FADE=280,at=Date.now(),on=true,n=0,T=[],want=false;
+  try{var b=JSON.parse(localStorage.getItem('gh_brand')||'null'),r=document.documentElement.style;if(b)['p','a'].forEach(function(k){if(/^#[0-9a-f]{6}$/i.test(b[k]))r.setProperty('--'+k,b[k])})}catch(x){}
+  function off(){T.forEach(clearTimeout);T=[]}
+  function hide(){if(!on)return;if(!window.CSS_OK){want=true;return}on=want=false;off();var k=n;e.classList.add('go');setTimeout(function(){if(k===n)e.hidden=true},FADE)}
+  function cap(){T.push(setTimeout(hide,MAX))}
+  cap();
+  return{get on(){return on},done:function(){if(on)T.push(setTimeout(hide,Math.max(0,MIN-(Date.now()-at))))},css:function(){window.CSS_OK=true;if(want)hide()},
+    watch:function(f){var k=n;(function go(){if(!on||k!==n)return;if(f())SPL.done();else T.push(setTimeout(go,50))})()},
+    show:function(f){off();n++;on=true;at=Date.now();e.hidden=false;e.classList.remove('go');cap();if(f)SPL.watch(f)}}})();
+</script>
+<script src="config.js"></script>
+<script src="fx.js"></script>
 <div id="busy" hidden></div>
 <dialog id="ldr" aria-live="polite" aria-label="جارٍ التنفيذ"><div class="ldc" role="status"><div class="lds"><i></i><b></b></div><div class="ldt" id="ldt">جارٍ التنفيذ…</div><div class="ldb" id="ldb" hidden><span id="ldbar"></span></div><div class="ldn" id="ldn" hidden></div><div class="lde" id="lde" hidden></div><div class="ldm" id="ldm"></div></div></dialog>
 <header hidden><div id="hb"></div><div id="mods"></div><nav id="nav"></nav></header>
@@ -469,6 +495,7 @@ function lnetPaint(){const e=$('#lnet');if(!e)return;const off=!navigator.onLine
   e.className='lnt2 '+(off?'off':sl?'slow':NET.lat?'ok':'');e.innerHTML='<i></i>'+(off?'لا يوجد اتصال بالإنترنت':sl?'الشبكة بطيئة، والدخول يعمل':NET.lat?'متصل بالخادم':'جارٍ الاتصال بالخادم')}
 {const o=NET.paint;NET.paint=()=>{o();lnetPaint()}}
 addEventListener('offline',lnetPaint);addEventListener('online',lnetPaint);
+const appReady=()=>!!(D.user&&!D.__core)||dlg.open; // كل البيانات وصلت، أو نافذة تنتظر المستخدم (مثل تغيير كلمة المرور المؤقتة)
 let LGN=false,brLate=false; // LGN: طلب دخول جارٍ (لا يُعاد رسم شاشة الدخول تحته)، brLate: وصلت هوية المؤسسة أثناءه
 function loginView(){const c=S();
   loginFrame(`<h1>تسجيل الدخول</h1><form id="lfm" novalidate><label for="lu">اسم المستخدم</label><input id="lu" dir="ltr" autocomplete="username" autocapitalize="off" spellcheck="false"><label for="lp">كلمة المرور</label><div class="pwf"><input id="lp" type="password" dir="ltr" autocomplete="current-password"><button type="button" class="pwe" id="lpe" aria-label="إظهار كلمة المرور" title="إظهار / إخفاء كلمة المرور">${EYE}</button></div><button class="b" id="lb" type="submit"><span>دخول</span></button></form><div class="lgs" id="lgs" role="status"></div><p class="lk"><a href="#" id="lfg">نسيت كلمة المرور؟</a></p>`);
@@ -483,9 +510,9 @@ function loginView(){const c=S();
       tok=j.token;tokSet(tok);secTouch(1);force=false;mod='';view='';await kp;await MODS_P;LC.keep();
       const b0=j.boot,old=b0&&b0.sv&&b0.partial?await upTo(LC.load(un),4000):null;
       if(b0&&old){D=Object.assign(D,old);D.__core=false;applyBoot(b0);afterBoot()}                    // أسرع حالة: النسخة المحلية + ما تغيّر فقط، بطلب واحد
-      else if(b0&&!b0.partial){b0.__core=true;applyBoot(b0);afterBoot();bgFull()}                        // أول دخول من هذا الجهاز: النواة ثم الباقي
-      else{D.user=null;await load();if(!D.user)throw new Error('تعذّر تحميل البيانات، أعد المحاولة')}
-    }catch(e){er=e.message}finally{LGN=false;clearTimeout(slow);
+      else if(b0&&!b0.partial){SPL.show(appReady);b0.__core=true;applyBoot(b0);afterBoot();bgFull()}                        // أول دخول من هذا الجهاز: النواة ثم الباقي
+      else{D.user=null;SPL.show(appReady);await load();if(!D.user)throw new Error('تعذّر تحميل البيانات، أعد المحاولة')}
+    }catch(e){er=e.message;SPL.done()}finally{LGN=false;clearTimeout(slow);
       if($('#v .lx')){if(brLate)BR.keep(loginView);const n=$('#lb');if(n){n.disabled=false;n.classList.remove('go');cap('دخول')}if(er)say(er,1)}brLate=false}};
   $('#lfg').onclick=e=>{e.preventDefault();fgView($('#lu').value)};
   $('#lfm').onsubmit=e=>{e.preventDefault();go()};$('#lu').onkeydown=e=>{if(e.key=='Enter'&&!$('#lp').value){e.preventDefault();$('#lp').focus()}};
@@ -693,17 +720,19 @@ const MODS_P=(async()=>{
 (async()=>{
   BR.load(); // هوية الدخول المحفوظة من آخر زيارة، قبل أي رسم
   const has=API_URL&&tok&&!sessDead();
+  while(!CSS_OK)await sleep(20);   // app.css لا يؤخّر ظهور علامة البداية، ولا تُرسم أي شاشة قبله
   if(!API_URL)setupView();else if(!has)loginView();else{applyTheme();$('#v').innerHTML='<div class="cards">'+'<div class="sk"></div>'.repeat(4)+'</div><div class="sk" style="height:280px"></div>'}
-  try{await MODS_P}catch(e){$('#v').innerHTML='<div class="box empty"><b>تعذّر تحميل ملفات النظام</b><p>'+esc(e.message)+'</p><button class="b" onclick="location.reload()">إعادة المحاولة</button></div>';return}
-  if(!API_URL)return;
-  if(has){await load(1);if(D.user)return;loginView()}
-  const was=BR.ok,snap=BR.snap();
+  try{await MODS_P}catch(e){$('#v').innerHTML='<div class="box empty"><b>تعذّر تحميل ملفات النظام</b><p>'+esc(e.message)+'</p><button class="b" onclick="location.reload()">إعادة المحاولة</button></div>';SPL.done();return}
+  if(!API_URL){SPL.done();return}
+  if(has){SPL.watch(appReady);await load(1);if(D.user)return;loginView()}
+  const was=BR.ok,snap=BR.snap();if(was)SPL.done();   // الهوية محفوظة: شاشة الدخول جاهزة. وفي أول زيارة ننتظر وصولها
   try{
     const j=await api('pub');
     if(D.user)return; // دخل المستخدم أثناء الانتظار: بيانات bootstrap أحدث وأكمل
     Object.assign(D.settings,j.settings);BR.ok=true;BR.save();
     if(!was||BR.snap()!==snap){if(LGN)brLate=true;else BR.keep(loginView)}
   }catch(e){const w=BR.ok;BR.ok=true;if(!w&&!D.user){if(LGN)brLate=true;else BR.keep(loginView)}}
+  SPL.done();
 })();
 /* نسخة النظام على الجهاز (Service Worker): تفتح الملفات من الجهاز فورًا، ويُفحص الجديد في الخلفية ثم يُعرض زر التحديث */
 if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>{
