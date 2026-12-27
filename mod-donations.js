@@ -8,6 +8,7 @@ const DN=()=>D.don;
 const dr=()=>DN().role;
 const isM=()=>['admin','manager'].includes(dr());
 const canW=()=>['admin','manager','officer'].includes(dr());
+const apM=()=>isM()&&canDo('d_don','a','approveDonation'); // يعتمد التبرعات بلا سلسلة: مستوى مدير ولم يمنعه تصميم الدور
 const donorO=id=>DN().donors.find(x=>x.id==id)||{};
 const donorN=id=>{const d=donorO(id);return d.code?d.code+' · '+d.name:'—'};
 const donorT=id=>donorO(id).type||'غير محدد';
@@ -32,7 +33,7 @@ const opt=a=>a.map(x=>[x,x]);
 const yS=()=>today().slice(0,4)+'-01-01';
 const ST={rep:{kind:'campaign',from:yS(),to:today(),campaign:'',proj:'',months:12,res:null},fs:''};
 
-MODS.don={title:'التبرعات',has:()=>D.user.mods.don,nav:()=>[['d_dash','لوحة التحكم'],['d_donors','المتبرعون'],['d_don','التبرعات'],['d_plg','الالتزامات'],['d_com','التواصل والمتابعة'],['d_cmp','الحملات والمبادرات'],['d_evt','الأحداث والقوافل'],['d_chn','قنوات التحصيل'],['d_rep','التقارير']]};
+MODS.don={title:'التبرعات',has:()=>D.user.mods.don,nav:()=>[['d_dash','لوحة التحكم'],['d_donors','المتبرعون'],['d_don','التبرعات'],['d_plg','الالتزامات'],['d_com','التواصل والمتابعة'],['d_cmp','الحملات والمبادرات'],['d_evt','الأحداث والقوافل'],['d_chn','قنوات التحصيل'],['d_rep','التقارير'],['d_crep','تقارير التواصل والمتابعة']]};
 
 /* ---------- تفقيط المبلغ بالعربية (جنيه مصري) ---------- */
 const O1=['','واحد','اثنان','ثلاثة','أربعة','خمسة','ستة','سبعة','ثمانية','تسعة','عشرة','أحد عشر','اثنا عشر','ثلاثة عشر','أربعة عشر','خمسة عشر','ستة عشر','سبعة عشر','ثمانية عشر','تسعة عشر'];
@@ -59,12 +60,12 @@ V.d_dash=()=>{const s=DN().sum||{month:0,year:0,all:0,cash:0,inkind:0,nMonth:0,d
   if(isM())cd.push(['مسودات بانتظار الاعتماد',s.drafts]);if(isM()&&s.finN)cd.push(['معتمدة بانتظار تأكيد الحسابات',s.finN+' ('+f(s.finAmt||0)+')']);
   const mL=s.series.map(x=>new Date(x.k+'-01T00:00').toLocaleDateString('ar-EG',{month:'long'})),bars=CH.box({t:'cols',title:'التبرعات آخر 12 شهرًا',u:'ج.م',kpi:kfmt(s.series.reduce((a,x)=>a+x.v,0)),x:mL,full:s.series.map((x,i)=>mL[i]+' '+x.k.slice(0,4)),s:[{n:'التبرعات',v:s.series.map(x=>x.v)}],h:230,go:'don|d_don'}),topB=(s.top||[]).length?CH.box(CH.top(s.top.map(x=>[donorN(x.id),x.total,x.n+' تبرع']),{title:'أكبر المتبرعين',u:'ج.م',act:['dst',s.top.map(x=>x.id)]})):'';
   const fu=DN().comms.filter(c=>c.fst==='مفتوحة'&&c.next&&c.next<=today()).sort((a,b)=>a.next<b.next?-1:1).slice(0,8);
-  const dr0=DN().donations.filter(x=>x.st==='مسودة').slice(0,8);
+  const apX=x=>x.st==='مسودة'&&wfOk('DON',x.id,apM()&&(x.by!==D.user.username||dr()==='admin'||D.user.role==='admin')),dr0=DN().donations.filter(apX).slice(0,8);
   return `<div class="cards">${cd.map(c=>`<div class="card"><small>${c[0]}</small><h2>${c[1]}</h2></div>`).join('')}</div>
 ${CH.grid([[2,bars],[1,topB]])}
 ${CH.mod([[1,'camp'],[1,'proj'],[1,'meth']])}
 <div class="box"><h3>متابعات مستحقة</h3>${tbl(['موعد المتابعة','المتبرع','الموضوع','وسيلة'],fu.map(c=>[esc(c.next),esc(donorN(c.donor)),esc(c.subject),esc(c.channel)]))}</div>
-${isM()?`<div class="box"><h3>مسودات تبرعات بانتظار الاعتماد</h3>${tbl(['الرقم','التاريخ','المتبرع','قناة التحصيل','المبلغ','سجّلها','إجراءات'],dr0.map(x=>[x.no,x.date,esc(donorN(x.donor)),x.kind==='عيني'?'عيني':esc(chN(x.chn)),f(x.amount),esc(x.byName),btn('apd',x.id,'اعتماد','g')+btn('rjd',x.id,'رفض','r')+btn('vdn',x.id,'عرض','o')]))}</div>`:''}`};
+${wfAny('DON',apM())?`<div class="box"><h3>تبرعات بانتظار اعتمادك</h3>${tbl(['الرقم','التاريخ','المتبرع','قناة التحصيل','المبلغ','سجّلها','إجراءات'],dr0.map(x=>[x.no,x.date,esc(donorN(x.donor)),x.kind==='عيني'?'عيني':esc(chN(x.chn)),f(x.amount),esc(x.byName),btn('apd',x.id,'اعتماد','g')+btn('rjd',x.id,'رفض','r')+btn('vdn',x.id,'عرض','o')]))}</div>`:''}`};
 
 /* ---------- المتبرعون ---------- */
 const typeSel=()=>`<select id="dtf" onchange="dflt()" style="width:auto"><option value="">كل الأنواع</option>${TYPES.map(t=>`<option>${esc(t)}</option>`).join('')}</select>`;
@@ -197,7 +198,7 @@ const DF={st:'مسودة',dept:'',chn:'',dtype:'',q:''},DSEL=new Set(),CF={st:''
   if(view==='d_com'&&pv!=='d_com'){CF.st='';CF.user=''}
   return o.apply(this,arguments)}}
 V.d_don=()=>{const all=DN().donations,me=D.user.username;
-  const canAp=x=>x.st==='مسودة'&&isM()&&(x.by!==me||dr()==='admin'||D.user.role==='admin');
+  const canAp=x=>x.st==='مسودة'&&wfOk('DON',x.id,apM()&&(x.by!==me||dr()==='admin'||D.user.role==='admin')),apC=wfAny('DON',apM());
   DSEL.forEach(id=>{const x=all.find(z=>z.id===id);if(!(x&&canAp(x)))DSEL.delete(id)}); // ما اعتُمد/حُذف يخرج من التحديد
   const L=all.filter(x=>!DF.st||x.st===DF.st);
   const rows=L.map((x,ri)=>{let b=btn('vdn',x.id,'عرض','o');
@@ -207,7 +208,7 @@ V.d_don=()=>{const all=DN().donations,me=D.user.username;
     if(x.st==='معتمد'&&isM())b+=btn('cnd',x.id,'إلغاء','r');
     const ap=canAp(x),cn=x.kind==='عيني'?'':chN(x.chn),dtype=donorT(x.donor);
     const ev=[x.event,x.convoy].filter(Boolean).map(evN).map(esc).join(' / ')||'—';
-    return `<tr data-s="${esc(x.st)}" data-d="${esc(nz(dpl(x.dept)))}" data-c="${esc(nz(cn))}" data-t="${esc(dtype)}"><td><span class="don-row-no">${ri+1}</span></td>${isM()?`<td style="text-align:center">${ap?`<input type="checkbox" class="dap" value="${esc(x.id)}" data-g="${esc(x.grp||'')}"${DSEL.has(x.id)?' checked':''} onchange="dapc(this)" title="تحديد للاعتماد">`:''}</td>`:''}<td>${esc(x.no)}${x.grp?' '+st('مقسّم'):''}</td><td>${esc(x.date)}</td><td>${esc(donorN(x.donor))}</td><td>${esc(dtype)}${x.dcat&&dcPathOf(x.dcat)?`<br><small class="mu">${esc(dcPathOf(x.dcat))}</small>`:''}</td><td>${x.kind==='عيني'?'—':esc(chN(x.chn))}</td><td>${f(x.amount)}</td><td>${esc(pjl(x.proj))||'—'}</td><td>${ev}</td><td>${esc(cmpN(x.campaign))}</td><td>${esc(x.kind)}${x.kind==='عيني'?'':' · '+esc(x.method)}</td><td>${esc(x.ownerName||'—')}${x.volName?`<br><small class="mu">${icoVol} ${esc(x.volName)}</small>`:''}</td><td>${esc(x.byName||'—')}</td><td>${finB(x)}</td><td>${dbadge(x.st)}</td><td>${b}</td></tr>`}).join('');
+    return `<tr data-s="${esc(x.st)}" data-d="${esc(nz(dpl(x.dept)))}" data-c="${esc(nz(cn))}" data-t="${esc(dtype)}"><td><span class="don-row-no">${ri+1}</span></td>${apC?`<td style="text-align:center">${ap?`<input type="checkbox" class="dap" value="${esc(x.id)}" data-g="${esc(x.grp||'')}"${DSEL.has(x.id)?' checked':''} onchange="dapc(this)" title="تحديد للاعتماد">`:''}</td>`:''}<td>${esc(x.no)}${x.grp?' '+st('مقسّم'):''}</td><td>${esc(x.date)}</td><td>${esc(donorN(x.donor))}</td><td>${esc(dtype)}${x.dcat&&dcPathOf(x.dcat)?`<br><small class="mu">${esc(dcPathOf(x.dcat))}</small>`:''}</td><td>${x.kind==='عيني'?'—':esc(chN(x.chn))}</td><td>${f(x.amount)}</td><td>${esc(pjl(x.proj))||'—'}</td><td>${ev}</td><td>${esc(cmpN(x.campaign))}</td><td>${esc(x.kind)}${x.kind==='عيني'?'':' · '+esc(x.method)}</td><td>${esc(x.ownerName||'—')}${x.volName?`<br><small class="mu">${icoVol} ${esc(x.volName)}</small>`:''}</td><td>${esc(x.byName||'—')}</td><td>${finB(x)}</td><td>${dbadge(x.st)}</td><td>${b}</td></tr>`}).join('');
   const so=(v,l)=>`<option value="${v}"${DF.st===v?' selected':''}>${l||v}</option>`;
   const depts=(D.depts||[]).filter(d=>d.name),chs=DN().channels||[],dtypes=(DN().types||TYPES).slice(),so2=(cur,v,l)=>`<option value="${esc(v)}"${cur===v?' selected':''}>${esc(l||v)}</option>`;
   if(!dtypes.includes('غير محدد'))dtypes.push('غير محدد');
@@ -217,7 +218,7 @@ V.d_don=()=>{const all=DN().donations,me=D.user.username;
    +`<select id="ddtf" onchange="dsflt()" style="width:auto" title="نوع المتبرع">${so2(DF.dtype,'','كل أنواع المتبرعين')}${dtypes.map(t=>so2(DF.dtype,t)).join('')}</select>`;
   const empty=DF.st==='مسودة'?'لا توجد تبرعات مسودة بانتظار الاعتماد — اختر «كل الحالات» لعرض باقي التبرعات':'لا توجد بيانات';
   queueMicrotask(()=>{if(view==='d_don')dsflt(1)}); // يطبّق البحث/الإدارة/القناة/نوع المتبرع المحفوظ بعد الرسم
-  return head('التبرعات',canW()?'ndn':'','+ تسجيل تبرع',sf+(isM()?'<button type="button" class="b g" data-a="dapm" id="dapmb" disabled>اعتماد المحدّدين (0)</button><button type="button" class="b r" data-a="dapr" id="daprb" disabled>رفض المحدّدين (0)</button>':''))+`<div class="box"><table><thead><tr><th>م</th>${isM()?'<th style="text-align:center"><input type="checkbox" id="dapall" onclick="dapa(this)" title="تحديد كل المسودات الظاهرة"></th>':''}${['الرقم','التاريخ','المتبرع','نوع المتبرع','قناة التحصيل','المبلغ','المشروع','الحدث','الحملة','(النوع/الوسيلة)','المسؤول','الموظف المسجِّل','التأكيد المالي','الحالة','إجراءات'].map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${rows||'<tr><td colspan="'+(isM()?17:16)+'" style="text-align:center;color:var(--m)">'+empty+'</td></tr>'}</tbody></table></div><p class="mu">يظهر آخر 500 تبرع معتمد/ملغي وكل المسودات. التبرع العيني يُقيَّد بقيمته التقديرية.</p>`};
+  return head('التبرعات',canW()&&wfMake('DON')?'ndn':'','+ تسجيل تبرع',sf+(apC?'<button type="button" class="b g" data-a="dapm" id="dapmb" disabled>اعتماد المحدّدين (0)</button><button type="button" class="b r" data-a="dapr" id="daprb" disabled>رفض المحدّدين (0)</button>':''))+`<div class="box"><table><thead><tr><th>م</th>${apC?'<th style="text-align:center"><input type="checkbox" id="dapall" onclick="dapa(this)" title="تحديد كل المسودات الظاهرة"></th>':''}${['الرقم','التاريخ','المتبرع','نوع المتبرع','قناة التحصيل','المبلغ','المشروع','الحدث','الحملة','(النوع/الوسيلة)','المسؤول','الموظف المسجِّل','التأكيد المالي','الحالة','إجراءات'].map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${rows||'<tr><td colspan="'+(apC?17:16)+'" style="text-align:center;color:var(--m)">'+empty+'</td></tr>'}</tbody></table></div><p class="mu">يظهر آخر 500 تبرع معتمد/ملغي وكل المسودات. التبرع العيني يُقيَّد بقيمته التقديرية.</p>`};
 window.dsst=v=>{DF.st=v;render()}; // تغيير الحالة يعيد بناء القائمة (DOM أخف)؛ الإدارة والقناة والبحث تُخفي/تُظهر الصفوف فقط
 window.dsflt=init=>{const qi=$('#v input[placeholder="بحث..."]');
   if(init===1){if(qi&&DF.q&&!qi.value)qi.value=DF.q}

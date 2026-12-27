@@ -19,7 +19,7 @@ const N=f=>{try{return +f()||0}catch(e){return 0}};
 const todos=()=>{const t=T0(),L=[],me=D.user.username,ad=is('admin'),add=(k,m,v,n,l,s,ic)=>{if(n>0&&can(m,v))L.push({k,m,v,n,l,s,ic})};
   const po=D.po||[],docs=(D.inv&&D.inv.docs)||[],X=D.sup2||{};
   add('er','ap','ap_in',N(()=>D.ap.n),'بانتظار اعتمادك','مستندات في دورك ضمن سلاسل الاعتماد','ap');
-  if(ad||is('approver')){add('wn','proc','p_pr',N(()=>D.pr.filter(p=>p.st==='جديد').length),'طلبات شراء تنتظر الاعتماد','','proc');add('wn','proc','p_po',N(()=>po.filter(p=>p.st==='مسودة').length),'أوامر توريد تنتظر الاعتماد','','proc')}
+  if(ad||is('approver')){add('wn','proc','p_pr',N(()=>D.pr.filter(p=>p.st==='جديد'&&wfOk('PR',p.id,true)).length),'طلبات شراء تنتظر الاعتماد','','proc');add('wn','proc','p_po',N(()=>po.filter(p=>p.st==='مسودة'&&wfOk('PO',p.id,true)).length),'أوامر توريد تنتظر الاعتماد','','proc')}
   if(ad||is('procurement'))add('in','proc','p_pr',N(()=>D.pr.filter(p=>p.st==='معتمد').length),'طلبات معتمدة لم تتحول لأمر توريد','','proc');
   add('er','proc','p_po',N(()=>po.filter(p=>['معتمد','مستلم جزئيًا'].includes(p.st)&&p.dd&&p.dd<t).length),'توريدات متأخرة عن موعدها','تجاوزت تاريخ التسليم ولم تُستلم كاملة','truck');
   add('wn','inv','i_plan',N(()=>X.reorder.length),'أصناف وصلت لحد إعادة الطلب','يمكن تحويلها لطلب شراء بضغطة','inv');
@@ -27,24 +27,25 @@ const todos=()=>{const t=T0(),L=[],me=D.user.username,ad=is('admin'),add=(k,m,v,
   add('wn','inv','i_lot',N(()=>X.lots.soon),'تشغيلات تقترب من انتهاء الصلاحية','','clock');
   add('in','inv','i_grn',N(()=>D.inv.pos.length),'أوامر توريد جاهزة للاستلام','','truck');
   add('in','inv','i_req',N(()=>docs.filter(d=>d.type==='REQ'&&['معتمد','مصروف جزئيًا'].includes(d.st)).length),'طلبات صرف جاهزة للصرف','','inv');
-  if(ad||iis('manager')){add('wn','inv','i_req',N(()=>docs.filter(d=>d.type==='REQ'&&d.st==='جديد').length),'طلبات صرف تنتظر الاعتماد','','inv');add('wn','inv','i_cnt',N(()=>docs.filter(d=>d.type==='CNT'&&d.st==='مقدم').length),'جرد ينتظر الاعتماد','','inv')}
+  if(ad||iis('manager')){add('wn','inv','i_req',N(()=>docs.filter(d=>d.type==='REQ'&&d.st==='جديد'&&wfOk('REQ',d.id,true)).length),'طلبات صرف تنتظر الاعتماد','','inv');add('wn','inv','i_cnt',N(()=>docs.filter(d=>d.type==='CNT'&&d.st==='مقدم'&&wfOk('CNT',d.id,true)).length),'جرد ينتظر الاعتماد','','inv')}
   add('in','inv','i_trf',N(()=>docs.filter(d=>d.type==='TRF'&&d.st==='مرسل').length),'تحويلات في الطريق','','truck');
-  add('wn','mfg','m_mo',N(()=>D.mfg.orders.filter(x=>x.st==='مسودة').length),'أوامر إنتاج تنتظر الاعتماد','','mfg');
+  add('wn','mfg','m_mo',N(()=>D.mfg.orders.filter(x=>x.st==='مسودة'&&wfOk('MO',x.id,true)).length),'أوامر إنتاج تنتظر الاعتماد','','mfg');
   add('er','mfg','m_mo',N(()=>D.mfg.orders.filter(x=>['معتمد','قيد التنفيذ'].includes(x.st)&&x.due&&x.due<t).length),'أوامر إنتاج متأخرة','','mfg');
-  add('wn','acc','c_je',N(()=>D.acc.je.filter(j=>j.st==='مسودة').length),'قيود بانتظار الترحيل','','acc');
+  add('wn','acc','c_je',N(()=>D.acc.je.filter(j=>j.st==='مسودة'&&wfOk('JE',j.id,true)).length),'قيود بانتظار الترحيل','','acc');
   add('in','acc','c_dpn',N(()=>D.acc.donPend.pend.length),'تبرعات تنتظر تأكيد التحصيل','','don');
-  add('wn','don','d_don',N(()=>D.don.donations.filter(x=>x.st==='مسودة').length),'تبرعات بحالة مسودة','','don');
+  add('wn','don','d_don',N(()=>D.don.donations.filter(x=>x.st==='مسودة'&&wfOk('DON',x.id,true)).length),'تبرعات بحالة مسودة','','don');
   add('er','don','d_plg',N(()=>D.don.pledges.filter(x=>x.st==='قائم'&&x.due&&x.due<t).length),'التزامات تبرع متأخرة','','don');
   add('wn','don','d_com',N(()=>D.don.comms.filter(x=>x.fst==='مفتوحة'&&x.next&&x.next<=t).length),'متابعات متبرعين مستحقة','','chat');
-  add('wn','hr','h_lv',N(()=>D.hr.leaves.filter(l=>l.st==='معلقة').length),'طلبات إجازة معلقة','','hr');
-  add('wn','ben','b_aid',N(()=>D.ben.aid.filter(a=>a.st==='بانتظار الاعتماد').length),'مساعدات تنتظر الاعتماد','','ben');
+  add('wn','hr','h_lv',N(()=>D.hr.leaves.filter(l=>l.st==='معلقة'&&wfOk('LV',l.id,true)).length),'طلبات إجازة معلقة','','hr');
+  add('wn','ben','b_aid',N(()=>D.ben.aid.filter(a=>a.st==='بانتظار الاعتماد'&&wfOk('AID',a.id,true)).length),'مساعدات تنتظر الاعتماد','','ben');
   add('er','proc','p_pr',N(()=>D.pr.filter(p=>p.by===me&&p.st==='مرفوض').length),'طلبات شراء مرفوضة لك','عدّلها وأعد إرسالها','proc');
   const o={er:0,wn:1,in:2};return L.sort((a,b)=>o[a.k]-o[b.k])};
 window.todoList=todos;
 
 /* ---------- إجراءات سريعة ---------- */
+const QKW={p_pr:'PR',i_req:'REQ',d_don:'DON',b_aid:'AID',m_mo:'MO',c_je:'JE',h_lv:'LV'};
 const quick=n=>[['proc','p_pr','npr','طلب شراء'],['inv','i_req','nreq','طلب صرف'],['don','d_don','ndn','تسجيل تبرع'],['ben','b_aid','nad2','مساعدة'],['inv','i_grn','ngrn','استلام مخزني'],['mfg','m_mo','nmo','أمر إنتاج'],['acc','c_je','nje','قيد يومية'],['hr','h_lv','nlv','طلب إجازة']]
-  .filter(q=>can(q[0],q[1])&&typeof A[q[2]]==='function'&&tl(q[1])!=='r'&&canV('c',q[1])&&!(q[0]==='inv'&&iis('viewer')&&!is('admin'))).slice(0,n||5);
+  .filter(q=>can(q[0],q[1])&&(!QKW[q[1]]||wfMake(QKW[q[1]]))&&typeof A[q[2]]==='function'&&tl(q[1])!=='r'&&canV('c',q[1])&&!(q[0]==='inv'&&iis('viewer')&&!is('admin'))).slice(0,n||5);
 window.quickActs=()=>quick(9);
 A.qk=i=>pgThen(()=>{const [m,v,a]=i.split('|');A.jump(m+'|'+v);A[a]('')});
 

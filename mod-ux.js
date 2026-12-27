@@ -52,11 +52,11 @@ const modTitle=k=>MODS[k]?MODS[k].title:'';
 const navOf=k=>{const keep=mod;try{return MODS[k].nav().filter(n=>tl(n[0])!=='x')}finally{}};
 const pending=k=>{try{
   if(k==='ap')return (D.ap&&D.ap.n)||0;
-  if(k==='proc'&&['admin','approver'].includes(D.user.role))return D.pr.filter(p=>p.st==='جديد').length;
-  if(k==='acc'&&D.acc&&D.acc.je)return D.acc.je.filter(j=>j.st==='مسودة').length;
-  if(k==='hr'&&D.hr)return D.hr.leaves.filter(l=>l.st==='معلقة').length;
-  if(k==='don'&&D.don&&D.don.donations)return D.don.donations.filter(x=>x.st==='مسودة').length;
-  if(k==='mfg'&&D.mfg&&D.mfg.orders&&['admin','manager'].includes(D.mfg.role))return D.mfg.orders.filter(x=>x.st==='مسودة').length;
+  if(k==='proc'&&['admin','approver'].includes(D.user.role))return D.pr.filter(p=>p.st==='جديد'&&wfOk('PR',p.id,true)).length;
+  if(k==='acc'&&D.acc&&D.acc.je)return D.acc.je.filter(j=>j.st==='مسودة'&&wfOk('JE',j.id,true)).length;
+  if(k==='hr'&&D.hr)return D.hr.leaves.filter(l=>l.st==='معلقة'&&wfOk('LV',l.id,true)).length;
+  if(k==='don'&&D.don&&D.don.donations)return D.don.donations.filter(x=>x.st==='مسودة'&&wfOk('DON',x.id,true)).length;
+  if(k==='mfg'&&D.mfg&&D.mfg.orders&&['admin','manager'].includes(D.mfg.role))return D.mfg.orders.filter(x=>x.st==='مسودة'&&wfOk('MO',x.id,true)).length;
   if(k==='bud'&&D.bud)return (D.bud.pend||0)+(D.bud.revPend||0);
 }catch(e){}return 0};
 

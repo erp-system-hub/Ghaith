@@ -28,7 +28,8 @@ V.p_inv=()=>{
   const q=PS.q.trim(),L=(AC().pinv||[]).filter(x=>(!PS.st||x.st===PS.st)&&(!q||nz(x.no+' '+x.supNo+' '+x.supName+' '+x.poNo).includes(nz(q))));
   const me=D.user.username;
   const acts=x=>{let b=btn('vpi',x.id,'عرض / طباعة','o');
-    if(canW()&&x.st==='مسودة'&&(x.by===me||isMgr()))b+=btn('npi',x.id,'تعديل','o')+btn('ppi',x.id,'ترحيل','g')+btn('dpi',x.id,'حذف','r');
+    if(canW()&&x.st==='مسودة'&&(x.by===me||isMgr()))b+=btn('npi',x.id,'تعديل','o')+btn('dpi',x.id,'حذف','r');
+    if(x.st==='مسودة'&&wfOk('PINV',x.id,canW()&&(x.by===me||isMgr())))b+=btn('ppi',x.id,'ترحيل','g');
     if(canPay()&&!x.po&&['مرحّل','مدفوع جزئيًا'].includes(x.st))b+=btn('ypi',x.id,'سداد','g');
     if(isMgr()&&['مرحّل','مدفوع','مدفوع جزئيًا'].includes(x.st)&&!x.paid)b+=btn('cpi',x.id,'إلغاء','r');
     return b};

@@ -124,7 +124,7 @@ const rvBtn=d=>isM()&&d.st=='مرحّل'&&!(d.type=='ISS'&&/^(SINV|INK|AID)/.tes
 /* ---------- طلبات الصرف ---------- */
 V.i_req=()=>{const me=D.user.username,can=['admin','manager','storekeeper','requester'].includes(roleOf());
   return head('طلبات الصرف',can?'nreq':'','+ طلب صرف جديد')+`<div class="box">${tbl(['الرقم','التاريخ','الطالب','الجهة','المشروع','البنود','نسبة الصرف','الحالة','إجراءات'],docs('REQ').map(x=>{const own=x.by==me;let b=btn('vd',x.id,'عرض','o');
-    if(x.st=='جديد'&&isM()&&(!own||is('admin')))b+=btn('rok',x.id,'اعتماد')+btn('rrj',x.id,'رفض','r');
+    if(x.st=='جديد'&&wfOk('REQ',x.id,isM()&&(!own||is('admin'))))b+=btn('rok',x.id,'اعتماد')+btn('rrj',x.id,'رفض','r');
     if((own||is('admin'))&&['جديد','مرفوض'].includes(x.st))b+=btn('nreq',x.id,x.st=='مرفوض'?'تعديل وإعادة إرسال':'تعديل','o');
     if(['معتمد','مصروف جزئيًا'].includes(x.st)&&ro())b+=btn('iss',x.id,'صرف','g');
     if(x.st=='جديد'||x.st=='مرفوض'){if(own||isM())b+=btn('rcn',x.id,'إلغاء','o')}else if(x.st=='معتمد'&&isM())b+=btn('rcn',x.id,'إلغاء','o');
@@ -185,7 +185,8 @@ A.grnFill=()=>{const g=$('#gl');if(!g)return;const id=($('#m [name=poId]')||{}).
 
 /* ---------- التحويل بين المخازن ---------- */
 V.i_trf=()=>{const me=D.user.username;return head('التحويل بين المخازن',ro()?'ntrf':'','+ تحويل جديد')+`<div class="box">${tbl(['الرقم','التاريخ','من','إلى','الحالة','إجراءات'],docs('TRF').map(x=>{let b=btn('vd',x.id,'عرض','o')+btn('pd',x.id,'طباعة','g')+btn('pdx',x.id,'Excel','g');
-  if(ro()){if(x.st=='مسودة')b+=btn('ntrf',x.id,'تعديل','o')+btn('tsd',x.id,'إرسال');if(x.st=='مرسل')b+=btn('trc',x.id,'تأكيد الاستلام','g');
+  if(x.st=='مسودة'&&wfOk('TRF',x.id,ro()))b+=btn('tsd',x.id,'إرسال');
+  if(ro()){if(x.st=='مسودة')b+=btn('ntrf',x.id,'تعديل','o');if(x.st=='مرسل')b+=btn('trc',x.id,'تأكيد الاستلام','g');
     if(x.st=='مسودة'&&(x.by==me||isM()))b+=btn('tcn',x.id,'إلغاء','o');if(x.st=='مرسل'&&isM())b+=btn('tcn',x.id,'إلغاء (إرجاع للمصدر)','o')}
   return[x.no,x.date,esc(whn(x.wh)),esc(whn(x.wh2)),st(x.st),b]}))}</div>`};
 A.ntrf=i=>{const x=i?vdoc(i):{items:[],date:today()};const o=actWh().map(w=>[w.id,w.name]);
@@ -200,7 +201,7 @@ A.tcn=async i=>{const d=vdoc(i);if(d.st=='مسودة'){if(await ask('إلغاء 
 /* ---------- الجرد ---------- */
 V.i_cnt=()=>{const me=D.user.username;return head('الجرد',ro()?'ncnt':'','+ جرد جديد')+`<div class="box">${tbl(['الرقم','التاريخ','المخزن','الحالة','إجراءات'],docs('CNT').map(x=>{let b=btn('vd',x.id,'عرض','o');
   if(ro()&&['مسودة','مرفوض'].includes(x.st)&&(x.by==me||isM()))b+=btn('ncnt',x.id,'تعديل','o')+btn('csb',x.id,'تقديم للاعتماد');
-  if(x.st=='مقدم'&&isM()&&(x.by!=me||is('admin')))b+=btn('cok',x.id,'اعتماد وترحيل')+btn('crj',x.id,'رفض','r');
+  if(x.st=='مقدم'&&wfOk('CNT',x.id,isM()&&(x.by!=me||is('admin'))))b+=btn('cok',x.id,'اعتماد وترحيل')+btn('crj',x.id,'رفض','r');
   return[x.no,x.date,esc(whn(x.wh)),st(x.st)+(x.st=='مرفوض'&&x.reason?`<br><small class="mu">${esc(x.reason)}</small>`:''),b]}))}</div>`};
 A.ncnt=i=>{const x=i?vdoc(i):{items:[],date:today()};
   mdl(i?'تعديل جرد':'جرد جديد',`<div class="full mu">الرصيد الدفتري يُسحب لحظة الحفظ. أدخل الكمية الفعلية بعد العد.</div>`+whSel(x.wh)+fld('التاريخ','date',x.date,'date')+`<div class="full"><button type="button" class="b o s" onclick="cfill()">تعبئة بكل أصناف المخزن المختار</button></div>`+led('cnt',x.items)+fld('ملاحظات','note',x.note,'ta','full'),()=>{const o=rd(),it=lget();

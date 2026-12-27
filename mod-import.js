@@ -276,6 +276,7 @@ A.impUn=async id=>{if(!await ask('التراجع عن هذه العملية؟\n�
   const H=ldrHold('جارٍ التراجع');let n=0,bad=[];try{for(;;){const j=await api('impUndo',{id,skip:bad.map(b=>b.id)});n+=j.done;bad=bad.concat(j.bad);H.set(n,n+j.more);if(!j.more)break}}catch(e){toast(e.message,1)}finally{H.end()}
   LOG=null;META=null;if(ST.run&&ST.run.id===id)ST=NEW();try{await load(1)}catch(e){}draw();
   if(bad.length)sheet('نتيجة التراجع',`<p>حُذف ${n}، وبقي ${bad.length} لأنه مستخدم:</p><div class="wa-r">${bad.slice(0,100).map(b=>`<div><b>${esc(b.no)}</b><span>${esc(b.msg)}</span></div>`).join('')}</div>`);else toast('تم التراجع: حُذف '+n+' سجل')};
+A.impLogRef=()=>{LOG=null;if(view==='i_log')render()}; // إعادة قراءة السجل عند الرجوع إليه بعد استيراد جديد
 V.i_log=()=>{if(LOG===null){LOG=false;api('impLog').then(j=>{LOG=j.rows;draw()}).catch(e=>{LOG=[];toast(e.message,1)})}
   if(!LOG)return '<div class="tb"><h2>سجل الاستيراد</h2></div><div class="sk" style="height:260px"></div>';
   const MD={add:'إضافة',upd:'تحديث',both:'إضافة وتحديث'},T=x=>/تراجع/.test(x)?'nu':x==='مكتمل'?'ok':x==='فشل'?'er':'wn';

@@ -545,7 +545,7 @@ table.lnt.rc>tbody>tr>td.cmt{display:block}table.lnt.rc td.nt{padding:0;text-ali
 #ps h1{margin:0;color:var(--p);font-size:19px}#ps .h span{color:#5f6f67}
 #ps .t{color:var(--p);font-weight:800;font-size:18px;padding:5px 18px;border-radius:9px;border:1.5px solid var(--p);text-align:center}
 #ps .g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}#ps .g>div{border:1px solid #d5dfd9;border-radius:9px;overflow:hidden;padding-bottom:4px}
-#ps h3{font-size:14px;margin:12px 0 6px}#ps h4{margin:0;background:#eef4f0;color:#1d3a2c;padding:4px 10px;font-size:12.5px}
+#ps h3{font-size:14px;margin:12px 0 6px;break-after:avoid;page-break-after:avoid}#ps h4{margin:0;background:#eef4f0;color:#1d3a2c;padding:4px 10px;font-size:12.5px}
 #ps p{margin:0;padding:2px 10px}
 #ps table{border-collapse:collapse;margin:8px 0}#ps thead{display:table-header-group}#ps tr{break-inside:avoid}
 #ps th{background:#eef4f0;color:#1d3a2c;border:1px solid #cfdad4;padding:5px 7px;font-size:11.5px;text-align:center;white-space:normal}#ps td{border:1px solid #d5dfd9;color:#16211b;text-align:center;padding:5px 7px;font-size:12px}
@@ -706,3 +706,13 @@ table.lnt.rc>tbody>tr>td.cmt{display:block}table.lnt.rc td.nt{padding:0;text-ali
 
 /* لوحة الإشعارات */
 .ntp .shb{padding:0 0 8px}.ntr{display:flex;gap:12px;align-items:flex-start;width:100%;padding:12px 18px;border:0;border-bottom:1px solid var(--l);background:none;color:var(--t);font:400 13.5px/1.6 var(--fb);text-align:start;cursor:pointer;position:relative}.ntr:hover{background:var(--s)}.ntr .wa-ic{flex:none;width:36px;height:36px}.ntr span{min-width:0;flex:1}.ntr :is(b,small,em){display:block;overflow-wrap:anywhere}.ntr b{font-weight:600}.ntr small{color:var(--m);font-size:13px}.ntr em{font-style:normal;color:var(--m);font-size:12px;margin-top:2px}.ntr.un{background:var(--ps)}.ntr.un::after{content:'';width:9px;height:9px;border-radius:50%;background:var(--p);flex:none;margin-top:8px}.ntr:not(.un) b{font-weight:500}.nte{text-align:center;color:var(--m);padding:44px 20px}
+/* سلاسل الاعتماد: ثلاث خطوات */
+.wf-hp{align-items:flex-start;line-height:1.8}.wf-hp .ic{margin-top:4px;color:var(--p)}
+.wf-mh{display:flex;gap:10px;align-items:center}.wf-mh h3{margin:0}.wf-mh .ic{color:oklch(var(--mil,.5) .11 var(--h,166))}
+.wf-kd{border-top:1px solid var(--l);margin-top:12px;padding-top:12px}.wf-kd h4{margin:0;font-size:15px}.wf-kd .wf-r{border-top:0;margin-top:4px;padding-top:6px}.wf-kd .wf-r+.wf-r{border-top:1px dashed var(--l);margin-top:10px;padding-top:10px}
+.wf-n.s3{flex-direction:row;align-items:center;gap:10px;min-width:150px;max-width:300px}.wf-n.s3>span{display:flex;flex-direction:column;gap:1px;min-width:0}.wf-n.s3.df{border-style:dashed;background:var(--s)}.wf-n.s3 em{display:inline-block}
+.wf-no3{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:600 12px var(--fb);background:var(--ps);color:var(--pt)}.wf-n.s3.sk .wf-no3,.wf-n.s3.df .wf-no3{background:var(--c);color:var(--m)}
+.wf-lt{flex:1;min-width:0}.wf-lt b{display:block;font-size:15px}.wf-lt small{color:var(--m);font-size:12.5px}.wf-lv.off{background:var(--s);border-style:dashed}.wf-lv.off .wf-lh{margin-bottom:0}.wf-lv.off .wf-no2{background:var(--l2);color:var(--m)}
+.wf-dn{display:block;width:2px;height:18px;background:var(--l2);margin-inline-start:28px}.wf-rq{margin-bottom:10px;flex-wrap:wrap}.wf-ht{margin:8px 0 0;font-size:12.5px}
+.wf-ks{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px 14px;border:1px solid var(--l2);border-radius:var(--r);padding:10px 14px;background:var(--c)}.wf-ks .chk{display:flex;align-items:center;gap:7px;margin:3px 0}.wf-ks .ic{color:var(--m)}
+@media(max-width:760px){.wf-n.s3{max-width:none}}

@@ -45,7 +45,8 @@ V.s_inv=()=>{
   const q=SS.q.trim(),L=SL().sinv.filter(x=>(!SS.st||x.st===SS.st)&&(!q||nz(x.no+' '+x.custName).includes(nz(q))));
   const me=D.user.username,open=SL().sinv.filter(x=>['مرحّل','مقبوض جزئيًا'].includes(x.st)).reduce((s,x)=>s+x.total-x.paid,0);
   const acts=x=>{let b=btn('vsi',x.id,'عرض / طباعة','o');
-    if(canW()&&x.st==='مسودة'&&(x.by===me||isMgr()))b+=btn('nsi',x.id,'تعديل','o')+btn('psi',x.id,'ترحيل','g')+btn('dsi',x.id,'حذف','r');
+    if(canW()&&x.st==='مسودة'&&(x.by===me||isMgr()))b+=btn('nsi',x.id,'تعديل','o')+btn('dsi',x.id,'حذف','r');
+    if(x.st==='مسودة'&&wfOk('SINV',x.id,canW()&&(x.by===me||isMgr())))b+=btn('psi',x.id,'ترحيل','g');
     if(canW()&&['مرحّل','مقبوض جزئيًا'].includes(x.st))b+=btn('rsi',x.id,'تحصيل','g');
     if(isMgr()&&['مرحّل','مقبوض','مقبوض جزئيًا'].includes(x.st))b+=btn('nsrt',x.id,'مرتجع','o')+(x.ret?'':btn('csi',x.id,'إلغاء','r'));
     return b};
