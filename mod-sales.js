@@ -116,7 +116,7 @@ V.s_dash=()=>{
   const col=SL().rcts.filter(r=>r.st==='مرحّل'&&r.date.slice(0,7)===ym).reduce((s,r)=>s+r.amount,0);
   const top=SL().custs.filter(c=>c.bal>0.004).sort((a,b)=>b.bal-a.bal).slice(0,6),mx=top[0]?top[0].bal:1;
   const cards=[['مبيعات الشهر (قبل الضريبة)',f(mon)],['المحصّل هذا الشهر',f(col)],['مستحق على العملاء',f(due)],['متأخر عن الاستحقاق',f(late)],['مسودات',SL().sinv.filter(x=>x.st==='مسودة').length]];
-  return head('لوحة المبيعات')+cardsH(cards)+`<div class="g2"><div class="box"><h3>المبيعات خلال 6 أشهر (قبل الضريبة)</h3>${colChart(lastMonths(6).map(m=>[m[1],inv.filter(x=>x.date.startsWith(m[0])).reduce((s,x)=>s+x.sub,0)]))}</div><div class="box"><h3>أكبر المستحقات على العملاء</h3>${top.length?top.map(c=>hbr(c.name,c.bal,mx,f(c.bal))).join(''):'<div class="empty">لا مستحقات.</div>'}</div></div>`
+  return head('لوحة المبيعات')+cardsH(cards)+(()=>{const M=lastMonths(6),V=M.map(m=>inv.filter(x=>x.date.startsWith(m[0])).reduce((s,x)=>s+x.sub,0));return CH.grid([[2,CH.box({t:'cols',title:'المبيعات شهريًا',kpi:kfmt(V.reduce((a,b)=>a+b,0)),ku:'ج.م قبل الضريبة في 6 أشهر',x:M.map(m=>m[1]),s:[{n:'ج.م',v:V}],go:'sal|s_inv'})],[1,CH.box(CH.top(top.map(c=>[c.name,c.bal]),{title:'أكبر المستحقات على العملاء',u:'ج.م',go:'sal|s_cus',none:'لا مستحقات'}))]])})()
    +`<div class="box"><h3>آخر الفواتير</h3>${tbl(['الرقم','التاريخ','العميل','الصافي','الحالة'],SL().sinv.slice(0,8).map(x=>[esc(x.no),esc(x.date),esc(x.custName),f(x.total),bd(x.st)]))}</div>`};
 
 /* ---- التقارير ---- */

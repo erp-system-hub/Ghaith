@@ -192,7 +192,7 @@ document.addEventListener('DOMContentLoaded',()=>{const d=$('#ldr');if(d)d.addEv
 const NET={st:'ok',lat:0,set(x){if(NET.st===x)return;NET.st=x;NET.paint()},
   paint(){const e=document.getElementById('netp');if(!e)return;const k=NET.st==='ok'&&pendingRemote&&D.user&&uiBusy()?'wait':NET.st,T={ok:'',sync:'مزامنة…',slow:'الشبكة بطيئة',off:'غير متصل',wait:'وصل تحديث'}[k];if(e.dataset.k===k)return;e.dataset.k=k;e.className='netp '+k;e.hidden=!T;e.innerHTML='<i></i><span>'+T+'</span>';e.title=k==='wait'?'عدّل مستخدم آخر البيانات. ستظهر التعديلات فور انتهائك من الإدخال أو إغلاق الشاشة المفتوحة':T}};
 addEventListener('offline',()=>NET.set('off'));addEventListener('online',()=>{NET.set('ok');if(D.user&&typeof tick==='function')tick()});
-const LONG=/^(imp(Run|Check|End)|exportAll|exportJE|backup|approveDonations|budMigrate|acctCheck|reconcile|seed\w*|migrateUsers|sysHealth|upgradeDb)$/;
+const LONG=/^(imp(Run|Check|End)|exportAll|exportJE|backup|approveDonations|confirmDonations|budMigrate|acctCheck|reconcile|seed\w*|migrateUsers|sysHealth|upgradeDb)$/;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function post1(body,ms){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
   try{const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body,signal:c.signal});const x=await r.text();
@@ -208,7 +208,7 @@ async function api(a,d={},rid0){
   const ses=SES,tk=tok,seq0=dataSeq;$('#busy').hidden=false;nb++;let ldk=ldrOn(a);const lb=LB&&Date.now()-LB.t<1500&&!LD_SKIP.test(a)?LB.el:null;if(lb)lb.classList.add('bsy');
   try{
     const free=['bootstrap','login','pub','ping','forgotPw','resetPw'].includes(a);
-    const pl={action:a,token:tok,data:d,sync:(free||/^(imp(Meta|Check|Run|Begin|End|Log)|approveDonations|upgradeDb)$/.test(a))?undefined:1,rid:free?undefined:(rid0||((dlg.open&&RID)?RID:newRid()))};let j;
+    const pl={action:a,token:tok,data:d,sync:(free||/^(imp(Meta|Check|Run|Begin|End|Log)|approveDonations|confirmDonations|upgradeDb)$/.test(a))?undefined:1,rid:free?undefined:(rid0||((dlg.open&&RID)?RID:newRid()))};let j;
     // الخادم مشغول بعملية مستخدم آخر: الطلب يبقى في الدور ويُعاد تلقائيًا بنفس المعرّف (لا يُنفَّذ مرتين)
     for(let n=0;;n++){j=await post(pl,LONG.test(a)?330000:75000,a==='forgotPw'?1:3);if(j.ok||!j.busy||n>=6||ses!==SES)break;const m=$('#ldm');if(ldk){ldrShow();if(m)m.textContent='النظام ينفّذ عملية لمستخدم آخر، وطلبك في الدور…'}await sleep([900,1600,2500,3500,5000,7000][n]||7000)}
     if(ses!==SES&&!/^(login|pub|forgotPw|resetPw)$/.test(a)){const z=new Error('');z.stale=1;throw z}
@@ -222,7 +222,7 @@ async function api(a,d={},rid0){
       // pv: رقم النسخة قبل هذه العملية مباشرة. إن طابق ما عندنا فلا شيء فاتنا، وإلا فقد عدّل غيرنا في الأثناء فنجلب تعديلاته حالًا
       if(b.user&&!b.user.mustChange){applyBoot(b);if(part&&(!pv||pv!==v0)){gapOpen=true;syncSoon(pv?200:3500)}}
       notifyOthers()}
-    else if(/^(approveDonations|impEnd|upgradeDb)$/.test(a))notifyOthers(1200);
+    else if(/^(approveDonations|confirmDonations|impEnd|upgradeDb)$/.test(a))notifyOthers(1200);
     if(pk)OWN.note(pk,a,d,j,seq0);
     return j;
   }catch(x){x.api=1;throw x}finally{if(!--nb)$('#busy').hidden=true;if(ldk)ldrOff();if(lb)lb.classList.remove('bsy')}
@@ -416,13 +416,13 @@ const kv=(l,v)=>`<div class="kvw"><label>${l}</label><div class="kvv">${esc(v)||
 // عنوان قسم داخل نموذج، ونسبة تقدّم، وشريط أفقي للمقارنة
 const sec=t=>`<div class="sec">${t}</div>`;
 const pgb=(a,b,o)=>{const p=b>0?Math.round(a/b*100):0;return `<div class="pgb${p>100?' ov':p>=100?' dn':''}"><span><i style="width:${Math.min(100,Math.max(0,p))}%"></i></span>${o||p+'%'}</div>`};
-const hbr=(l,v,mx,t)=>`<div class="hbr"><span title="${esc(l)}">${esc(l)}</span><div><i style="width:${mx>0?Math.max(1.5,v/mx*100):0}%"></i></div><b>${t}</b></div>`;
+const hbr=(l,v,mx,t)=>`<div class="cbr" style="--w:${mx>0?Math.max(1.5,v/mx*100).toFixed(1):0}%;--k:var(--v1)"><span title="${esc(l)}">${esc(l)}</span><b>${t}</b></div>`;
 const cardsH=a=>`<div class="cards">${a.filter(Boolean).map(c=>`<div class="card ${c[2]||''}"${c[3]?` data-a="go" data-i="${c[3]}"`:''}><small>${c[0]}</small><h2>${c[1]}</h2></div>`).join('')}</div>`;
 let mdlHook=null;
 /* مسار التنقّل: الرئيسية › المديول › الشاشة › الصفحة الداخلية › عنوان النموذج
    كل جزء ينقل إلى المكان المكتوب فيه بالضبط، بنفس المعالج فوق الشاشات وفوق النماذج:
    اسم المديول ← أول شاشة فيه (لوحة التحكم)، واسم الشاشة ← الشاشة الأصلية حتى لو كنت داخل صفحة منها.
-   الشاشة التي لها صفحة داخلية (بطاقة وجبة، مجموعة إعدادات…) تسجّلها هنا: SUB[الشاشة]=()=>({t:العنوان,out:الخروج منها}) أو null، وout تُرجع false لو تراجع المستخدم */
+   الشاشة التي لها صفحة داخلية (بطاقة منتج، مجموعة إعدادات…) تسجّلها هنا: SUB[الشاشة]=()=>({t:العنوان,out:الخروج منها}) أو null، وout تُرجع false لو تراجع المستخدم */
 const SUB={},bcSub=v=>{try{return (SUB[v]&&SUB[v]())||null}catch(e){return null}};
 function bcParts(){const P=[['home','الرئيسية']];
   try{if(!(typeof UX!=='undefined'&&UX.home)&&MODS[mod]){const at='|'+mod+'|'+view,n=(ensureNav()||[]).find(x=>x[0]==view);P.push(['mod'+at,MODS[mod].title]);
@@ -638,7 +638,7 @@ const TABL={proc:['المشتريات',[['p_dash','لوحة التحكم'],['p_p
  ben:['المستفيدون',[['b_ben','المستفيدون'],['b_prog','البرامج'],['b_aid','المساعدات'],['b_rep','التقارير']]],
  bud:['الموازنة',[['bg_dash','لوحة التحكم'],['c_bud','الموازنات'],['bg_rev','المناقلات والتعديلات'],['c_bvr','تقارير الموازنة'],['bg_item','بنود الموازنة'],['bg_dcat','تصنيفات مصدر التبرع'],['c_bct','رقابة الموازنة']]],
  sal:['المبيعات',[['s_dash','لوحة التحكم'],['s_cus','العملاء'],['s_quo','عروض الأسعار'],['s_inv','فواتير المبيعات'],['s_ret','مرتجعات المبيعات'],['s_svc','دليل الخدمات'],['s_rep','التقارير']]],
- mfg:['التكاليف والإنتاج',[['m_dash','لوحة التحكم'],['m_bom','الوجبات وبطاقة التكلفة'],['m_cost','المصروفات التشغيلية'],['m_exp','المصروفات الفعلية'],['m_sim','المحاكاة'],['m_mo','أوامر الإنتاج'],['m_sch','جدول الإنتاج'],['m_qc','الجودة'],['m_ready','جاهزية التنفيذ'],['m_plan','خطة الاحتياجات والشراء'],['m_rep','التقارير'],['m_wc','مراكز العمل']]],
+ mfg:['التكاليف والإنتاج',[['m_dash','لوحة التحكم'],['m_bom','المنتجات وبطاقة التكلفة'],['m_cost','المصروفات التشغيلية'],['m_exp','المصروفات الفعلية'],['m_sim','المحاكاة'],['m_mo','أوامر الإنتاج'],['m_sch','جدول الإنتاج'],['m_qc','الجودة'],['m_ready','جاهزية التنفيذ'],['m_plan','خطة الاحتياجات والشراء'],['m_rep','التقارير'],['m_wc','مراكز العمل']]],
  imp:['الاستيراد',[['i_imp','استيراد البيانات'],['i_log','سجل الاستيراد']]],
  ap:['الاعتمادات',[['ap_in','صندوق الاعتمادات'],['ap_dl','التفويض'],['ap_cfg','سلاسل الاعتماد'],['ap_hist','السجل والمؤشرات']]]};
 const VB=[['v','عرض'],['c','إنشاء/تعديل'],['a','اعتماد/ترحيل'],['d','حذف/إلغاء'],['x','تقارير']];

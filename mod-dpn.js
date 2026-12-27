@@ -1,5 +1,5 @@
 /* تحصيل التبرعات — تاب c_dpn في مديول الحسابات
-   مع الربط المحاسبي لا يُرحَّل قيد التبرع النقدي المعتمد حتى يؤكد المحاسب وصول المبلغ (confirmDonation)،
+   ما يعتمده مدير النظام يُرحَّل قيده فورًا ولا يمر من هنا (الإعدادات ← الحسابات). وما يعتمده غيره لا يُرحَّل قيده النقدي حتى يؤكد المحاسب وصول المبلغ (confirmDonation)،
    وتبرعات القنوات المرتبطة بمقدّم خدمة تحصيل (Paymob وغيره) تُحمَّل على حسابه إلى أن يورّدها للبنك (settleProv).
    البيانات يرسلها الخادم أصلًا في D.acc.donPend = { pend, done, provs, hist }. */
 (()=>{
@@ -22,7 +22,7 @@ V.c_dpn=()=>{
     :'';
   const hist=P.hist.length?`<div class="box"><h3>آخر التسويات</h3>${tbl(['القيد','التاريخ','البيان'],P.hist.map(h=>[esc(h.no),esc(h.date),esc(h.memo)]))}</div>`:'';
   return head('تحصيل التبرعات','')
-   +`<div class="box"><h3>بانتظار تأكيد التحصيل (${P.pend.length})</h3><p class="mu">تبرعات نقدية اعتُمدت ولم يُرحَّل قيدها بعد. أكّد وصول المبلغ إلى الخزينة أو البنك ليُرحَّل القيد وتدخل الإيراد في الدفاتر.</p>${pend}</div>`
+   +`<div class="box"><h3>بانتظار تأكيد التحصيل (${P.pend.length})</h3><p class="mu">${{all:'كل تبرع نقدي يُعتمد يُرحَّل قيده فورًا، فلا يظهر هنا إلا ما اعتُمد قبل ذلك أو تعذّر ترحيله.',off:'تبرعات نقدية اعتُمدت ولم يُرحَّل قيدها بعد. أكّد وصول المبلغ إلى الخزينة أو البنك ليُرحَّل القيد وتدخل الإيراد في الدفاتر.'}[S().donAuto]||'ما يعتمده مدير النظام يُرحَّل قيده فورًا ولا يظهر هنا. هذه تبرعات اعتمدها غيره، أو اعتُمدت قبل ذلك: أكّد وصول المبلغ ليُرحَّل القيد.'}</p>${ok&&P.pend.length>1?`<div class="rwb"><button class="b" data-a="cdpA">تأكيد تحصيل الكل (${P.pend.length})</button></div>`:''}${pend}</div>`
    +provs
    +`<div class="box"><h3>آخر ما أُكِّد تحصيله</h3>${tbl(['الرقم','تاريخ التحصيل','المتبرع','المبلغ','الحساب','أكّده'],P.done.map(x=>[esc(x.no),esc(x.fdate),esc(x.donor),f(x.amount),x.prov?esc('حساب مقدّم الخدمة '+(x.provName||'')):accName(x.acc),esc(x.finByName)]))}</div>`
    +hist};
@@ -34,6 +34,14 @@ A.cdp=i=>{
     :sel('دخل المبلغ في','acc',accOpts(),x.chnAcc||'');
   mdl('تأكيد تحصيل التبرع '+x.no+' — '+f(x.amount),dest+fld('تاريخ التحصيل','date',x.date>today()?x.date:today(),'date'),
     ()=>{const o=rd();return run('confirmDonation',{id:i,ver:x.ver,acc:o.acc||'',date:o.date},'تم تأكيد التحصيل وترحيل القيد')},'تأكيد');
+};
+/* تأكيد كل المنتظر دفعة واحدة: كل تبرع على حساب قناته وبتاريخه */
+A.cdpA=()=>{
+  const L=FD().pend,no=L.filter(x=>!x.prov&&!x.chnAcc);if(!L.length)return;
+  mdl('تأكيد تحصيل '+L.length+' تبرع',`<div class="full">الإجمالي: <b>${f(L.reduce((s,x)=>s+(+x.amount||0),0))}</b> ج.م</div><div class="full mu">يُرحَّل قيد كل تبرع بتاريخه على حساب قناة التحصيل الخاصة به.</div>`+(no.length?sel('حساب '+no.length+' تبرع قناتها بلا حساب محدد','acc',accOpts(),'','full fl2'):''),
+    async()=>{const acc=no.length?rd().acc:'',bad=[];let ok=0;const h=window.ldrHold?ldrHold('تأكيد التحصيل'):null;
+      try{for(let k=0;k<L.length;k+=10){const j=await api('confirmDonations',{acc,items:L.slice(k,k+10).map(x=>({id:x.id,ver:x.ver}))});ok+=j.n;j.res.filter(r=>!r.ok).forEach(r=>bad.push(r));if(h)h.set(Math.min(L.length,k+10),L.length)}}catch(e){toast(e.message,1)}finally{if(h)h.end()}
+      await load(1);toast('تم تأكيد '+ok+' تبرع وترحيل قيودها');if(bad.length)setTimeout(()=>mdl('تعذّر تأكيد بعض التبرعات',`<div class="full">${tbl(['الرقم','السبب'],bad.map(r=>[esc(r.no||'—'),esc(r.msg)]))}</div>`,null),80);return true},'تأكيد الكل');
 };
 A.spv=i=>{
   const p=FD().provs.find(y=>y.id==i);if(!p)return;

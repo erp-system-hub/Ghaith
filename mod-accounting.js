@@ -44,7 +44,8 @@ V.c_dash=()=>{const s=AC().sum||{cash:0,ap:0,rev:0,exp:0,surplus:0},dr=AC().je.f
   const cd=[['النقدية والبنوك (ج.م)',f(s.cash)],['مستحق للموردين (ج.م)',f(s.ap)],['إجمالي الإيرادات',f(s.rev)],['إجمالي المصروفات',f(s.exp)],['الفائض / (العجز)',f(s.surplus)]];
   if(isAM())cd.push(['قيود بانتظار الترحيل',dr.length]);
   return `<div class="cards">${cd.map(c=>`<div class="card"><small>${c[0]}</small><h2>${c[1]}</h2></div>`).join('')}</div>
-<div class="box"><h3>أرصدة الخزائن والبنوك</h3>${tbl(['الحساب','الرصيد'],cash.map(a=>[esc(a.code+' · '+a.name),f(AC().bal[a.id]||0)]))}</div>
+${CH.mod([[2,'acc'],[1,'exp']])}
+${cash.length>1&&cash.some(a=>AC().bal[a.id]>0)?CH.grid([[3,CH.box(CH.top(cash.map(a=>[a.name,AC().bal[a.id]||0,'',f(AC().bal[a.id]||0)]).sort((a,b)=>b[1]-a[1]).slice(0,12),{title:'أرصدة الخزائن والبنوك',u:'ج.م',go:'acc|c_bk'}))]]):`<div class="box"><h3>أرصدة الخزائن والبنوك</h3>${tbl(['الحساب','الرصيد'],cash.map(a=>[esc(a.code+' · '+a.name),f(AC().bal[a.id]||0)]))}</div>`}
 <div class="box"><h3>آخر القيود</h3>${tbl(['الرقم','التاريخ','النوع','البيان','المبلغ','الحالة'],AC().je.filter(j=>j.st!='مسودة').slice(0,8).map(j=>[j.no,j.date,jtN(j.type),esc(j.memo),f(jTot(j)),st(j.st)]))}</div>
 <p class="mu">${AC().closedTo?'الفترة مُقفلة حتى '+esc(AC().closedTo)+'. ':'لا توجد فترة مُقفلة. '}بداية التطبيق المحاسبي: ${esc(AC().start)} (تُقبل حركات بتواريخ أقدم وتدخل في الأرصدة الافتتاحية).</p>`};
 

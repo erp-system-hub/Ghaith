@@ -80,8 +80,8 @@ const prTbl=j=>{const R=j.rows,T=(k,i,n)=>{const r=Array(n).fill('');r[0]='<b>ا
   if(j.k==='late'){H=['الأمر','المورد','التاريخ','موعد التسليم','التأخير','قيمة المتبقي'];B=R.map(o=>[esc(o.no),`<b>${esc(o.sup)}</b>`,o.date,o.dd,`<b style="color:var(--er)">${o.days} يوم</b>`,f(o.v)]);if(R.length)B.push(T('v',5,6))}
   if(j.k==='cycle'){H=['طلب الشراء','أمر التوريد','المورد','من الطلب للأمر','من الأمر لأول استلام','الدورة كاملة','الحالة'];B=R.map(o=>[esc(o.pr)||'—',esc(o.no),esc(o.sup),dN(o.a),dN(o.b),dN(o.c),st(o.st)])}
   return tbl(H,B)};
-const prHtml=j=>{const R=j.rows;let g='';if(['sup','item','proj'].includes(j.k)&&R.length>1){const T=R.slice(0,8),mx=Math.max(...T.map(o=>o.v),1);g=`<div class="box"><h3>الأعلى قيمة (ج.م)</h3>${T.map(o=>hbr(j.k==='proj'?pjl(o.name)||'بدون مشروع':o.name,o.v,mx,f(o.v))).join('')}</div>`}
-  if(j.k==='month'&&R.length>1)g=`<div class="box"><h3>قيمة المشتريات شهريًا (ج.م)</h3>${colChart(R.slice(-12).map(o=>[o.name,o.v]))}</div>`;
+const prHtml=j=>{const R=j.rows;let g='';if(['sup','item','proj'].includes(j.k)&&R.length>1){const T=R.slice(0,8),mx=Math.max(...T.map(o=>o.v),1);g=CH.grid([[3,CH.box(CH.top(T.map(o=>[j.k==='proj'?pjl(o.name)||'بدون مشروع':o.name,o.v]),{title:'الأعلى قيمة',u:'ج.م',tot:R.reduce((s,o)=>s+o.v,0),pct:1}))]])}
+  if(j.k==='month'&&R.length>1)g=CH.grid([[3,CH.box({t:'cols',title:'قيمة المشتريات شهريًا',u:'ج.م',kpi:kfmt(R.slice(-12).reduce((s,o)=>s+o.v,0)),x:R.slice(-12).map(o=>o.name),s:[{n:'ج.م',v:R.slice(-12).map(o=>o.v)}]})]]);
   if(j.k==='cycle'){const av=k=>{const L=R.map(o=>o[k]).filter(x=>x!=null);return L.length?Math.round(L.reduce((s,x)=>s+x,0)/L.length*10)/10+' يوم':'—'};g=cardsH([['متوسط: من الطلب للأمر',av('a')],['متوسط: من الأمر للاستلام',av('b')],['متوسط الدورة كاملة',av('c')]])}
   return g+`<div class="box">${prTbl(j)}</div>`+(j.k==='perf'?'<p class="mu">التقييم = 70% الالتزام بموعد التسليم + 30% جودة التوريد (نسبة المرتجع). الأوامر بلا تاريخ تسليم لا تدخل في الالتزام.</p>':'')};
 A.pr2k=k=>{Object.assign(PR,rd('#pr2f'));PR.k=k;render();A.pr2r()};

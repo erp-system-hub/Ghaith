@@ -88,7 +88,8 @@ V.i_dash=()=>{const r=roleOf(),d=IV().docs,n=(t,s)=>d.filter(x=>x.type==t&&x.st=
   const X=D.sup2||{reorder:[],lots:{}};
   cd.push(['طلبات جاهزة للصرف',n('REQ','معتمد')+n('REQ','مصروف جزئيًا'),'','i_req'],['أوامر توريد بانتظار الاستلام',IV().pos.length,'','i_grn'],['تحويلات في الطريق',n('TRF','مرسل'),'','i_trf'],['تشغيلات منتهية / قاربت',(X.lots.exp||0)+' / '+(X.lots.soon||0),X.lots.exp?'al':X.lots.soon?'wn':'','i_lot']);
   const wv=IV().cost?IV().wh.map(w=>[w.name,IV().stock.filter(z=>z.wh===w.id).reduce((a,z)=>a+(z.v||0),0)]).filter(z=>z[1]>0).sort((a,b)=>b[1]-a[1]):[],mx=wv[0]?wv[0][1]:1;
-  return cardsH(cd)+(wv.length>1?`<div class="box"><h3>قيمة المخزون حسب المخزن (ج.م)</h3>${wv.map(z=>hbr(z[0],z[1],mx,f(z[1]))).join('')}</div>`:'')+
+  const catBox=()=>{if(!IV().cost)return '';const o={},T=new Map(IV().items.map(i=>[i.id,i.cat||'بدون تصنيف']));IV().stock.forEach(z=>{const k=T.get(z.item)||'بدون تصنيف';o[k]=(o[k]||0)+(z.v||0)});const L=Object.entries(o).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,10);return L.length>1?CH.box({t:'map',title:'قيمة المخزون حسب التصنيف',u:'ج.م',x:L.map(x=>x[0]),s:[{n:'ج.م',v:L.map(x=>x[1])}],h:230,go:'inv|i_stock'}):''};
+  return cardsH(cd)+(wv.length>1?CH.grid([[1,CH.box(wv.length>5?CH.top(wv.slice(0,10),{title:'قيمة المخزون حسب المخزن',u:'ج.م',go:'inv|i_stock'}):{t:'ring',title:'قيمة المخزون حسب المخزن',u:'ج.م',x:wv.map(z=>z[0]),s:[{n:'ج.م',v:wv.map(z=>z[1])}],go:'inv|i_stock'})],[2,catBox()]]):catBox()?CH.grid([[3,catBox()]]):'')+
   `<div class="box"><h3>أصناف تحت الحد الأدنى</h3>${tbl(['الكود','الصنف','الرصيد','الحد الأدنى'],low.map(i=>[esc(i.code),esc(i.name),q3(stk('',i.id))+' '+esc(i.unit),q3(i.min)]))}</div>`+
   `<div class="box"><h3>آخر الحركات</h3>${tbl(['المستند','النوع','التاريخ','المخزن','الحالة'],d.filter(x=>x.type!='REQ').slice(0,8).map(x=>[x.no,dT(x),x.date,esc(whn(x.wh)),st(x.st)]))}</div>`};
 
