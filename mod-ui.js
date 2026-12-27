@@ -18,7 +18,7 @@ const SENS={
 };
 let DES=null;               // حالة وضع التصميم
 const KEEP=['bootstrap','ping','pub'];
-const NAVA=['go','mod','ng','home','itab','cmd','bell','prof','xl','ref','dzgo','dzsave','dzcancel','dzsens']; // أزرار تنقل/نظام ليست من أفعال الشاشة
+const NAVA=['go','mod','ng','home','hmM','hmC','chtb','itab','cmd','bell','prof','xl','ref','dzgo','dzsave','dzcancel','dzsens']; // أزرار تنقل/نظام ليست من أفعال الشاشة
 const readOnly=a=>KEEP.includes(a)||(typeof LD_READ!=='undefined'&&LD_READ.test(a))||/(Dash|Cats|Inbox|Runs)$/.test(a)||/^(att|note)List$/.test(a);
 
 /* ---------- عناصر الشاشة القابلة للتحكم ---------- */

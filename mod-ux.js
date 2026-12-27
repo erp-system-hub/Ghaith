@@ -61,7 +61,7 @@ const pending=k=>{try{
 }catch(e){}return 0};
 
 /* ---------- الرئيسية: تُبنى في mod-app.js (window.homeView) ---------- */
-A.home=()=>{UX.home=true;render()};
+A.home=()=>{const w=UX.home;UX.home=true;render();if(!w)window.scrollTo(0,0)};
 UX.pending=k=>pending(k);UX.title=k=>modTitle(k);
 const launcher=()=>window.homeView?homeView():'';
 
@@ -69,8 +69,8 @@ const launcher=()=>window.homeView?homeView():'';
 {const o=A.go;A.go=i=>{UX.home=false;UX.fold=false;o(i)}}
 
 /* ---------- تغليف render ---------- */
-/* المسار فوق الشاشة: نفس مسار النماذج (bcView في index.html). الشاشة التي تعيد كتابة #v بنفسها تستدعي UX.bc() بعدها */
-UX.bc=()=>{const v=$('#v');if(UX.home||!D.user||v.querySelector('.bc'))return;v.insertAdjacentHTML('afterbegin',bcView());ltrNum(v.firstElementChild)};
+/* المسار فوق الشاشة: شريط ثابت خارج محتوى الشاشة (mod-path.js) فلا يضيع مهما أعادت الشاشة رسم نفسها */
+UX.bc=()=>{if(window.PTH)PTH.paint()};
 const num=s=>{const x=String(s).replace(/[,\s%\u200e\u200f]/g,'');return x!==''&&!isNaN(x)?+x:NaN};
 /* عمود تسلسل «م»: يُضاف تلقائيًا لكل جدول قائمة. الترقيم بعدّاد CSS فيتحدّث وحده مع البحث والفرز */
 const SEQ_SKIP=['#','م','الصف','التسلسل','مسلسل','ت'];
@@ -161,12 +161,16 @@ const GS=(()=>{
   el.innerHTML='<span class="gsi" aria-hidden="true">'+svg('search',18)+'</span>'
     +'<input id="gsq" type="search" autocomplete="off" spellcheck="false" enterkeyhint="go" placeholder="ابحث عن أي شاشة…  (Ctrl+K)" aria-label="بحث عام" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="gsl" aria-autocomplete="list">'
     +'<div class="gsl" id="gsl" role="listbox" hidden></div>';
+  // كلمات يستخدمها الناس لنفس الشاشة، غير اسمها المكتوب
+  const SYN={i_stock:'مخزون كمية كميات متوفر رصيد صنف',i_items:'خامات منتجات باركود كتالوج',i_grn:'وارد اضافة اذن استلام',i_iss:'منصرف اذن صرف هالك تالف',i_req:'احتياج طلب خامات',i_cnt:'تسوية عجز زيادة',i_plan:'نواقص حد الطلب',i_lot:'انتهاء تاريخ صلاحية',p_pr:'احتياج طلب',p_po:'امر شراء',p_sup:'مورد تاجر',p_rfq:'مناقصة مقارنة تسعير',c_je:'يومية قيد',c_rp:'سند قبض صرف خزنة خزينة نقدية',c_bk:'خزنة خزينة بنك محفظة فودافون كاش',c_ap:'سداد دفعات مستحقات مورد',c_gl:'حركة حساب كشف استاذ',c_coa:'شجرة الحسابات حساب',c_rep:'ارباح خسائر ايراد مصروف',d_don:'تبرع ايصال تحصيل',d_donors:'متبرع',d_cmp:'حملة مبادرة',b_ben:'مستفيد اسرة اسر حالات',b_aid:'مساعدة توزيع كرتونة شنطة اقرار استلام',m_bom:'وصفة ريسبي مكونات تكلفة وجبة',m_mo:'تصنيع طبخ تشغيل',m_cost:'غاز كهرباء عمالة تشغيل',m_qc:'فحص',h_emp:'موظف عامل',h_att:'بصمة غياب تاخير',h_pay:'راتب مرتب مرتبات مسير قسيمة',h_lv:'اجازة',ap_in:'موافقة موافقات اعتماد',ap_cfg:'دورة مستندية مراحل موافقة سلسلة',ap_dl:'توكيل انابة',i_imp:'اكسل excel شيت رفع بيانات',a_users:'مستخدم يوزر باسورد كلمة المرور حساب',a_prof:'صلاحية صلاحيات دور',a_bak:'باك اب نسخة احتياطية',a_log:'حركات عمليات مين عمل',a_sec:'قفل جلسة امان',a_set:'اعدادات ضبط'};
   const G={el,inp:el.querySelector('input'),box:el.querySelector('.gsl'),all:[],cur:[],sel:0,on:false,u:null},inp=G.inp;
   const hdr=()=>document.querySelector('header');
-  G.index=()=>{const a=[];avMods().forEach(k=>navOf(k).forEach(n=>a.push({k,v:n[0],t:n[1],m:modTitle(k),n:nz(n[1]),h:nz(n[1]+' '+modTitle(k))})));G.all=a};
+  G.index=()=>{const a=[];avMods().forEach(k=>navOf(k).forEach(n=>a.push({k,v:n[0],t:n[1],m:modTitle(k),n:nz(n[1]),h:nz(n[1]+' '+modTitle(k)),y:nz(SYN[n[0]]||'')})));
+    if(window.quickActs)quickActs().forEach(q=>a.push({k:q[0],v:q[1],t:q[3]+' جديد',m:'إضافة سريعة',n:nz(q[3]),h:nz(q[3]+' جديد اضافة'),y:'',fn:()=>A.qk(q[0]+'|'+q[1]+'|'+q[2])}));
+    if(window.SETG&&canGo('adm','a_set'))SETG.forEach(g=>a.push({k:'adm',v:'a_set',t:g[1],m:'الإعدادات',n:nz(g[1]),h:nz(g[1]),y:nz(g[2]),fn:()=>openSet(g[0])}));G.all=a};
   // كل كلمة مكتوبة يجب أن توجد في اسم الشاشة أو اسم المديول؛ الترتيب: تطابق تام ← يبدأ بها ← يحتويها ← الكلمات متفرقة ← عبر اسم المديول
   G.find=q=>{const s=nz(q);if(!s)return[];const w=s.split(' ');
-    return G.all.map((x,i)=>({x,i,r:w.every(t=>x.h.includes(t))?(x.n===s?0:x.n.startsWith(s)?1:x.n.includes(s)?2:w.every(t=>x.n.includes(t))?3:4):-1}))
+    return G.all.map((x,i)=>({x,i,r:w.every(t=>x.h.includes(t))?(x.n===s?0:x.n.startsWith(s)?1:x.n.includes(s)?2:w.every(t=>x.n.includes(t))?3:4):w.every(t=>(x.h+' '+x.y).includes(t))?5:-1}))
       .filter(o=>o.r>=0).sort((a,b)=>a.r-b.r||a.i-b.i).slice(0,12).map(o=>o.x)};
   G.mark=sc=>{G.box.querySelectorAll('.gsr').forEach((r,i)=>{const on=i===G.sel;r.classList.toggle('on',on);r.setAttribute('aria-selected',on);if(on){inp.setAttribute('aria-activedescendant',r.id);if(sc)r.scrollIntoView({block:'nearest'})}})};
   G.draw=()=>{const q=inp.value.trim();G.cur=G.find(q);G.sel=Math.min(G.sel,Math.max(0,G.cur.length-1));
@@ -175,7 +179,7 @@ const GS=(()=>{
     if(show&&G.cur.length)inp.setAttribute('aria-activedescendant','gso'+G.sel);else inp.removeAttribute('aria-activedescendant')};
   G.open=()=>{if(G.on)return;G.on=true;G.index();el.classList.add('open');const h=hdr();if(h)h.classList.add('gso');G.draw()};
   G.close=blur=>{G.on=false;el.classList.remove('open');const h=hdr();if(h)h.classList.remove('gso');G.box.hidden=true;inp.setAttribute('aria-expanded','false');if(blur)inp.blur()};
-  G.go=i=>{const x=G.cur[i];if(!x)return;
+  G.go=i=>{const x=G.cur[i];if(!x)return;if(x.fn){inp.value='';G.close(true);x.fn();return}
     pgThen(()=>{   // شاشة مفتوحة بتعديلات غير محفوظة: نسأل أولًا كبقية أزرار الشريط العلوي
     inp.value='';G.close(true);UX.home=false;UX.fold=false;mod=x.k;view=x.v;LASTV[x.k]=x.v;render()})};
   inp.addEventListener('focus',()=>G.open());

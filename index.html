@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; worker-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://*.firebaseio.com https://*.firebasedatabase.app; manifest-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <script>if(window.top!==window.self){document.documentElement.style.display='none';try{window.top.location=window.self.location}catch(e){}}</script>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>نظام غيث المتكامل - مؤسسة غيث للتنمية المجتمعية</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
@@ -109,7 +109,9 @@ const PJ=()=>D.projects||[];
 const sysHas=(a,k)=>!!a&&(','+String(a.sys||'').replace(/~/g,'')+',').includes(','+k+',');
 const pjf=v=>{v=String(v||'').trim().toLowerCase();return v?PJ().find(p=>p.code.toLowerCase()===v||p.name.trim().toLowerCase()===v):null};
 const pjl=v=>{if(!v)return '';const p=pjf(v);return p?p.code+' · '+p.name:v};
-const RO_OK=['vct','ctRe','bell','nt','ntall','attGet','attRef','go','mod','out','pw','ref','xl','card','vd','vpo','vpr','vje','vje2','pd','pdx','pp','ppx','pje','pjex','glRun','glPr','tbRun','tbPr','repRun','repPr','repT','rec','chk','vdn','qdb','dst','dstp','dstx','rcp','rcpx','drRun','drPr','dgo','bkSt','bkStRun','bkStX','bkStP','bkKind','bkRe','cTg','cTy','cLv','cGl','mMd','lvx','ccRun','ccT','ccP','ccX','ccS','qsh','home','cmd','sbt','bell','qk','jump'];
+const RO_OK=['vct','ctRe','bell','nt','ntall','attGet','attRef','go','mod','out','pw','ref','xl','card','vd','vpo','vpr','vje','vje2','pd','pdx','pp','ppx','pje','pjex','glRun','glPr','tbRun','tbPr','repRun','repPr','repT','rec','chk','vdn','qdb','dst','dstp','dstx','rcp','rcpx','drRun','drPr','dgo','bkSt','bkStRun','bkStX','bkStP','bkKind','bkRe','cTg','cTy','cLv','cGl','mMd','ccRun','ccT','ccP','ccX','ccS','qsh','home','cmd','sbt','bell','qk','jump',
+  // عرض وطباعة وتقارير وتنقل: لا تكتب شيئًا، فتبقى متاحة لمن تابه «اطلاع فقط»
+  'ng','prof','thm','myacc','itab','uxv','chtb','hmM','hmC','jrun','jrst','jxl','glX','sstf','sstm','sstp','sstx','sst','wad','apre','aptab','apk','ahref','brun2','bhs','apv','bgre','rpgo','rppr','rpxl','bddr','bdv','bdpr','bdxl','rvv','cSn','cOp','rcO','rcB','simR','mrO','mrT','mrB','vmo','vbm','vmx','dimPre','dimRun','dpg','dstf','dstm','evr','vev','f2r','brep','estp','estx','fari','estmh','estm','pyx','pslA','vem','psl','vrn','isub','pis','vis','cardp','cardx','mSh','pmo','ryP','mpRun','mpP','scM','vqc','pqc','atR','atX','pquo','xquo','psrt','mps','vquo','vsrt','ppip','ppix','vpi','rfv','vgr','grpt','ppr','pprx','vsup','cstf','cstm','cstp','cstx','psip','psix','srun','aar','srp','srx','cst','vsi','ltH','svre'];
 const roStrip=r=>$$(r+' [data-a]').forEach(b=>{if(!RO_OK.includes(b.dataset.a))b.remove()});
 const DP=()=>D.depts||[];
 const dpf=v=>{v=String(v||'').trim().toLowerCase();return v?DP().find(p=>p.code.toLowerCase()===v||p.name.trim().toLowerCase()===v):null};
@@ -129,10 +131,10 @@ const S=()=>D.settings;
    كانت الشاشة تُرسم فورًا بالإعدادات الافتراضية (الرسمة الافتراضية) ثم تُستبدل بصورتك بعد أن يردّ الخادم بثوانٍ، فتظهر «الصورة القديمة» أثناء التحميل.
    الآن نحتفظ في المتصفح بآخر هوية وصلت من الخادم فتظهر صورتك الصحيحة من أول لحظة. وإن لم توجد نسخة (أول زيارة من هذا الجهاز) تظهر لوحة محايدة بدل الرسمة الافتراضية،
    ولا تُرسم الرسمة الافتراضية إلا إذا أكّد الخادم أنه لا توجد صورة مخصّصة. BR.ok = الهوية المعروضة مؤكّدة (من الخادم أو من النسخة المحفوظة) */
-const BR={K:'gh_brand',F:['org','tag','p','a','logo','loginImg'],ok:false,last:'',
+const BR={K:'gh_brand',F0:['org','tag','p','a','logo','loginImg'],F:['org','tag','p','a','logo','loginImg','uiTheme','uiFont','uiRad','lgLay','lgBg','lgC1','lgC2','lgDim','lgCard','lgLogo','lgAt','lgTitle','lgSub','lgBtn','lgNote','lgOrg','lgTag','lgNet','lgFg'],ok:false,last:'',
   snap(){const s=D.settings||{};return BR.F.map(k=>String(s[k]||'')).join('\u0001')},
   load(){try{const o=JSON.parse(localStorage.getItem(BR.K)||'null');
-    if(o&&typeof o==='object'&&BR.F.every(k=>typeof o[k]==='string')){BR.F.forEach(k=>{D.settings[k]=o[k]});BR.ok=true;BR.last=BR.snap()}}catch(e){}},
+    if(o&&typeof o==='object'&&BR.F0.every(k=>typeof o[k]==='string')){BR.F.forEach(k=>{if(typeof o[k]==='string')D.settings[k]=o[k]});BR.ok=true;BR.last=BR.snap()}}catch(e){}},
   save(){const sn=BR.snap();if(sn===BR.last)return;BR.last=sn;try{const o={};BR.F.forEach(k=>{o[k]=String((D.settings||{})[k]||'')});localStorage.setItem(BR.K,JSON.stringify(o))}catch(e){}},
   /* إعادة رسم شاشة الدخول دون أن يضيع ما كتبه المستخدم في الخانتين ولا مكان المؤشر */
   keep(fn){const u=$('#lu'),p=$('#lp'),a=document.activeElement,g=$('#lgs'),s=u&&{u:u.value,p:p?p.value:'',f:a&&a.id,m:g?[g.textContent,g.className]:null};fn();
@@ -427,8 +429,7 @@ function bcParts(){const P=[['home','الرئيسية']];
     if(n){P.push(['tab'+at,n[1]]);const s=bcSub(view);if(s)P.push(['sub'+at,s.t])}}}catch(e){}
   return P}
 const bcA=P=>P.map(p=>`<a href="#" class="bcl" data-bc="${esc(p[0])}">${esc(p[1])}</a><span class="bcs">›</span>`).join('');
-const bcHtml=(t,forced)=>(forced?'':bcA(bcParts()))+'<b>'+esc(t)+'</b>';
-const bcView=()=>{const P=bcParts(),l=P.pop();return `<div class="bc">${bcA(P)}<b>${esc(l[1])}</b></div>`};
+const bcHtml=(t,forced)=>forced?'<b>'+esc(t)+'</b>':window.pathHtml?pathHtml(bcParts(),t):bcA(bcParts())+'<b>'+esc(t)+'</b>'; // الشكل التفاعلي في mod-path.js
 async function bcGo(k,m,v){
   if(k==='home'){A.home();window.scrollTo(0,0);return}
   if(k==='sub'&&m===mod&&v===view)return;   // الصفحة الداخلية ما زالت تحت النموذج كما تركتها
@@ -463,7 +464,7 @@ const ptrUp=e=>{ptr=0;const p=PD;PD=null;if(p&&e.type==='pointerup'&&!p.b.isConn
 addEventListener('pointerup',ptrUp,true);addEventListener('pointercancel',ptrUp,true);
 document.onclick=e=>{const c=e.target.closest('[data-bc]');if(c){e.preventDefault();return bcClick(c)}const b=e.target.closest('[data-a]');if(b)act(b)};
 // أرقام بشرطات (رقم ضريبي، شهر 2026-12) بعد نص عربي تنعكس أجزاؤها في العرض؛ نعزل اتجاهها
-const ltrNum=root=>{if(!root)return;const w=document.createTreeWalker(root,4);let n;while(n=w.nextNode()){if(/\d-\d/.test(n.data)&&!n.data.includes('\u2066'))n.data=n.data.replace(/[A-Za-z]*-?\d+(?:-\d+)+/g,m=>'\u2066'+m+'\u2069')}};
+const ltrNum=root=>{if(!root)return;const w=document.createTreeWalker(root,4);let n;while(n=w.nextNode()){if(n.data.includes('\u2066'))continue;if(/\d-\d/.test(n.data))n.data=n.data.replace(/[A-Za-z]*-?\d+(?:-\d+)+/g,m=>'\u2066'+m+'\u2069');else if(/(^|[\s(])-\d/.test(n.data))n.data=n.data.replace(/(^|[\s(])(-\d[\d,]*(?:\.\d+)?)/g,'$1\u2066$2\u2069')}}; // والسالب: الإشارة قبل الرقم لا بعده
 // الطباعة: ننتظر تحميل الشعار ثم نطبع محتوى #ps
 function printHtml(html){
   $('#ps').innerHTML=html;tblAll($('#ps'));ltrNum($('#ps')); // الجداول الطويلة تُطبع كاملة
@@ -472,7 +473,7 @@ function printHtml(html){
   $$('#ps .t').forEach(t=>{const k=T.find(x=>t.textContent.trim().startsWith(x[0]));if(!k)return;const v=String(S()['sg_'+k[1]]||'').split(/[،,]/).map(x=>x.trim()).filter(Boolean),g=(t.closest('.dst')||$('#ps')).querySelector('.sg');if(!v.length||!g)return;const nm=g.firstElementChild&&g.firstElementChild.innerHTML.split('<br>')[1]||'';g.innerHTML=v.map((x,i)=>`<div>${esc(x)}${i===0&&/أعد|مقدّم|مقدم/.test(x)&&nm?'<br>'+nm:''}</div>`).join('')});
   if(String(S().prnBy)!=='false'&&D.user&&!$('#ps .lbls')){const e=document.createElement('div');e.className='pby';e.textContent='طُبع بواسطة '+D.user.name+' — '+new Date().toLocaleString('en-GB').slice(0,17);const F=$$('#ps .ft');(F[F.length-1]||$('#ps')).append(e)}
   const im=$('#ps img');
-  if(im&&!im.complete){im.onload=im.onerror=()=>window.print()}else setTimeout(()=>window.print(),100);
+  const go=()=>window.prn?prn():window.print();if(im&&!im.complete){im.onload=im.onerror=go}else setTimeout(go,100);
 }
 const avIn=u=>u&&u.avatar&&/^data:image\//.test(u.avatar)?`<img src="${u.avatar}" alt="">`:esc((String((u&&u.name)||'؟').trim()[0]||'؟'));
 const printHead=(title)=>{const c=S();return `<div class="h">${c.logo?`<img src="${esc(c.logo)}" alt="">`:''}<div><h1>${esc(c.org)}</h1><span>${esc(c.tag)}</span></div><div class="t">${esc(title)}</div></div>`};
@@ -484,20 +485,31 @@ function setIcon(u){try{document.querySelectorAll('link[rel~=icon],link[rel=appl
   const m=document.querySelector('link[rel=manifest]');if(m){const a=new URL(u,location.href).href,mf={name:'نظام غيث المتكامل',short_name:'غيث',lang:'ar',dir:'rtl',start_url:location.href.split('#')[0],display:'standalone',background_color:'#f1f4f2',theme_color:S().p||'#1b6b4a',icons:[{src:a,sizes:'192x192',purpose:'any'},{src:a,sizes:'512x512',purpose:'any'}]};m.href=URL.createObjectURL(new Blob([JSON.stringify(mf)],{type:'application/manifest+json'}))}
   localStorage.setItem('gh_icon',u)}catch(e){}}
 const inkOn=h=>{const m=/^#?([0-9a-f]{6})$/i.exec(String(h||'').trim());if(!m)return'#fff';const v=[0,2,4].map(i=>parseInt(m[1].slice(i,i+2),16)/255).map(c=>c<=.03928?c/12.92:((c+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2]>.32?'#0c1a14':'#fff'};
-function applyTheme(){const r=document.documentElement.style;document.documentElement.toggleAttribute('data-plt',inkOn(S().p)!=='#fff');r.setProperty('--p',S().p);r.setProperty('--a',S().a);r.setProperty('--pi',inkOn(S().p));r.setProperty('--ai',inkOn(S().a));if(applyTheme.k!==S().p+S().a){applyTheme.k=S().p+S().a;if(window.FX)FX.recolor()}
+/* شكل النظام من الإعدادات ← المظهر: كل اختيار سمة على <html> تقرأها app.css، فلا يتغير أي منطق */
+const LOOK={uiRad:['data-rad','soft'],uiSide:['data-side','dark'],uiHead:['data-head','plain'],uiTable:['data-tbl','lines'],uiCard:['data-card','flat'],uiBg:['data-bg','tint'],uiHero:['data-hero','waves'],uiFont:['data-font','ghaith']};
+const lkS=()=>window.LKO?{...S(),...LKO}:S(); // أثناء التجربة في الإعدادات: المظهر المختار قبل حفظه
+function lookApply(){const h=document.documentElement,s=lkS();Object.keys(LOOK).forEach(k=>{const [a,d]=LOOK[k],v=s[k];if(v&&v!==d)h.setAttribute(a,v);else h.removeAttribute(a)});h.style.setProperty('--zm',/^(0\.92|1\.08|1\.16)$/.test(s.uiZoom)?s.uiZoom:'1');if(window.thmSync)thmSync();if(window.densSync)densSync()}
+function applyTheme(){const r=document.documentElement.style;const {p,a}=lkS();document.documentElement.toggleAttribute('data-plt',inkOn(p)!=='#fff');r.setProperty('--p',p);r.setProperty('--a',a);r.setProperty('--pi',inkOn(p));r.setProperty('--ai',inkOn(a));if(applyTheme.k!==p+a){applyTheme.k=p+a;if(window.FX)FX.recolor()}
+  lookApply();
   try{const tc=document.querySelector('meta[name=theme-color]');if(tc&&/^#[0-9a-fA-F]{6}$/.test(S().p))tc.content=S().p;
    const lg=S().logo;if(lg&&lg!==window.__fav){window.__fav=lg;const im=new Image();im.onload=()=>setIcon(lg);im.src=lg}}catch(e){}}
 function setupView(){$('header').hidden=true;$('#v').innerHTML=`<div class="lf"><div class="box lg"><h2>إعداد الاتصال</h2><p class="mu">الصق رابط الـ Web App (ينتهي بـ /exec)، أو ضعه في ملف config.js</p><input id="au" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec"><button class="b" id="ab">حفظ</button></div></div>`;$('#ab').onclick=()=>{const v=$('#au').value.trim();if(!/^https:\/\/script\.google\.com\//.test(v)){toast('الرابط غير صحيح',1);return}localStorage.setItem('gh_api',v);location.reload()}}
 const EYE='<svg class="eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="off" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 6.1A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6A17.7 17.7 0 0 0 2 12s3.6 7 10 7a10 10 0 0 0 4.4-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
 /* ---------- شاشة الدخول: مشهد الماء (fx.js) أو صورة المؤسسة خلفه، والنموذج أمامه ----------
    الصورة المخصّصة تظهر إن وُجدت، ويُعرف ذلك من الهوية المحفوظة على الجهاز أو من الخادم (BR.ok) */
-function loginFrame(inner){$('header').hidden=true;applyTheme();const c=S(),kn=BR.ok,pic=kn&&c.loginImg;
-  $('#v').innerHTML=`<div class="lx${pic?' pic':''}"><div class="lw" aria-hidden="true">${pic?'<div class="lai"></div>':''}<canvas></canvas></div>
-  <div class="lbr">${c.logo?`<img src="${esc(c.logo)}" alt="">`:''}<b>${kn?esc(c.org):''}</b></div>
-  <p class="ltg">${kn?esc(c.tag||''):''}</p><div class="lg">${inner}</div>
-  <div class="lnt2" id="lnet" role="status"></div></div>`;
-  if(window.FX)try{FX.login($('#v .lx'))}catch(e){}lnetPaint();
-  if(pic){const ai=$('#v .lai'),u=c.loginImg,im=new Image();im.onload=()=>{if(!ai.isConnected&&!document.querySelector('.lwo'))return;ai.style.backgroundImage=`url(${JSON.stringify(u)})`;ai.classList.add('in')};im.src=u}}
+/* تخطيط الشاشة وخلفيتها ومربعها ونصوصها من الإعدادات ← المظهر ← واجهة الدخول. نفس الدالة ترسم المعاينة هناك */
+const lgOn=(c,k)=>String(c[k]===undefined?'':c[k])!=='false';
+function lgShell(c,kn,inner){const bg=c.lgBg||'auto',pic=kn&&c.loginImg&&(bg==='auto'||bg==='image'),wv=bg==='auto'||bg==='waves'||(bg==='image'&&!pic),flat=bg==='gradient'||bg==='solid',hx=v=>/^#[0-9a-fA-F]{6}$/.test(v||'')?v:'#0b2a22',at=c.lgAt==='card';
+  const logo=c.logo?`<img src="${esc(c.logo)}" alt="">`:'';
+  return `<div class="lx${pic?' pic':''}" data-lay="${esc(c.lgLay||'center')}" data-cd="${esc(c.lgCard||'glass')}" data-lgs="${esc(c.lgLogo||'m')}"${c.lgDim?` data-dim style="--lgd:${+c.lgDim||0}"`:''}><div class="lw" aria-hidden="true"${flat?` data-flat style="background:${bg==='solid'?hx(c.lgC1):`linear-gradient(150deg,${hx(c.lgC1)},${hx(c.lgC2)})`}"`:''}>${pic?'<div class="lai"></div>':''}${wv?'<canvas></canvas>':''}</div>
+  <div class="lbr">${at?'':logo}${kn&&lgOn(c,'lgOrg')?`<b>${esc(c.org)}</b>`:''}</div>
+  <p class="ltg">${kn&&lgOn(c,'lgTag')?esc(c.lgSub||c.tag||''):''}</p><div class="lg">${at&&logo?`<div class="lgi">${logo}</div>`:''}${inner}${kn&&c.lgNote?`<p class="lgn">${esc(c.lgNote)}</p>`:''}</div>
+  <div class="lnt2" ${lgOn(c,'lgNet')?'':'hidden '}role="status"></div></div>`}
+const lgPic=(root,u)=>{const ai=root.querySelector('.lai');if(!ai||!u)return;const im=new Image();im.onload=()=>{if(!ai.isConnected&&!document.querySelector('.lwo'))return;ai.style.backgroundImage=`url(${JSON.stringify(u)})`;ai.classList.add('in')};im.src=u};
+function loginFrame(inner){$('header').hidden=true;applyTheme();const c=S();
+  $('#v').innerHTML=lgShell(c,BR.ok,inner);$('#v .lnt2').id='lnet';
+  if(window.FX)try{FX.login($('#v .lx'))}catch(e){}lnetPaint();lgPic($('#v'),c.loginImg)}
+const lgForm=c=>`<h1>${esc(c.lgTitle||'تسجيل الدخول')}</h1><form id="lfm" novalidate><label for="lu">اسم المستخدم</label><input id="lu" dir="ltr" autocomplete="username" autocapitalize="off" spellcheck="false"><label for="lp">كلمة المرور</label><div class="pwf"><input id="lp" type="password" dir="ltr" autocomplete="current-password"><button type="button" class="pwe" id="lpe" aria-label="إظهار كلمة المرور" title="إظهار / إخفاء كلمة المرور">${EYE}</button></div><button class="b" id="lb" type="submit"><span>${esc(c.lgBtn||'دخول')}</span></button></form><div class="lgs" id="lgs" role="status"></div>${lgOn(c,'lgFg')?'<p class="lk"><a href="#" id="lfg">نسيت كلمة المرور؟</a></p>':''}`;
 /* حالة الاتصال الفعلية تحت النموذج: تُقاس من رد الخادم، فيعرف المستخدم مع الشبكة الضعيفة أين المشكلة */
 function lnetPaint(){const e=$('#lnet');if(!e)return;const off=!navigator.onLine||NET.st==='off',sl=NET.st==='slow'||NET.lat>6000;
   e.className='lnt2 '+(off?'off':sl?'slow':NET.lat?'ok':'');e.innerHTML='<i></i>'+(off?'لا يوجد اتصال بالإنترنت':sl?'الشبكة بطيئة، والدخول يعمل':NET.lat?'متصل بالخادم':'جارٍ الاتصال بالخادم')}
@@ -506,7 +518,7 @@ addEventListener('offline',lnetPaint);addEventListener('online',lnetPaint);
 const appReady=()=>!!(D.user&&!D.__core)||dlg.open; // كل البيانات وصلت، أو نافذة تنتظر المستخدم (مثل تغيير كلمة المرور المؤقتة)
 let LGN=false,brLate=false; // LGN: طلب دخول جارٍ (لا يُعاد رسم شاشة الدخول تحته)، brLate: وصلت هوية المؤسسة أثناءه
 function loginView(){const c=S();
-  loginFrame(`<h1>تسجيل الدخول</h1><form id="lfm" novalidate><label for="lu">اسم المستخدم</label><input id="lu" dir="ltr" autocomplete="username" autocapitalize="off" spellcheck="false"><label for="lp">كلمة المرور</label><div class="pwf"><input id="lp" type="password" dir="ltr" autocomplete="current-password"><button type="button" class="pwe" id="lpe" aria-label="إظهار كلمة المرور" title="إظهار / إخفاء كلمة المرور">${EYE}</button></div><button class="b" id="lb" type="submit"><span>دخول</span></button></form><div class="lgs" id="lgs" role="status"></div><p class="lk"><a href="#" id="lfg">نسيت كلمة المرور؟</a></p>`);
+  loginFrame(lgForm(c));
   const say=(t,e)=>{const x=$('#lgs');if(x){x.textContent=t||'';x.className='lgs'+(e?' er':'')}},cap=t=>{const s=$('#lb span');if(s)s.textContent=t};
   const go=async()=>{const b=$('#lb'),un=$('#lu').value.trim().toLowerCase(),pw=$('#lp').value;if(b.disabled)return;
     if(!un||!pw){say('اكتب اسم المستخدم وكلمة المرور',1);(un?$('#lp'):$('#lu')).focus();return}
@@ -521,8 +533,8 @@ function loginView(){const c=S();
       else if(b0&&!b0.partial){SPL.show(appReady);b0.__core=true;applyBoot(b0);afterBoot();bgFull()}                        // أول دخول من هذا الجهاز: النواة ثم الباقي
       else{D.user=null;SPL.show(appReady);await load();if(!D.user)throw new Error('تعذّر تحميل البيانات، أعد المحاولة')}
     }catch(e){er=e.message;SPL.done()}finally{LGN=false;clearTimeout(slow);
-      if($('#v .lx')){if(brLate)BR.keep(loginView);const n=$('#lb');if(n){n.disabled=false;n.classList.remove('go');cap('دخول')}if(er)say(er,1)}brLate=false}};
-  $('#lfg').onclick=e=>{e.preventDefault();fgView($('#lu').value)};
+      if($('#v .lx')){if(brLate)BR.keep(loginView);const n=$('#lb');if(n){n.disabled=false;n.classList.remove('go');cap(S().lgBtn||'دخول')}if(er)say(er,1)}brLate=false}};
+  if($('#lfg'))$('#lfg').onclick=e=>{e.preventDefault();fgView($('#lu').value)};
   $('#lfm').onsubmit=e=>{e.preventDefault();go()};$('#lu').onkeydown=e=>{if(e.key=='Enter'&&!$('#lp').value){e.preventDefault();$('#lp').focus()}};
   $('#lp').addEventListener('keyup',e=>{if(e.getModifierState&&e.getModifierState('CapsLock'))say('زر Caps Lock مفعّل',1);else if($('#lgs').textContent.startsWith('زر Caps'))say('')});
   $('#lpe').onclick=()=>{const i=$('#lp'),b=$('#lpe'),sh=i.type==='password';i.type=sh?'text':'password';b.classList.toggle('on',sh);b.setAttribute('aria-label',sh?'إخفاء كلمة المرور':'إظهار كلمة المرور');i.focus()};
@@ -627,16 +639,16 @@ const TABL={proc:['المشتريات',[['p_dash','لوحة التحكم'],['p_p
  bud:['الموازنة',[['bg_dash','لوحة التحكم'],['c_bud','الموازنات'],['bg_rev','المناقلات والتعديلات'],['c_bvr','تقارير الموازنة'],['bg_item','بنود الموازنة'],['bg_dcat','تصنيفات مصدر التبرع'],['c_bct','رقابة الموازنة']]],
  sal:['المبيعات',[['s_dash','لوحة التحكم'],['s_cus','العملاء'],['s_quo','عروض الأسعار'],['s_inv','فواتير المبيعات'],['s_ret','مرتجعات المبيعات'],['s_svc','دليل الخدمات'],['s_rep','التقارير']]],
  mfg:['التكاليف والإنتاج',[['m_dash','لوحة التحكم'],['m_bom','الوجبات وبطاقة التكلفة'],['m_cost','المصروفات التشغيلية'],['m_exp','المصروفات الفعلية'],['m_sim','المحاكاة'],['m_mo','أوامر الإنتاج'],['m_sch','جدول الإنتاج'],['m_qc','الجودة'],['m_ready','جاهزية التنفيذ'],['m_plan','خطة الاحتياجات والشراء'],['m_rep','التقارير'],['m_wc','مراكز العمل']]],
- imp:['الاستيراد',[['i_imp','استيراد من Excel'],['i_log','سجل الاستيراد']]],
- ap:['الاعتمادات',[['ap_in','اعتماداتي'],['ap_dl','التفويض'],['ap_cfg','سلاسل الاعتماد'],['ap_hist','سجل السلاسل']]]};
+ imp:['الاستيراد',[['i_imp','استيراد البيانات'],['i_log','سجل الاستيراد']]],
+ ap:['الاعتمادات',[['ap_in','صندوق الاعتمادات'],['ap_dl','التفويض'],['ap_cfg','سلاسل الاعتماد'],['ap_hist','السجل والمؤشرات']]]};
 const VB=[['v','عرض'],['c','إنشاء/تعديل'],['a','اعتماد/ترحيل'],['d','حذف/إلغاء'],['x','تقارير']];
 const MODN={proc:'المشتريات',inv:'المخازن',acc:'الحسابات',don:'التبرعات',hr:'الموارد البشرية',ben:'المستفيدون',mfg:'التكاليف والإنتاج',sal:'المبيعات',bud:'الموازنة',imp:'الاستيراد'};
 const MODR={proc:ROLES,inv:IROLES,acc:AROLES,don:DROLES,hr:HROLES,ben:BROLES,mfg:MROLES,sal:SROLES,bud:GROLES,imp:IMROLES};
 const LIMN=[['pr','حد اعتماد طلب الشراء'],['po','حد اعتماد أمر التوريد'],['pay','حد سداد الموردين'],['je','حد ترحيل القيد'],['don','حد اعتماد التبرع']];
 const wlist=()=>((D.inv&&D.inv.wh)||[]);
 const canV=(v,k)=>{const u=D.user;if(!u||u.role==='admin')return true;k=k||view;return !((u.deny||{})[k]||'').includes(v)};
-const scopeHtml=(sc,id,withDon)=>{sc=sc||{};const W=wlist(),wh=sc.whs||[];return `<div id="${id}" class="full">${withDon?`<label class="chk"><input type="checkbox" data-sdo${sc.dOwn?' checked':''}> <b>لا يرى متبرعي الموظفين الآخرين</b> (يرى المتبرعين المسجلين على حسابه وغير المسجّلين على أحد). لا ينطبق على مدير التبرعات والمراجع</label>`:''}<label class="chk"><input type="checkbox" data-sm${sc.mine?' checked':''}> <b>يرى الحركات التي سجّلها هو فقط</b> في كل المديولات (الطلبات والمستندات والقيود والتبرعات ...). البيانات الأساسية والتكويدات (المتبرعون، الحملات، الأحداث، الأصناف، الحسابات ...) تبقى ظاهرة للاختيار، والتقارير والملخصات تُحسب على حركاته فقط (ما عدا التصدير الشامل وفحص الحسابات).</label>
-<label class="chk"><input type="checkbox" data-so${sc.own?' checked':''}> يرى ويعمل على طلبات <b>إدارته فقط</b> (إدارة المستخدم المسجلة في بياناته)</label>
+const scopeHtml=(sc,id,withDon)=>{sc=sc||{};const W=wlist(),wh=sc.whs||[];return `<div id="${id}" class="full">${withDon?`<label class="chk"><input type="checkbox" data-sdo${sc.dOwn?' checked':''}> <span><b>لا يرى متبرعي الموظفين الآخرين</b> (يرى المتبرعين المسجلين على حسابه وغير المسجّلين على أحد). لا ينطبق على مدير التبرعات والمراجع</span></label>`:''}<label class="chk"><input type="checkbox" data-sm${sc.mine?' checked':''}> <span><b>يرى الحركات التي سجّلها هو فقط</b> في كل المديولات (الطلبات والمستندات والقيود والتبرعات ...). البيانات الأساسية والتكويدات (المتبرعون، الحملات، الأحداث، الأصناف، الحسابات ...) تبقى ظاهرة للاختيار، والتقارير والملخصات تُحسب على حركاته فقط (ما عدا التصدير الشامل وفحص الحسابات).</span></label>
+<label class="chk"><input type="checkbox" data-so${sc.own?' checked':''}> <span>يرى ويعمل على طلبات <b>إدارته فقط</b> (إدارة المستخدم المسجلة في بياناته)</span></label>
 <div class="mu" style="margin:6px 0 2px">إدارات إضافية يشملها النطاق (بدون تحديد = لا قيد على الإدارات):</div>${DP().map(d=>`<label class="chk"><input type="checkbox" data-sd value="${esc(d.code)}"${(sc.depts||[]).includes(d.code)?' checked':''}> ${esc(d.name)}</label>`).join('')||'<span class="mu"> (لا إدارات مُكوَّدة)</span>'}
 <div class="mu" style="margin:8px 0 2px">المشروعات المسموحة (بدون تحديد = كل المشروعات). سجلات المستخدم نفسه تظهر دائمًا:</div>${PJ().map(p=>`<label class="chk"><input type="checkbox" data-sp value="${esc(p.code)}"${(sc.projs||[]).includes(p.code)?' checked':''}> ${esc(p.name)}</label>`).join('')||'<span class="mu"> (لا مشروعات مُكوَّدة)</span>'}
 <div class="mu" style="margin:8px 0 2px">المخازن (لأمين المخزن والمراجع):</div><label class="chk"><input type="checkbox" data-sw value="*"${wh.includes('*')?' checked':''}> كل المخازن</label>${W.map(w=>`<label class="chk"><input type="checkbox" data-sw value="${esc(w.id)}"${wh.includes(w.id)?' checked':''}> ${esc(w.name)}</label>`).join('')||'<span class="mu"> (لا مخازن)</span>'}</div>`};
@@ -718,7 +730,7 @@ A.lgbg=()=>{const v=($('#sf [name=logo]')||{}).value||S().logo;if(!v){toast('ل�
    تُجلب كل الملفات بالتوازي مع إعادة محاولة لكل ملف، ثم تُنفَّذ بالترتيب بعد اكتمالها كلها؛
    فانقطاع الشبكة أثناء التحميل لا يترك النظام ناقصًا، وشاشة الدخول تظهر فورًا دون انتظارها.
    لإضافة مديول جديد: أضف اسم ملفه في هذه القائمة (mod-app.js و mod-ui.js يبقيان آخر ملفين). */
-const MODFILES=['export.js','mod-procurement.js','mod-inventory.js','mod-accounting.js','mod-coa.js','mod-donations.js','mod-extras.js','mod-finance2.js','mod-hr.js','mod-ben.js','mod-dpn.js','mod-mfg.js','mod-cost.js','mod-import.js','mod-dim.js','mod-bank.js','mod-contracts.js','mod-procure2.js','mod-approvals.js','mod-budget.js','mod-pinv.js','mod-sales.js','mod-svc.js','mod-inkind.js','mod-supply.js','mod-mrp.js','mod-people.js','mod-settings.js','mod-maint.js','mod-clean.js','mod-revdate.js','mod-nav.js','mod-profile.js','mod-tabs.js','mod-ux.js','mod-fit.js','mod-app.js','mod-ui.js'];
+const MODFILES=['export.js','mod-touch.js','mod-charts.js','mod-procurement.js','mod-inventory.js','mod-accounting.js','mod-coa.js','mod-donations.js','mod-extras.js','mod-finance2.js','mod-hr.js','mod-ben.js','mod-dpn.js','mod-mfg.js','mod-cost.js','mod-import.js','mod-dim.js','mod-bank.js','mod-contracts.js','mod-procure2.js','mod-approvals.js','mod-budget.js','mod-pinv.js','mod-sales.js','mod-svc.js','mod-inkind.js','mod-supply.js','mod-mrp.js','mod-people.js','mod-settings.js','mod-maint.js','mod-clean.js','mod-revdate.js','mod-nav.js','mod-look.js','mod-profile.js','mod-tabs.js','mod-ux.js','mod-path.js','mod-fit.js','mod-app.js','mod-ui.js'];
 const getTx=async(u,n=0)=>{try{const r=await fetch(u,{cache:n?'reload':'default'});if(!r.ok)throw new Error(u+' '+r.status);return await r.text()}catch(e){if(n>=4)throw e;await sleep(500*2**n);return getTx(u,n+1)}};
 const MODS_P=(async()=>{
   try{const T=await Promise.all(MODFILES.map(f=>getTx(f)));T.forEach((t,i)=>{const s=document.createElement('script');s.textContent=t+'\n//# sourceURL='+MODFILES[i];document.head.appendChild(s)})}
@@ -755,6 +767,8 @@ if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('l
 /* ---------- قوائم منسدلة قابلة للبحث بجزء من الكلمة ----------
    أي قائمة فيها أكثر من 6 خيارات تتحول تلقائيًا لحقل بحث (يتجاهل التشكيل والهمزات والتاء المربوطة).
    القائمة الأصلية (select) تبقى موجودة ومخفية فلا يتأثر باقي الكود. */
+/* أرقام لوحة المفاتيح العربية ← أرقام يفهمها النظام */
+const arDig=s=>String(s==null?'':s).replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).replace(/[۰-۹]/g,c=>c.charCodeAt(0)-1776).replace(/٫/g,'.');
 const nz=x=>String(x||'').toLowerCase().replace(/[ً-ٟـ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim();
 var ssAnc=null;
 function ssClose(){if(ssOpen){ssOpen.remove();ssOpen=null}ssAnc=null}
@@ -794,9 +808,11 @@ function ssEnhance(sel){
     const el=list.children[act];if(el&&items.length){el.classList.add('on');el.scrollIntoView({block:'nearest'})}
     list.onmousedown=e=>{const d=e.target.closest('[data-i]');if(d){e.preventDefault();pick(+d.dataset.i)}};
   };
+  const tap=()=>!!(window.ssTap&&ssTap(sel,inp,i=>{sel.selectedIndex=i;sync();sel.dispatchEvent(new Event('input',{bubbles:true}));sel.dispatchEvent(new Event('change',{bubbles:true}))}));
+  if(window.TCH&&TCH()){inp.readOnly=true;inp.placeholder='اختر…'}
   const mark=()=>{[...list.children].forEach((c,i)=>c.classList.toggle('on',i===act));const c=list.children[act];if(c)c.scrollIntoView({block:'nearest'})};
-  inp.addEventListener('focus',()=>{inp.dataset.q='';inp.select();show()});
-  inp.addEventListener('click',()=>{if(!ssOpen){inp.dataset.q='';show()}});
+  inp.addEventListener('focus',()=>{if(inp.readOnly)return;inp.dataset.q='';inp.select();show()});
+  inp.addEventListener('click',()=>{if(inp.readOnly&&tap())return;if(!ssOpen){inp.dataset.q='';show()}});
   inp.addEventListener('input',()=>{inp.dataset.q=inp.value;show()});
   inp.addEventListener('keydown',e=>{
     if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!ssOpen){inp.dataset.q='';show();return}if(items.length){act=(act+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;mark()}}
@@ -913,7 +929,7 @@ function enh(inp){
   Object.defineProperty(inp,'value',{get(){return VD.get.call(inp)},set(v){VD.set.call(inp,v);sync()},configurable:true});
   sync();lock();
   new MutationObserver(lock).observe(inp,{attributes:true,attributeFilter:['disabled','readonly','hidden']});
-  t.addEventListener('input',()=>{let d=t.value.replace(/\D/g,'').slice(0,8),o=d;if(d.length>4)o=d.slice(0,2)+'/'+d.slice(2,4)+'/'+d.slice(4);else if(d.length>2)o=d.slice(0,2)+'/'+d.slice(2);t.value=o;
+  t.addEventListener('input',()=>{let d=arDig(t.value).replace(/\D/g,'').slice(0,8),o=d;if(d.length>4)o=d.slice(0,2)+'/'+d.slice(2,4)+'/'+d.slice(4);else if(d.length>2)o=d.slice(0,2)+'/'+d.slice(2);t.value=o;
     if(!o){VD.set.call(inp,'');t.classList.remove('bad');fire(inp,'input');fire(inp,'change');return}
     const iso=o.length===10?toISO(o):null;
     if(iso){VD.set.call(inp,iso);t.classList.remove('bad');fire(inp,'input');fire(inp,'change')}else{VD.set.call(inp,'');t.classList.toggle('bad',o.length===10)}});
@@ -922,8 +938,8 @@ function enh(inp){
   inp.addEventListener('change',e=>{if(e.isTrusted)sync()});
   inp.addEventListener('input',e=>{if(e.isTrusted)sync()});
 }
-const ISO=/(?<![\d-])(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])(?:[T ](\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?Z?)?(?![\d-])/g;
-const dtS=s=>s.replace(ISO,(m,y,mo,d,tm)=>d+'/'+mo+'/'+y+(tm?' '+tm:''));
+const ISO=/(^|[^\d-])(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])(?:[T ](\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?Z?)?(?![\d-])/g;
+const dtS=s=>s.replace(ISO,(m,p,y,mo,d,tm)=>p+d+'/'+mo+'/'+y+(tm?' '+tm:''));
 // نص HTML (للطباعة): يحوّل النصوص خارج الوسوم فقط
 window.dtH=html=>String(html).split(/(<[^>]*>)/).map(p=>p.charAt(0)==='<'?p:dtS(p)).join('');
 function txt(root){

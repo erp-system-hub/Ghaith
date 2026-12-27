@@ -49,12 +49,12 @@ window.quickActs=()=>quick(9);
 A.qk=i=>pgThen(()=>{const [m,v,a]=i.split('|');A.jump(m+'|'+v);A[a]('')});
 
 /* ---------- الرئيسية ---------- */
-const kfmt=n=>{n=+n||0;const a=Math.abs(n);return a>=1e6?(n/1e6).toLocaleString('en-US',{maximumFractionDigits:2})+' مليون':a>=1e4?Math.round(n).toLocaleString('en-US'):n.toLocaleString('en-US',{maximumFractionDigits:0})};
+const kfmt=n=>{n=+n||0;if(n<0)return '\u2066-'+kfmt(-n).replace(/^([\d.,]+)/,'$1\u2069');const a=Math.abs(n);return a>=1e6?(n/1e6).toLocaleString('en-US',{maximumFractionDigits:2})+' مليون':a>=1e4?Math.round(n).toLocaleString('en-US'):n.toLocaleString('en-US',{maximumFractionDigits:0})};
 window.kfmt=kfmt;
 const months=n=>{const d=new Date(),o=[];for(let i=n-1;i>=0;i--){const x=new Date(d.getFullYear(),d.getMonth()-i,1);o.push([x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0'),x.toLocaleDateString('ar-EG',{month:'long'})])}return o};
 window.lastMonths=months;
 const colChart=(L)=>{const mx=Math.max(1,...L.map(x=>x[1]));return `<div class="gch">${L.map(x=>`<div title="${esc(x[0])}: ${f(x[1])} ج.م"><b>${x[1]?kfmt(x[1]):''}</b><i style="height:${Math.max(3,x[1]/mx*140)}px"></i>${esc(x[0])}</div>`).join('')}</div>`};
-window.colChart=colChart;
+if(!window.CH)window.colChart=colChart; // الرسوم التفاعلية في mod-charts.js
 window.homeView=()=>{const h=new Date().getHours(),u=D.user,ks=avMods(),L=D.__core?[]:todos(),q=quick();
   const hi=`<div class="hi"><canvas aria-hidden="true"></canvas><div><h1>${h<12?'صباح الخير':'مساء الخير'}، ${esc(u.name)}</h1><p>${new Date().toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}${u.profName?' — '+esc(u.profName):''}</p></div>${D.__core?'':`<div class="qa">${q.map((x,i)=>`<button class="b ${i?'o':''}" data-a="qk" data-i="${x[0]}|${x[1]}|${x[2]}">${svg('plus',16)}${x[3]}</button>`).join('')}</div>`}</div>`;
   const apps=`<div class="apps">${ks.map(k=>{const n=D.__core?0:UX.pending(k);return `<button class="app" data-a="mod" data-i="${k}"><i>${svg(k,21)}</i><b>${esc(UX.title(k))}</b>${n?`<em>${n}</em>`:''}</button>`}).join('')}</div>`;
@@ -72,10 +72,10 @@ window.homeView=()=>{const h=new Date().getHours(),u=D.user,ks=avMods(),L=D.__co
   const cards=k.length?`<div class="cards">${k.slice(0,6).map(c=>`<div class="card ${c[2]}" data-a="jump" data-i="${V2M[c[3][0]]}|${c[3]}" role="button" tabindex="0"><small>${c[0]}</small><h2>${c[1]}</h2></div>`).join('')}</div>`:'';
   const tl_=`<div class="box"><h3>يحتاج متابعتك</h3>${L.length?`<div class="tl">${L.slice(0,9).map(x=>`<a data-a="jump" data-i="${x.m}|${x.v}"><span class="dt ${x.k}">${svg(x.ic,18)}</span><span class="gx"><b>${x.l}</b>${x.s?`<small>${x.s}</small>`:''}</span><span class="nn">${x.n}</span></a>`).join('')}</div>`:'<div class="empty"><b>لا شيء معلّق</b>كل ما يخصك مكتمل الآن.</div>'}</div>`;
   let r='';
-  if(dn)r=`<div class="box"><h3>التبرعات المعتمدة خلال 6 أشهر (ج.م)</h3>${colChart(dm)}</div>`;
-  else if(D.inv&&D.inv.docs&&can('inv','i_dash'))r=`<div class="box"><h3>آخر حركات المخازن</h3>${tbl(['المستند','التاريخ','الحالة'],D.inv.docs.slice(0,7).map(x=>[x.no,x.date,st(x.st)]))}</div>`;
+  if(D.inv&&D.inv.docs&&can('inv','i_dash'))r=`<div class="box"><h3>آخر حركات المخازن</h3>${tbl(['المستند','التاريخ','الحالة'],D.inv.docs.slice(0,7).map(x=>[x.no,x.date,st(x.st)]))}</div>`;
   else if(D.pr&&can('proc','p_pr'))r=`<div class="box"><h3>آخر طلبات الشراء</h3>${tbl(['الرقم','التاريخ','الحالة'],D.pr.slice(0,7).map(x=>[x.no,x.date,st(x.st)]))}</div>`;
-  return hi+cards+apps+`<div class="g2">${tl_}${r}</div>`};
+  const HB=window.homeBoard?homeBoard(tl_,r):null; // المؤشرات والرسوم: mod-charts.js
+  return hi+(HB?`<div class="cards" id="hmk">${HB.kpi||cards.replace(/^<div class="cards">|<\/div>$/g,'')}</div>`:cards)+apps+(HB?HB.board:`<div class="g2">${tl_}${r}</div>`)};
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.card[data-a]')){e.preventDefault();e.target.click()}});
 
 /* ---------- النماذج: عنوان في سطر واحد (والشرح في علامة ؟) وعرض موحّد للحقول ---------- */
@@ -122,7 +122,7 @@ window.viewDone=v=>{layForm(v);menus(v);fit();if(io)v.querySelectorAll('[data-mo
 {let q=0;const run=()=>{q=0;const m=$('#mb'),v=$('#v');if(dlg.open)layForm(m);if(D.user){layForm(v);menus(v);if(dlg.open)menus(m)}};
  const ob=new MutationObserver(()=>{if(!q)q=requestAnimationFrame(run)});ob.observe($('#mb'),{childList:true,subtree:true});ob.observe($('#v'),{childList:true,subtree:true})}
 /* كثافة العرض (مريح/مضغوط) تفضيل لكل جهاز */
-const dens=()=>{let d='';try{d=localStorage.getItem('gh_dens')||''}catch(e){}document.documentElement.toggleAttribute('data-dens',!!d);if(d)document.documentElement.setAttribute('data-dens',d)};dens();
-A.dens=k=>{try{k?localStorage.setItem('gh_dens',k):localStorage.removeItem('gh_dens')}catch(e){}dens();if(D.user)render()};
+const dens=()=>{let d=null;try{d=localStorage.getItem('gh_dens')}catch(e){}if(d===null)d=(window.LKO||D.settings||{}).uiDens==='compact'?'compact':'';if(d==='comfy')d='';document.documentElement.toggleAttribute('data-dens',!!d);if(d)document.documentElement.setAttribute('data-dens',d)};window.densSync=dens;dens();
+A.dens=k=>{try{localStorage.setItem('gh_dens',k||'comfy')}catch(e){}dens();if(D.user)render()};
 {const o=window.render;window.render=function(){o.apply(this,arguments);if(window.upBar)upBar();const h=document.querySelector('#v .hi>canvas');if(h&&window.FX)FX.hero(h)}}
 })();

@@ -73,9 +73,11 @@ function buildXlsx(sheets){
 }
 function download(name,bytes){
   const b=new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name.replace(/[\\\/:*?"<>|]+/g,' ').trim()+'.xlsx';
-  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  saveFile(b,name.replace(/[\\\/:*?"<>|]+/g,' ').trim()+'.xlsx');
 }
+/* حفظ أي ملف: على الكمبيوتر ينزل مباشرة، وعلى الهاتف تظهر لوحة «تنزيل / مشاركة» (mod-touch.js) لأن بعض المتصفحات والتطبيق المثبت يمنعان التنزيل التلقائي */
+window.saveFile=(blob,name,direct)=>{if(!direct&&window.fileSheet&&fileSheet(blob,name))return;
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),20000)};
 window.XL={build:buildXlsx,download:download};
 
 /* ---------- تحويل نص معروض إلى خلية ---------- */
@@ -168,7 +170,7 @@ A.xl=async()=>{
     if(p){o=(await p())||{};if(o.cancel)return}
     const{sheets,name}=viewSheets(o);
     if(!sheets.length){toast('لا توجد جداول في هذه الشاشة للتصدير',1);return}
-    download(name,buildXlsx(sheets));toast('تم تصدير الشاشة إلى Excel');
+    download(name,buildXlsx(sheets));if(!document.querySelector('dialog.sht'))toast('تم تصدير الشاشة إلى Excel');
   }catch(e){toast('تعذر التصدير: '+e.message,1)}
 };
 
@@ -199,7 +201,7 @@ window.docOut=(html,title,x)=>{
   try{
     const sh=docSheet(html,title);
     // الصف الأول (رأس الجدول) قد يكون ضمن البيانات؛ لا تجميد/فلتر للمستندات
-    download(title+' - '+today(),buildXlsx([sh]));toast('تم تصدير المستند إلى Excel');
+    download(title+' - '+today(),buildXlsx([sh]));if(!document.querySelector('dialog.sht'))toast('تم تصدير المستند إلى Excel');
   }catch(e){toast('تعذر التصدير: '+e.message,1)}
 };
 
@@ -214,7 +216,7 @@ window.xlTables=(j,label)=>{
     })));
     return{name:t.name,rows,headerRow:4};
   });
-  download((S().org||'نظام')+' - '+label,buildXlsx(sheets));toast('تم التصدير ('+sheets.length+' أوراق)');
+  download((S().org||'نظام')+' - '+label,buildXlsx(sheets));if(!document.querySelector('dialog.sht'))toast('تم التصدير ('+sheets.length+' أوراق)');
 };
 A.xall=async()=>{
   try{

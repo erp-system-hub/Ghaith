@@ -57,8 +57,7 @@ window.tafqeet=tafq;window.numW=words;
 V.d_dash=()=>{const s=DN().sum||{month:0,year:0,all:0,cash:0,inkind:0,nMonth:0,drafts:0,donors:0,overdueN:0,overdueAmt:0,followDue:0,followToday:0,series:[],top:[],newDonors:0};
   const cd=[['تبرعات هذا الشهر (ج.م)',f(s.month)],['عدد التبرعات هذا الشهر',s.nMonth],['تبرعات هذه السنة',f(s.year)],['الإجمالي منذ البداية',f(s.all)],['منها نقدي',f(s.cash)],['منها عيني (تقديري)',f(s.inkind)],['متبرعون نشطون',s.donors],['متبرعون جدد هذا الشهر',s.newDonors],['التزامات متأخرة',s.overdueN+' ('+f(s.overdueAmt)+')'],['متابعات مستحقة',s.followDue+(s.followToday?' (اليوم '+s.followToday+')':'')]];
   if(isM())cd.push(['مسودات بانتظار الاعتماد',s.drafts],['معتمدة بانتظار تأكيد الحسابات',(s.finN||0)+' ('+f(s.finAmt||0)+')']);
-  const mx=Math.max(1,...s.series.map(x=>x.v));
-  const bars=`<div style="display:flex;gap:clamp(2px,.6vw,6px);align-items:flex-end;height:136px">${s.series.map((x,i)=>`<div style="flex:1;min-width:0;text-align:center"><div title="${esc(x.k)}: ${f(x.v)}" style="background:var(--p);height:${Math.round(x.v/mx*90)}px;min-height:${x.v?2:0}px;border-radius:3px 3px 0 0"></div><small class="mu" style="display:block;height:34px;line-height:1.4;font-size:11.5px">${esc(+x.k.slice(5))}${!i||x.k.endsWith("-01")?`<br>${esc(x.k.slice(0,4))}`:""}</small></div>`).join('')}</div>`;
+  const bars=CH.html({t:'cols',title:'التبرعات آخر 12 شهرًا',u:'ج.م',x:s.series.map(x=>new Date(x.k+'-01T00:00').toLocaleDateString('ar-EG',{month:'long'})),s:[{n:'التبرعات',c:'--s1',v:s.series.map(x=>x.v)}],h:220});
   const fu=DN().comms.filter(c=>c.fst==='مفتوحة'&&c.next&&c.next<=today()).sort((a,b)=>a.next<b.next?-1:1).slice(0,8);
   const dr0=DN().donations.filter(x=>x.st==='مسودة').slice(0,8);
   return `<div class="cards">${cd.map(c=>`<div class="card"><small>${c[0]}</small><h2>${c[1]}</h2></div>`).join('')}</div>

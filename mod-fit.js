@@ -46,7 +46,9 @@ const gt=()=>document.querySelectorAll('#v .gtt').forEach(g=>{const w=inner(g.pa
 const hosts=()=>['#v','#mb'].map(s=>document.querySelector(s)).filter(Boolean);
 /* النماذج: عدد الأعمدة حسب مساحة النموذج نفسه */
 const forms=()=>hosts().forEach(r=>[...(r.id==='mb'?[r]:[]),...r.querySelectorAll('.db')].forEach(d=>{const w=d.clientWidth;if(!w)return;const c=String(w>=980?4:w>=700?3:w>=(r.id==='v'?290:430)?2:1);if(d.dataset.c!==c)d.dataset.c=c}));
-const all=root=>{forms();document.querySelectorAll('#v [data-fw],#mb [data-fw]').forEach(e=>{const v=e.clientWidth<680?'n':'w';if(e.dataset.fw!==v)e.dataset.fw=v});(root?[root]:hosts()).forEach(r=>r.querySelectorAll('table').forEach(t=>{try{fitT(t)}catch(e){}}));gt();stick()};
+/* بطاقات الأرقام: الرقم الطويل يصغر مع كل مجموعته بدل أن ينكسر على سطرين */
+const nums=()=>hosts().forEach(r=>r.querySelectorAll('.cards').forEach(c=>{const n=Math.max(0,...[...c.querySelectorAll('.card>h2')].flatMap(h=>h.textContent.trim().split(/\s+/).map(w=>/\d/.test(w)?w.length:0)));if(n>6){if(c.style.getPropertyValue('--kn')!==String(n))c.style.setProperty('--kn',n)}else if(c.style.getPropertyValue('--kn'))c.style.removeProperty('--kn')}));
+const all=root=>{forms();nums();document.querySelectorAll('#v [data-fw],#mb [data-fw]').forEach(e=>{const v=e.clientWidth<680?'n':'w';if(e.dataset.fw!==v)e.dataset.fw=v});(root?[root]:hosts()).forEach(r=>r.querySelectorAll('table').forEach(t=>{try{fitT(t)}catch(e){}}));gt();stick()};
 /* رأس الجدول يبقى ظاهرًا أثناء النزول في الجداول الطويلة */
 const stick=()=>document.querySelectorAll('#v .box').forEach(b=>{const t=b.querySelector(':scope > table');if(t)b.classList.toggle('fit',t._lv!==2&&t.rows.length>12&&b.scrollWidth<=b.clientWidth+1)});
 let q=0;const kick=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;all()})};
@@ -54,7 +56,7 @@ window.fitAll=()=>{all()};window.fitReset=t=>{if(t){t._w0=undefined;fitT(t)}};
 if('ResizeObserver'in window){const W=new Map(),ro=new ResizeObserver(es=>{let g=false;es.forEach(e=>{const w=Math.round(e.contentRect.width);if(W.get(e.target)!==w){W.set(e.target,w);g=true}});if(g)kick()});hosts().forEach(h=>ro.observe(h))}else addEventListener('resize',kick);
 new MutationObserver(ms=>{let g=false;ms.forEach(m=>{const e=m.target.nodeType===1?m.target:m.target.parentElement;if(!e||!e.closest)return;const t=e.closest('table');
   if(t){if(e.closest('#v,#mb')){if(!t.classList.contains('lnt'))t._w0=undefined;if(t._lv===2)t.querySelectorAll('tr[data-lb]').forEach(r=>{if(r.contains(e))delete r.dataset.lb});if(t._lv===2)tag(t);g=true}}
-  else for(const n of m.addedNodes)if(n.nodeType===1&&!n.classList.contains('srb')&&(n.tagName==='TABLE'||(n.querySelector&&n.querySelector('table,.gtt,.db,[data-fw]'))||n.classList.contains('db'))){g=true;break}});if(g)kick()}).observe(document.body,{childList:true,subtree:true});
+  else for(const n of m.addedNodes)if(n.nodeType===1&&!n.classList.contains('srb')&&(n.tagName==='TABLE'||(n.querySelector&&n.querySelector('table,.gtt,.db,[data-fw],.cards'))||n.classList.contains('db')||n.classList.contains('cards'))){g=true;break}});if(g)kick()}).observe(document.body,{childList:true,subtree:true});
 document.fonts&&document.fonts.ready.then(()=>{document.querySelectorAll('#v table,#mb table').forEach(t=>{t._w0=undefined});kick()});
 document.fonts&&document.fonts.addEventListener&&document.fonts.addEventListener('loadingdone',()=>{document.querySelectorAll('#v table,#mb table').forEach(t=>{t._w0=undefined});kick()});
 document.addEventListener('toggle',e=>{if(e.target.tagName==='DETAILS'&&!e.target.classList.contains('ram'))kick()},true);
@@ -68,6 +70,6 @@ const paint=()=>{nav.hidden=!D.user||!API_URL||(D.user&&D.user.mustChange);if(na
   nav.innerHTML=[['home','home','الرئيسية',h],['cmd','search','بحث'],['qsh','plus','جديد',0,1],['bell','bell','التنبيهات',0,0,n],['sbt','menu','القائمة']].map(x=>`<button type="button" data-a="${x[0]}" class="${x[3]?'on':''}${x[4]?' pl':''}">${svg(x[1],21)}<span>${x[2]}</span>${x[5]?`<em>${n>99?'99+':n}</em>`:''}</button>`).join('')};
 {const o=window.render;window.render=function(){o.apply(this,arguments);paint();kick()}}
 // لوحة المفاتيح مفتوحة على الهاتف: يُخفى الشريط السفلي حتى لا يغطي الحقول
-const typing=()=>{const a=document.activeElement;document.body.classList.toggle('kbd',!!(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&!/^(checkbox|radio|button|date|month)$/.test(a.type)))};
+const typing=()=>{const a=document.activeElement;document.body.classList.toggle('kbd',!!(a&&!a.readOnly&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&!/^(checkbox|radio|button|date|month)$/.test(a.type)))};
 addEventListener('focusin',typing);addEventListener('focusout',()=>setTimeout(typing,60));
 })();

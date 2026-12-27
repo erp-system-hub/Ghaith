@@ -58,6 +58,7 @@ function Waves(cv,o={}){
 
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)live.forEach(s=>s.wake())});
 window.FX={Waves,
+  still(cv){const w=Waves(cv,{set:SEA,fps:12});return w},
   login(root){const cv=root.querySelector('canvas');if(cv)hold=Waves(cv,{set:SEA})},
   // أثناء التحقق من الحساب: يعلو الموج قليلًا ثم يهدأ
   ping(){if(hold&&hold.cv.isConnected)hold.swell()},

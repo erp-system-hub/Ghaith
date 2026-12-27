@@ -4,9 +4,9 @@
    ===================================================================== */
 (()=>{
 const TK='gh_theme';
-const getTheme=()=>{try{return localStorage.getItem(TK)||'auto'}catch(e){return 'auto'}};
+const getTheme=()=>{const d=(window.LKO||D.settings||{}).uiTheme||'auto';try{return localStorage.getItem(TK)||d}catch(e){return d}}; // اختيار المستخدم أولًا، ثم افتراضي النظام
 const applyTheme2=()=>{const t=getTheme(),r=document.documentElement;if(t==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',t)};
-applyTheme2();
+window.thmSync=applyTheme2;applyTheme2();
 const st=document.createElement('style');st.textContent=`
 #hb .pv{display:inline-flex;align-items:center;gap:8px;padding:3px 10px 3px 4px;border-radius:99px}
 #hb .pv .av,#pm .ph .av2,#avp{overflow:hidden}#hb .pv .av img,#pm .ph .av2 img,#avp img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}#hb .pv .av{width:28px;height:28px;border-radius:50%;background:var(--a);color:#1b1b1b;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:14px}
