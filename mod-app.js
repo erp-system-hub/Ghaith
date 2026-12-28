@@ -115,12 +115,12 @@ const more=b=>{const l=b.closest('.lst'),t=l&&l.parentElement.querySelector('tab
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-more]');if(b)more(b)});
 const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&e.target.isConnected)more(e.target)}),{rootMargin:'600px'}):null;
 window.rowsAdded=(t,rows)=>{rows.forEach(r=>{const c=r.cells[r.cells.length-1];if(c)menuRow(c)})};
-window.lstCount=()=>document.querySelectorAll('#v .box > table').forEach(t=>{const l=t.parentElement.querySelector('.lst span');if(!l)return;const R=[...t.tBodies[0].rows].filter(r=>!r.classList.contains('tot')&&!(r.cells.length===1)),v=R.filter(r=>!r.hidden&&!r.dataset.dr).length;l.textContent=(v===R.length?v:v+' من '+R.length)+' سجل'});
+window.lstCount=()=>document.querySelectorAll('#v .box > table').forEach(t=>COL.count(t));
 window.viewDone=v=>{layForm(v);menus(v);fit();if(io)v.querySelectorAll('[data-more]').forEach(b=>io.observe(b))};
 {const o=window.mdl;window.mdl=function(){o.apply(this,arguments);const m=$('#mb');layForm(m);menus(m);
   const e=!('ontouchstart' in window)&&m.querySelector('input:not([type=hidden]):not([type=checkbox]):not([readonly]):not(.dtt),textarea');if(e&&$('#ms').style.display!=='none'&&!e.closest('.ss,.att,.chat'))e.focus({preventScroll:true})}}
 /* تحديثات جزئية داخل الشاشة أو النافذة (تقارير تُحمَّل بعد الرسم، نماذج يُعاد بناؤها) */
-{let q=0;const run=()=>{q=0;const m=$('#mb'),v=$('#v');if(dlg.open)layForm(m);if(D.user){layForm(v);menus(v);if(dlg.open)menus(m)}};
+{let q=0;const run=()=>{q=0;const m=$('#mb'),v=$('#v');if(dlg.open)layForm(m);if(D.user){layForm(v);menus(v);if(dlg.open)menus(m);if(io)document.querySelectorAll('#v [data-more],#mb [data-more]').forEach(b=>io.observe(b))}};
  const ob=new MutationObserver(()=>{if(!q)q=requestAnimationFrame(run)});ob.observe($('#mb'),{childList:true,subtree:true});ob.observe($('#v'),{childList:true,subtree:true})}
 /* كثافة العرض (مريح/مضغوط) تفضيل لكل جهاز */
 const dens=()=>{let d=null;try{d=localStorage.getItem('gh_dens')}catch(e){}if(d===null)d=(window.LKO||D.settings||{}).uiDens==='compact'?'compact':'';if(d==='comfy')d='';document.documentElement.toggleAttribute('data-dens',!!d);if(d)document.documentElement.setAttribute('data-dens',d)};window.densSync=dens;dens();

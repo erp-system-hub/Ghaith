@@ -133,7 +133,7 @@ const xfOpts=()=>{const e=$('#xfo');if(!e||!XF)return;const R=(XF.r&&XF.r.rows)|
 A.xfL=async()=>{const j=await api('accLines',{acc:XF.P[0][0],f:Object.assign(xfF()||{},{ids:undefined})}),S=new Set(XF.ids||j.rows.map(r=>r.id));
   $('#xfl').innerHTML=`<div class="rwb"><span><b id="xln">${n0(S.size)}</b> من ${n0(j.total)} سطر محدد</span><label class="chk"><input type="checkbox" id="xla"${S.size===j.rows.length?' checked':''}> تحديد الكل</label></div><div style="max-height:360px;overflow:auto">${tbl(['','التاريخ','القيد','النوع','البيان','مدين','دائن'],j.rows.map(r=>[`<input type="checkbox" data-xl="${esc(r.id)}"${S.has(r.id)?' checked':''}>`,r.date,esc(r.no),esc(r.jt),esc(r.memo),r.dr?f(r.dr):'',r.cr?f(r.cr):'']))}</div>`;tblAll($('#xfl'));
   const up=()=>{XF.ids=$$('#xfl [data-xl]').filter(x=>x.checked).map(x=>x.dataset.xl);$('#xln').textContent=n0(XF.ids.length);xfPrev()};
-  $('#xfl').onchange=e=>{e.stopPropagation();if(e.target.id==='xla')$$('#xfl [data-xl]').forEach(x=>{x.checked=e.target.checked});up()};XF.ids=[...S]};
+  $('#xfl').onchange=e=>{e.stopPropagation();if(e.target.id==='xla')$$('#xfl [data-xl]').forEach(x=>{if(COL.on(x.closest('tr')))x.checked=e.target.checked});up()};XF.ids=[...S]};
 const xfGo=async()=>{const P=XF.P.filter(p=>p[0]||p[1]);if(!P.length||P.some(p=>!p[0]||!p[1])){toast('اختر الحسابين في كل سطر',1);return false}
   if(!XF.r){toast('انتظر حساب عدد الحركات ثم أعد المحاولة',1);return false}const e=XF.r.rows.find(r=>r.err);if(e){toast(e.err,1);return false}
   const n=XF.r.rows.reduce((s,r)=>s+r.n,0),del=ck('del');if(!n&&!del){toast('لا توجد حركات مطابقة للنقل',1);return false}const m=xfMode(),o=form();

@@ -76,7 +76,7 @@ const deptSel=()=>{const st=DN().ownerStats;if(!st)return '';const dl=D.depts||[
   return `<select id="ddf" onchange="dofc()" style="width:auto" title="الإدارات التابع لها المستخدمون المسؤولون عن المتبرعين"><option value="">كل الإدارات</option>${known.map(d=>`<option value="${esc(d.code)}">${esc(d.name)} (${cnt[d.code]})</option>`).join('')}${other.map(k=>`<option value="${esc(k)}">${esc(k)} (${cnt[k]})</option>`).join('')}${none?`<option value="__none">بدون إدارة / بدون مسؤول (${none})</option>`:''}</select>`};
 const odMap=()=>{const m={};(DN().owners||[]).forEach(o=>m[o.u]=o.d||'');(DN().ownerStats||[]).forEach(o=>{if(o.d!==undefined)m[o.u]=o.d});return m};
 /* حالة شاشة المتبرعين (البحث والفلاتر): تبقى بعد إعادة الرسم، وتُصفَّر عند دخول الشاشة من جديد */
-const DD={q:'',t:'',o:'',dp:'',c:'',focus:false};
+const DD={q:'',t:'',o:'',dp:'',c:'',focus:false,cs:null,cf:{}};
 const dsave=()=>{const qi=$('#v .tb input');DD.q=qi?qi.value:'';DD.t=($('#dtf')||{}).value||'';DD.o=($('#dof')||{}).value||'';DD.dp=($('#ddf')||{}).value||'';DD.c=($('#dcf')||{}).value||''};
 /* قائمة المتبرعين: التصفية على البيانات (لا على صفوف الصفحة) + ترقيم صفحات؛ فلا يُبنى في الصفحة إلا صفحة واحدة (50/100/200) مهما كثر المتبرعون */
 let DDc={n:0,tot:0},DDcm={};
@@ -84,10 +84,14 @@ const dcnt=()=>{const el=$('#dstat');if(!el)return;const N=DN(),ps=DD.ps||100,a=
   el.textContent='المطابق '+DDc.n+' من '+N.donors.length+(a?' — معروض '+a+'–'+b:'')+(N.donorsTotal>N.donors.length?' (إجمالي المتبرعين '+N.donorsTotal+' — جاري تحميل الباقي…)':'')};
 const dkey=(x,cm)=>{if(x._s===undefined)x._s=nz([x.code,x.name,x.type,x.phone,x.email,x.city,x.ownerName||x.owner,x.n,x.total,x.last,x.active?'نشط':'موقوف'].join(' '));return x._s};
 const dtr=(x,CM,OD)=>{const cm=CM[x.id],cs=cm?(cm.s||'ok'):'none';return `<tr data-t="${esc(x.type)}" data-o="${esc(x.owner||'')}" data-d="${esc(x.owner?(OD[x.owner]||''):'')}" data-c="${cs}">${isM()?`<td><input type="checkbox" class="dsel" value="${esc(x.id)}"></td>`:''}<td><b>${esc(x.code)}</b></td><td>${esc(x.name)}${x.dnc?' <span class="st" title="لا يُتواصل معه">لا تتصل</span>':''}</td><td>${esc(x.type)}</td><td>${esc(x.phone)}</td><td>${esc(x.email)}</td><td>${esc(x.city)}</td><td>${x.owner?esc(x.ownerName||x.owner):'<span class="mu">—</span>'}</td><td>${x.n}</td><td>${f(x.total)}</td><td>${esc(x.last)||'—'}</td><td>${lastCell(cm)}</td><td>${nextCell(cm)}</td><td>${x.pledged?f(x.pledged):'—'}</td><td>${st(x.active?'نشط':'موقوف')}</td><td>${btn('dst',x.id,'كشف حساب','o')+(canW()?btn('ndn','d:'+x.id,'+ تبرع','g')+btn('ncm',x.id,'+ تواصل','o')+(canEd(x)?btn('nd',x.id,'تعديل','o'):''):'')+(isM()?btn('dd',x.id,'حذف','r'):'')}</td></tr>`};
+// قيمة كل عمود كما تظهر في الجدول: للبحث داخل العمود وترتيبه على كل المتبرعين لا على الصفحة المعروضة (COL)
+const dmyD=x=>x?String(x).slice(0,10).replace(/^(\d{4})-(\d\d)-(\d\d)$/,'$3/$2/$1'):'';
+const dcol=CM=>({'الكود':x=>x.code,'الاسم':x=>x.name+(x.dnc?' لا تتصل':''),'النوع':x=>x.type,'الهاتف':x=>x.phone,'البريد':x=>x.email,'المدينة':x=>x.city,'المسؤول':x=>x.owner?x.ownerName||x.owner:'','عدد التبرعات':x=>x.n,'إجمالي التبرعات':x=>f(x.total),'آخر تبرع':x=>dmyD(x.last),
+  'آخر تواصل':x=>{const o=CM[x.id];return o&&o.last?dmyD(o.last.date)+' '+(o.last.channel||'')+(o.last.outcome?' — '+o.last.outcome:''):'لم يُتواصل'},'التواصل القادم':x=>{const o=CM[x.id];return o&&o.next?(o.s==='late'?'متأخر ':'')+dmyD(o.next)+(o.s==='today'?' اليوم':''):''},'التزامات قائمة':x=>x.pledged?f(x.pledged):'','الحالة':x=>x.active?'نشط':'موقوف'});
 // يبني الصفحة الحالية من القائمة المصفّاة
 const dfill=()=>{const tb=$('#dtb');if(!tb||view!=='d_donors')return;dsave();
   const N=DN(),q=nz(DD.q),t=DD.t,o=DD.o,dp=DD.dp,c=DD.c,me=(D.user||{}).username,cgs=N.comms.length+':'+N.comms.reduce((a,z)=>a+(+z.ver||1),0),CM=(DDcm.a===N.comms&&DDcm.g===cgs)?DDcm.m:(DDcm={a:N.comms,g:cgs,m:commMap()}).m,OD=odMap();
-  const L=N.donors.filter(x=>{
+  let L=N.donors.filter(x=>{
     if(t&&x.type!==t)return false;
     const ro=x.owner||'';if(o&&!(o==='me'?ro===me:(o==='none'?!ro:ro===o.slice(2))))return false;
     if(dp&&(ro?(OD[ro]||''):'')!==(dp==='__none'?'':dp))return false;
@@ -95,9 +99,12 @@ const dfill=()=>{const tb=$('#dtb');if(!tb||view!=='d_donors')return;dsave();
     if(c){if(c==='done'){if(!(cm&&cm.last))return false}else if(c.startsWith('o:')){if(!(cm&&cm.last&&cm.last.outcome===c.slice(2)))return false}else if(!(c==='soon'?(rc==='soon'||rc==='today'||rc==='late'):rc===c))return false}
     if(q){if(dkey(x).includes(q))return true;if(!cm)return false;return nz([cm.last?cm.last.date+' '+(cm.last.channel||'')+' '+(cm.last.outcome||''):'',cm.next||''].join(' ')).includes(q)}
     return true});
+  const G=dcol(CM),F=Object.entries(DD.cf).filter(([k])=>G[k]).map(([k,v])=>[G[k],COL.hit(v)]);if(F.length)L=L.filter(x=>F.every(([g,m])=>m(g(x))));
+  if(DD.cs&&G[DD.cs[0]]){const g=G[DD.cs[0]],V=new Map(L.map(x=>[x,String(g(x)??'')])),C=COL.cmp([...V.values()],DD.cs[1]);L=L.slice().sort((a,b)=>C(V.get(a),V.get(b)))}
   const ps=DD.ps||100,pages=Math.max(1,Math.ceil(L.length/ps));DD.pg=Math.min(DD.pg||0,pages-1);
   DDc={n:L.length,tot:N.donors.length};
   tb.innerHTML=L.slice(DD.pg*ps,(DD.pg+1)*ps).map(x=>dtr(x,CM,OD)).join('')||`<tr><td colspan="16" style="text-align:center;color:var(--m)">${N.donors.length?'لا توجد نتائج مطابقة':'لا توجد بيانات'}</td></tr>`;
+  COL.ext(tb.closest('table'),s=>{DD.cs=s.s;DD.cf=s.f;DD.pg=0;dfill()},{s:DD.cs,f:DD.cf});
   const pg=$('#dpg');if(pg)pg.innerHTML=pages>1||L.length>50?`<button class="b o s" data-a="dpg" data-i="first"${DD.pg?'':' disabled'}>« الأولى</button> <button class="b o s" data-a="dpg" data-i="prev"${DD.pg?'':' disabled'}>‹ السابق</button> <span>صفحة <b>${DD.pg+1}</b> من <b>${pages}</b></span> <button class="b o s" data-a="dpg" data-i="next"${DD.pg<pages-1?'':' disabled'}>التالي ›</button> <button class="b o s" data-a="dpg" data-i="last"${DD.pg<pages-1?'':' disabled'}>الأخيرة »</button> <select onchange="dps(this.value)" style="width:auto" title="عدد الصفوف في الصفحة">${[50,100,200,500].map(n=>`<option value="${n}"${n===ps?' selected':''}>${n} صف/صفحة</option>`).join('')}</select>`:'';
   const sa=$('#dselall');if(sa)sa.checked=false;dcnt()};
 window.dflt=()=>{dsave();DD.pg=0;dfill()};
@@ -222,9 +229,10 @@ window.dsflt=init=>{const qi=$('#v input[placeholder="بحث..."]');
   const q=nz(DF.q),d=DF.dept==='__none'?'__none':nz(DF.dept),c=nz(DF.chn),t=nz(DF.dtype);
   tblAll($('#v'));let serial=0;$$('#v tbody tr').forEach(r=>{if(r.cells.length<3)return;const rd=r.dataset.d||'';
     r.hidden=!((!q||nz(r.textContent+' '+rd).includes(q))&&(!d||(d==='__none'?rd==='':rd===d))&&(!c||(r.dataset.c||'')===c)&&(!t||(r.dataset.t||'')===t));
-    if(!r.hidden){serial++;const n=r.querySelector('.don-row-no');if(n)n.textContent=serial}});dapUp()};
+    if(COL.on(r)){serial++;const n=r.querySelector('.don-row-no');if(n)n.textContent=serial}});dapUp();if(window.lstCount)lstCount()};
+document.addEventListener('colchange',()=>{if(view==='d_don'&&$('#dsf'))dsflt()});
 /* ===== اعتماد جماعي لعدة تبرعات (خانات الاختيار) ===== */
-const dapVis=()=>$$('#v tbody tr:not([hidden]) .dap').filter(c=>c.closest('tr').dataset.dr!=='1');
+const dapVis=()=>$$('#v tbody tr:not([hidden]) .dap').filter(c=>COL.on(c.closest('tr')));
 const dapSel=()=>dapVis().filter(c=>c.checked);
 const dapUp=()=>{const n=dapSel().length,b=$('#dapmb'),rb=$('#daprb');if(rb){rb.disabled=!n;rb.textContent='رفض المحدّدين ('+n+')'}if(b){b.disabled=!n;b.textContent='اعتماد المحدّدين ('+n+')'}
   const all=$('#dapall');if(all){const v=dapVis();all.checked=!!v.length&&v.every(c=>c.checked);all.indeterminate=!all.checked&&v.some(c=>c.checked)}};

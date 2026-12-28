@@ -267,7 +267,7 @@ function applyBoot(j,quiet,bg){
   window.scrollTo(0,sy);if(!D.__core)LC.save();OWN.check();
 }
 /* ---------- التحديث التلقائي لا يُضيع ما ضبطه المستخدم في الشاشة ----------
-   الفلاتر المختارة، ترتيب الأعمدة، الصفوف المعروضة في الجداول الطويلة، والتمرير الأفقي: تُحفظ قبل إعادة الرسم وتُعاد بعده.
+   الفلاتر المختارة، ترتيب الأعمدة والبحث داخلها، الصفوف المعروضة في الجداول الطويلة، والتمرير الأفقي: تُحفظ قبل إعادة الرسم وتُعاد بعده.
    أما ما يُكتب أو يُحدَّد داخل صفوف الجداول (كميات، خانات اختيار) فيؤجل التحديث كله حتى يُحفظ أو يُلغى (inRows) */
 const UIS=(()=>{const T=new Set(),ck=e=>/^(checkbox|radio)$/.test(e.type);
   const def=e=>ck(e)?e.defaultChecked:e.tagName==='SELECT'?(([...e.options].find(o=>o.defaultSelected)||e.options[0]||{}).value):e.defaultValue,val=e=>ck(e)?e.checked:e.value;
@@ -280,12 +280,13 @@ const UIS=(()=>{const T=new Set(),ck=e=>/^(checkbox|radio)$/.test(e.type);
     snap(){const v=$('#v');if(!v||!v.firstElementChild||v.querySelector('.lx'))return null;
       return{first:v.firstElementChild,at:mod+'/'+view+'/'+!!(window.UX&&UX.home),
         F:cur().filter(e=>!e.closest('td,th')&&!e.matches('.dtt')&&e.placeholder!=='بحث...').map(e=>[key(e),all(key(e)).indexOf(e),val(e)]),
-        T:$$('#v table').map(t=>{const h=t.querySelector('th.asc,th.dsc');return{n:t.tBodies[0]?t.tBodies[0].rows.length:0,s:h?[h.textContent.trim(),h.classList.contains('asc')]:null}}),
+        T:$$('#v table').map(t=>({n:t.tBodies[0]?t.tBodies[0].rows.length:0,c:window.COL?COL.snap(t):null})),
         X:$$('#v .box').map(b=>b.scrollLeft)}},
     back(o){const v=$('#v');if(o.at!==mod+'/'+view+'/'+!!(window.UX&&UX.home)||v.firstElementChild===o.first)return;
       $$('#v table').forEach((t,i)=>{const p=o.T[i];if(!p||!t.tBodies[0])return;
         if(t.dataset.lz&&p.n>t.tBodies[0].rows.length){tblMore(t,p.n-t.tBodies[0].rows.length);if(!t.dataset.lz){const b=t.parentElement.querySelector('[data-more]');if(b)b.remove()}}
-        if(p.s){const h=[...t.querySelectorAll('th')].find(x=>x.textContent.trim()===p.s[0]);if(h&&h.onclick){h.onclick();if(!p.s[1])h.onclick()}}});
+      });
+      o.T.forEach((p,i)=>{if(p.c)COL.again(p.c,i)});
       $$('#v .box').forEach((b,i)=>{if(o.X[i])b.scrollLeft=o.X[i]});
       // الشاشات التي تعيد فلاترها بنفسها تفعل ذلك بعد الرسم مباشرة؛ نُكمل ما لم يُستعَد فقط
       if(o.F.length)requestAnimationFrame(()=>{const L=o.F.map(([k,i,x])=>[all(k)[i],x]).filter(([e,x])=>e&&val(e)!==x);
@@ -930,7 +931,7 @@ const editing=()=>{if(dlg.open||UIS.inRows())return true;const a=document.active
   if(a.tagName==='SELECT')return Date.now()-lastAct<5000; // قد تكون القائمة مفتوحة الآن
   return !!(/^(INPUT|TEXTAREA)$/.test(a.tagName)&&!/^(search|checkbox|radio|button|submit|file)$/.test(a.type)&&!a.closest('.ss')&&(a.getAttribute('placeholder')==='بحث...'?Date.now()-lastKey<1200:a.value!==a.defaultValue||Date.now()-lastKey<4000))};
 // المستخدم يكتب أو يضغط أو يفتح قائمة: التحديث التلقائي ينتظر حتى يفرغ
-const uiBusy=()=>editing()||!!ptr||!!ssOpen||!!document.querySelector('.ram[open],dialog.akd[open],.gs.open');
+const uiBusy=()=>editing()||!!ptr||!!ssOpen||!!document.querySelector('.ram[open],dialog.akd[open],.gs.open,.cfp');
 // شاشة فيها نتيجة تقرير معروضة: تُحدَّث البيانات في الذاكرة ولا يُمسح التقرير من أمام المستخدم
 const keepView=()=>!!document.querySelector('#v [data-keep],#v .rpb,#v #rp table,#v #prb,#v #lgf');
 const canSync=()=>!D.__core&&!uiBusy()&&!$('#sf');

@@ -71,7 +71,6 @@ const launcher=()=>window.homeView?homeView():'';
 /* ---------- تغليف render ---------- */
 /* المسار فوق الشاشة: شريط ثابت خارج محتوى الشاشة (mod-path.js) فلا يضيع مهما أعادت الشاشة رسم نفسها */
 UX.bc=()=>{if(window.PTH)PTH.paint()};
-const num=s=>{const x=String(s).replace(/[,\s%\u200e\u200f]/g,'');return x!==''&&!isNaN(x)?+x:NaN};
 /* عمود تسلسل «م»: يُضاف تلقائيًا لكل جدول قائمة. الترقيم بعدّاد CSS فيتحدّث وحده مع البحث والفرز */
 const SEQ_SKIP=['#','م','الصف','التسلسل','مسلسل','ت'];
 const addSeq=t=>{
@@ -85,25 +84,122 @@ const addSeq=t=>{
     else if(r.cells.length===1&&r.cells[0].colSpan>1)r.cells[0].colSpan+=1;
   });
 };
+/* ---------- نافذة العمود ----------
+   الضغط على رأس أي عمود في أي جدول (الشاشات، التقارير، جداول النوافذ) يفتح نافذة صغيرة فوقه: ترتيب العمود أو البحث داخله، ثم «تأكيد».
+   • يمكن البحث في أكثر من عمود معًا، ويعمل ذلك مع البحث العام وفلتر الفترة. الصف المستبعد: tr[data-cf]
+   • صفوف الإجمالي ورصيد أول المدة ثابتة مكانها في الترتيب، وتختفي أثناء البحث لأنها تخص الجدول كاملًا
+   • جداول الإدخال (بنود تُكتب) وجدول الصلاحيات والحضور: بلا نافذة
+   • جدول بياناته أكبر من المعروض (المتبرعون): يسجّل COL.ext فيُطبَّق البحث والترتيب على كل البيانات لا على الصفحة */
+const COL=window.COL=(()=>{
+const lat=s=>String(s==null?'':s).replace(/[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/g,'').replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776).replace(/٫/g,'.').replace(/٬/g,',').replace(/\u2212/g,'-');
+const cln=s=>lat(s).replace(/[⇅▲▼↕]/g,'').replace(/\s+/g,' ').trim(),hT=h=>cln(h.textContent);
+const CTL='input:not([type=hidden]):not([type=checkbox]):not([type=radio]),select,textarea';
+const NOH=/^(م|#|ت|مسلسل|التسلسل|إجراء|إجراءات|الإجراءات)$/;
+/* نص الخلية كما يراه المستخدم، والقيمة الأساسية فيها للترتيب (بلا السطر الفرعي الصغير) */
+const txt=c=>{if(!c)return '';const e=c.querySelector(CTL);if(!e)return c.textContent;return e.tagName==='SELECT'?((e.selectedOptions[0]||{}).textContent||''):e.type==='date'?e.value.replace(/^(\d{4})-(\d\d)-(\d\d)$/,'$3/$2/$1'):e.value};
+const main=c=>{if(!c)return '';if(c.querySelector(CTL)||!c.querySelector('small,.mu,.sub'))return cln(txt(c));let s='';c.childNodes.forEach(n=>{if(n.nodeType===3||(n.nodeType===1&&!n.matches('small,.mu,.sub')))s+=' '+n.textContent});return cln(s)||cln(c.textContent)};
+const blank=s=>/^[—–\-.\s]*$/.test(s);
+const nOf=s=>{s=lat(s).replace(/,/g,'').replace(/\s+/g,' ').trim();let m=s.match(/^\((\d+(?:\.\d+)?)\)$/);if(m)return -m[1];m=s.match(/^([+-]?\d+(?:\.\d+)?)\s*(?:%|[^\d\-\/:]{1,16})?$/);return m?+m[1]:NaN};
+const dOf=s=>{s=lat(s).trim();let m=s.match(/^(\d{4})-(\d{1,2})$/);if(!m&&(m=s.match(/^(\d{1,2})\/(\d{4})$/)))m=[0,m[2],m[1]];if(m)return m[1]+'-'+m[2].padStart(2,'0');if(!/^\D{0,12}\d{1,4}[-\/]\d{1,2}[-\/]\d{1,4}/.test(s))return '';
+  const d=dIso(s);if(!d)return '';const h=s.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(ص|م|am|pm)?/i);if(!h)return d;let H=+h[1];if(h[4]){H%=12;if(/^(م|pm)$/i.test(h[4]))H+=12}return d+' '+String(H).padStart(2,'0')+':'+h[2]+':'+(h[3]||'00')};
+/* مقارنة حسب نوع العمود نفسه: تواريخ أو أرقام أو نص. الفارغ آخر القائمة في الاتجاهين */
+const cmpOf=(V,asc)=>{const nb=V.filter(x=>!blank(x)),n=nb.length||1,g=asc?1:-1;let K=x=>x,C=new Intl.Collator('ar',{numeric:true}).compare;
+  if(nb.filter(x=>dOf(x)).length/n>=.8){K=dOf;C=(a,b)=>a<b?-1:a>b?1:0}else if(nb.filter(x=>!isNaN(nOf(x))).length/n>=.9){K=x=>{const v=nOf(x);return isNaN(v)?'':v};C=(a,b)=>a-b}
+  const M=new Map();V.forEach(x=>{if(!M.has(x))M.set(x,blank(x)?'':K(x))});
+  return(a,b)=>{const x=M.get(a),y=M.get(b);return x===''||y===''?(x===y?0:x===''?1:-1):g*C(x,y)}};
+/* البحث: بجزء من الكلمة، ويقبل الأرقام العربية، والمبلغ بفاصلة الآلاف أو بدونها، والتاريخ بأصفار أو بدونها */
+const dz=s=>s.replace(/(^|[\s\/\-])0+(?=\d)/g,'$1');
+const hit=q=>{const a=nz(lat(q)),m=/^[+-]?[\d,.]+%?$/.test(a)?a.replace(/,/g,''):'',d=/\d[\/\-]|[\/\-]\d/.test(a)?dz(a):'';
+  return s=>{const x=nz(lat(s));return x.includes(a)||(m&&x.replace(/,/g,'').includes(m))||(d&&dz(x).includes(d))}};
+
+/* ---- الجدول ---- */
+const hs=t=>[...t.tHead.rows[0].cells];
+const entry=t=>(t.id||!t.closest('#v'))&&!!t.querySelector(['input:not([type=hidden]):not([type=checkbox]):not([type=radio])','select','textarea'].map(x=>'tbody '+x).join(','));
+const okT=t=>!!(t.tHead&&t.tBodies[0]&&t.tHead.rows.length===1&&t.dataset.plain===undefined&&!t.closest('.pm,.gtt,.atg,.lnt,#ps')&&!entry(t));
+const okH=h=>{const s=hT(h);return s&&!NOH.test(s)&&h.colSpan===1&&!h.classList.contains('sq')&&!h.querySelector('input,select,button')};
+const st=t=>t._col||(t._col={s:null,f:{}}),act=t=>!!t._col&&(!!t._col.s||Object.keys(t._col.f).length>0);
+const bind=t=>{const ok=okT(t);if(t._cb===ok)return;t._cb=ok;t._at=here();hs2(t).forEach(h=>{const y=ok&&okH(h);h.classList.toggle('sr',!!y);y?h.setAttribute('aria-haspopup','dialog'):h.removeAttribute('aria-haspopup')});if(t._lv===2&&window.fitBar)fitBar(t)};
+const here=()=>mod+'/'+view,hs2=t=>t.tHead&&t.tHead.rows[0]?hs(t):[];
+/* نوع كل صف وترتيبه الأصلي: d بيانات · t إجمالي أو رصيد ثابت · g عنوان مجموعة */
+const TOT=/^(ال)?(إجمالي|اجمالي|إجماليات|مجموع)( العام| الكلي)?$/,OPB=/^(ال)?رصيد (أول|البداية|الافتتاحي|افتتاحي|السابق|سابق|ما قبل)/,CLB=/^رصيد (آخر|نهاية)/;
+const mark=t=>{const R=[...t.tBodies[0].rows];if(R.every(r=>r._o!==undefined))return R;let n=hs(t).length;if(!R.some(r=>r.cells.length===n)){const m=Math.max(0,...new Set(R.map(r=>r.cells.length)));if(m>1)n=m}
+  if(R.every(r=>r._o===undefined))t._on=0;const has=(r,x)=>[...r.cells].some(c=>x.test(cln(c.textContent)));
+  R.forEach((r,i)=>{if(r._o!==undefined)return;r._o=t._on++;r._k=r.classList.contains('tot')?'t':r.cells.length!==n||(n>1&&[...r.cells].some(c=>c.colSpan>1))?'g':(i===0&&has(r,OPB)&&!dIso(r.textContent))||(i===R.length-1&&i>0&&(has(r,TOT)||has(r,CLB)))?'t':'d'});return R};
+const order=t=>{const c=st(t),L=mark(t),R=L.slice().sort((a,b)=>a._o-b._o);let out=R;
+  if(c.s){const [ci,asc]=c.s,V=new Map();R.forEach(r=>{if(r._k==='d')V.set(r,main(r.cells[ci]))});const C=cmpOf([...V.values()],asc);out=[];let g=[];
+    const fl=()=>{g.sort((a,b)=>C(V.get(a),V.get(b)));g.forEach(r=>out.push(r));g=[]};R.forEach(r=>{if(r._k==='d')g.push(r);else{fl();out.push(r)}});fl()}
+  if(out.some((r,i)=>r!==L[i])){const f=document.createDocumentFragment();out.forEach(r=>f.append(r));t.tBodies[0].append(f)}return out};
+const filt=(t,R)=>{const F=Object.entries(st(t).f).map(([i,q])=>[+i,hit(q)]),on=F.length&&R.some(r=>r._k==='d');let v=false,g=false;
+  for(let i=R.length-1;i>=0;i--){const r=R[i];let off=false;if(on){if(r._k==='d'){if(g){v=false;g=false}off=!F.every(([ci,m])=>m(txt(r.cells[ci])));if(!off)v=true}else if(r._k==='t')off=true;else{off=!v;g=true}}
+    if(off!==(r.dataset.cf==='1')){if(off)r.dataset.cf='1';else delete r.dataset.cf}}};
+const lzN=t=>t.dataset.lz&&LZ.get(t.dataset.lz)?LZ.get(t.dataset.lz).length:0;
+/* سطر العدد تحت الجدول: «5 من 120 سجل» وبجانبه أعمدة البحث المفعّلة، والضغط على أيٍّ منها يلغيه */
+const count=t=>{if(!t.tBodies[0]||!t.parentElement)return;let l=t.nextElementSibling;if(l&&l.classList.contains('kb'))l=l.nextElementSibling;if(l&&!l.classList.contains('lst'))l=null;
+  const c=st(t),H=hs2(t),F=Object.keys(c.f).filter(i=>H[i]);if(l&&!t.dataset.lz){const m=l.querySelector('[data-more]');if(m)m.remove()}if(!l){if(!F.length)return;l=document.createElement('div');l.className='lst';l._own=1;l.innerHTML='<span></span>';t.after(l)}
+  if(l._own&&!F.length){l.remove();return}
+  const s=l.querySelector('span');if(t._ext){s.textContent='بحث في الأعمدة:'}else{const R=[...t.tBodies[0].rows].filter(r=>!r.classList.contains('tot')&&r.cells.length>1&&r._k!=='t'),v=R.filter(r=>!r.hidden&&!r.dataset.dr&&!r.dataset.cf).length+lzN(t),n=R.length+lzN(t);s.textContent=(v===n?n:v+' من '+n)+' سجل'}
+  let b=l.querySelector('.cfs');if(!F.length){if(b)b.remove();return}if(!b){b=document.createElement('div');b.className='cfs';s.after(b)}b._t=t;
+  b.innerHTML=F.map(i=>`<button type="button" data-cfx="${i}" title="إلغاء البحث في هذا العمود">${esc(hT(H[i]))}: <b>${esc(c.f[i])}</b><i>×</i></button>`).join('')};
+const paint=t=>{const c=st(t);hs2(t).forEach((h,i)=>{const s=c.s&&c.s[0]===i;h.classList.toggle('asc',!!s&&c.s[1]);h.classList.toggle('dsc',!!s&&!c.s[1]);h.classList.toggle('cf',!!c.f[i]);if(s)h.setAttribute('aria-sort',c.s[1]?'ascending':'descending');else h.removeAttribute('aria-sort')});
+  const b=t.previousElementSibling;if(b&&b.classList.contains('srb')){const e=b.querySelector('select');if(e)e.value=c.s?String(c.s[0]):'';const q=b.querySelector('[data-q]'),n=Object.keys(c.f).length;if(q){q.textContent='بحث في عمود'+(n?' ('+n+')':'');q.classList.toggle('o',!n)}}count(t)};
+const apply=t=>{if(t._ext){t._ext(names(t));paint(t);return}if(act(t))tblAll(t);filt(t,order(t));paint(t);t.dispatchEvent(new CustomEvent('colchange',{bubbles:true}))};
+const set=(t,ci,o)=>{const c=st(t);if(o.s!==undefined)c.s=o.s===null?(c.s&&c.s[0]===ci?null:c.s):[ci,o.s];if(o.q!==undefined){const q=String(o.q).trim();if(q)c.f[ci]=q;else delete c.f[ci]}apply(t)};
+/* الحالة بأسماء الأعمدة: تُحفظ وتُعاد بعد إعادة رسم الشاشة */
+const nm=t=>{const N={};return hs2(t).map(h=>{const s=hT(h);N[s]=(N[s]||0)+1;return N[s]>1?s+'#'+N[s]:s})};
+const names=t=>{const c=st(t),N=nm(t);return{s:c.s?[N[c.s[0]],c.s[1]]:null,f:Object.fromEntries(Object.entries(c.f).map(([i,q])=>[N[i],q]))}};
+const load=(t,p)=>{const N=nm(t),c=st(t);c.s=null;c.f={};if(p.s&&N.includes(p.s[0]))c.s=[N.indexOf(p.s[0]),p.s[1]];Object.entries(p.f||{}).forEach(([k,q])=>{if(N.includes(k))c.f[N.indexOf(k)]=q})};
+const sig=t=>nm(t).filter(x=>x&&x!=='م').join('|');
+const snap=t=>act(t)?{...names(t),k:sig(t)}:null,back=(t,p)=>{if(!p||t._ext||!t.tBodies[0]||!hs2(t).length)return;load(t,p);if(act(t))apply(t)};
+/* بعد إعادة رسم الشاشة: الجدول نفسه إن وُجد، وإلا فهو جدول تجلب الشاشة بياناته بعد الرسم فتنتظره الحالة حتى يظهر (PD) */
+let PD=[],RN=0;const again=(p,i)=>{const T=[...document.querySelectorAll('#v table')].filter(t=>t.tHead),x=document.querySelectorAll('#v table')[i],N=x&&x.tHead?nm(x):[],L=Object.keys(p.f).concat(p.s?[p.s[0]]:[]);
+  const t=x&&x.tHead&&sig(x)===p.k?x:T.find(t=>sig(t)===p.k&&!act(t))||(L.every(k=>N.includes(k))?x:null);if(t)back(t,p);else hold(here(),p)};
+const hold=(at,p)=>{PD=PD.filter(q=>q.p.k!==p.k||q.at!==at).slice(-9).concat({at,p,tm:Date.now()})};
+/* جدول أعادت الشاشة جلبه من تلقاء نفسها: يُحفظ ما كان عليه. أما «عرض» تقرير جديد فيبدأ بلا بحث ولا ترتيب */
+const gone=n=>{if(n.nodeType!==1||Date.now()-RN<15000)return;(n.tagName==='TABLE'?[n]:n.querySelectorAll?[...n.querySelectorAll('table')]:[]).forEach(t=>{if(act(t)&&!t._ext&&!t.isConnected&&t._at)hold(t._at,snap(t))})};
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#v button');if(b&&!b.closest('table')&&/^عرض/.test(b.textContent.trim())&&b.dataset.more===undefined)RN=Date.now();else if(b)RN=0},true);
+const pend=t=>{if(RN){RN=0;return}if(!PD.length)return;const k=sig(t),q=PD.find(q=>q.at===here()&&q.p.k===k&&Date.now()-q.tm<20000);if(q){PD=PD.filter(x=>x!==q);back(t,q.p)}};
+const ext=(t,fn,p)=>{t._ext=fn;load(t,p);paint(t)};
+
+/* ---- النافذة ---- */
+let P=null,shut=null;
+const close=()=>{if(!P)return;const d=P.d;P=null;d.remove()};
+const place=()=>{if(!P)return;const a=P.a,r=a.isConnected&&a.getClientRects().length?a.getBoundingClientRect():null,vh=(window.visualViewport||{height:innerHeight}).height;if(!r||r.bottom<0||r.top>innerHeight){close();return}
+  const d=P.d,w=d.offsetWidth,h=d.offsetHeight,cx=r.left+r.width/2,up=r.top-h-11>=6,x=Math.max(8,Math.min(innerWidth-w-8,cx-w/2)),y=up?r.top-h-11:Math.max(6,Math.min(r.bottom+11,vh-h-8));
+  d.style.left=x+'px';d.style.top=y+'px';d.classList.toggle('dn',!up);d.style.setProperty('--ax',Math.max(20,Math.min(w-20,cx-x))+'px')};
+const ok=()=>{if(!P)return;const {t,ci,d}=P,r=d.querySelector('input[type=radio]:checked'),q=d.querySelector('.cfq').value;close();set(t,ci,{s:r?r.value==='1':undefined,q})};
+const open=(h,a)=>{const t=h.closest('table'),ci=h.cellIndex;close();if(!okT(t))return;const c=st(t),s=c.s&&c.s[0]===ci?c.s[1]:null,q=c.f[ci]||'',n=hT(h),d=document.createElement('div');
+  d.className='cfp';d.dataset.flt='1';d.setAttribute('role','dialog');d.setAttribute('aria-label','ترتيب وبحث: '+n);
+  d.innerHTML=`<div class="cfh"><b>${esc(n)}</b>${s!==null||q?'<button type="button" data-cfb="z" title="إلغاء الترتيب والبحث في هذا العمود">مسح</button>':''}</div>`
+    +`<label><input type="radio" name="_cfs" value="1"${s===true?' checked':''}><span>↑ ترتيب من الأصغر إلى الأكبر</span></label><label><input type="radio" name="_cfs" value="0"${s===false?' checked':''}><span>↓ ترتيب من الأكبر إلى الأصغر</span></label>`
+    +`<input type="text" class="cfq" value="${esc(q)}" placeholder="بحث بجزء من الكلمة في هذا العمود" aria-label="بحث في عمود ${esc(n)}" autocomplete="off" enterkeyhint="search"><div class="cfa"><button type="button" data-cfb="y">تأكيد</button><button type="button" data-cfb="n">إلغاء</button></div>`;
+  ['input','change'].forEach(e=>d.addEventListener(e,x=>x.stopPropagation()));
+  d.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-cfb]');if(!b)return;const k=b.dataset.cfb;if(k==='y')ok();else{close();if(k==='z')set(t,ci,{s:null,q:''})}});
+  (t.closest('dialog[open]')||document.body).append(d);P={d,t,h,ci,a:a||h};place();
+  if(!(window.TCH&&TCH())){const i=d.querySelector('.cfq');i.focus({preventScroll:true});i.select()}};
+document.addEventListener('pointerdown',e=>{shut=null;if(P&&!P.d.contains(e.target)){if(P.h.contains(e.target))shut=P.h;close()}},true);
+document.addEventListener('keydown',e=>{if(!P)return;if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close()}else if(e.key==='Enter'&&P.d.contains(e.target)&&e.target.tagName!=='BUTTON'){e.preventDefault();e.stopImmediatePropagation();ok()}
+  else if(e.key==='Tab'&&P.d.contains(e.target)){const L=[...P.d.querySelectorAll('input,button')],i=L.indexOf(e.target);if(e.shiftKey?i===0:i===L.length-1){e.preventDefault();L[e.shiftKey?L.length-1:0].focus()}}},true);
+{let q=0;const mv=()=>{if(P&&!q)q=requestAnimationFrame(()=>{q=0;place()})};addEventListener('scroll',mv,true);addEventListener('resize',mv);if(window.visualViewport)visualViewport.addEventListener('resize',mv);document.addEventListener('close',mv,true)}
+document.addEventListener('click',e=>{const x=e.target;if(!x||!x.closest)return;const b=x.closest('[data-cfx]');if(b){const t=b.parentElement._t;if(t)set(t,+b.dataset.cfx,{q:''});return}
+  const h=x.closest('th.sr');if(!h||x.closest('a,button,input,select'))return;if(shut===h){shut=null;return}open(h)});
+
+/* الجداول التي تُرسم بعد الشاشة (تقارير، نوافذ) تُجهَّز فور ظهورها، والصفوف التي يُعاد ملؤها يُعاد عليها ترتيب العمود وبحثه */
+const late=()=>{if(!D.user)return;if(P&&!P.h.isConnected)close();document.querySelectorAll('#v table,dialog[open] table').forEach(t=>{if(!t.tHead||t.closest('#ps'))return;
+  if(!t.dataset.ux){t.dataset.ux=1;if(t.dataset.lz&&!(t.nextElementSibling&&t.nextElementSibling.classList.contains('lst')))t.insertAdjacentHTML('afterend','<div class="lst"><span>'+(t.tBodies[0].rows.length+lzN(t)-((LZ.get(t.dataset.lz)||[]).slice(-1)[0]||[]).some(c=>TOT.test(cln(String(c).replace(/<[^>]+>/g,'')))))+' سجل</span><button type="button" class="b s o" data-more>عرض المزيد</button></div>')}
+  if(t._cb===undefined||t.id||!t.closest('#v')){const n=t._cb===undefined;bind(t);if(n&&t.closest('#v'))pend(t)}if(!t._ext&&act(t)&&t.tBodies[0]&&[...t.tBodies[0].rows].some(r=>r._o===undefined))apply(t)})};
+{let q=0;new MutationObserver(ms=>{ms.forEach(m=>m.removedNodes.forEach(gone));if(!q)q=requestAnimationFrame(()=>{q=0;try{late()}catch(e){console.error(e)}})}).observe(document.body,{childList:true,subtree:true})}
+return{bind,set,snap,again,ext,count,open,txt:hT,hit,cmp:cmpOf,has:act,on:r=>!r.hidden&&!r.dataset.dr&&!r.dataset.cf,busy:()=>!!P}})();
 const sortable=root=>{root.querySelectorAll('table').forEach(t=>{
-  if(t.dataset.ux||t.closest('.pm,.gtt')||t.dataset.plain!==undefined||(t.id&&t.querySelector('tbody input,tbody select')))return;t.dataset.ux=1;addSeq(t);
+  if(t.dataset.ux||t.closest('.pm,.gtt')||t.dataset.plain!==undefined||(t.id&&t.querySelector('tbody input,tbody select')))return;t.dataset.ux=1;addSeq(t);COL.bind(t);
   const th=[...t.tHead?t.tHead.rows[0].cells:[]];
-  th.forEach((h,ci)=>{if(!h.textContent.trim()||h.classList.contains('sq'))return;h.classList.add('sr');h.onclick=()=>{
-    tblAll(t);
-    const asc=!h.classList.contains('asc');th.forEach(x=>x.classList.remove('asc','dsc'));h.classList.add(asc?'asc':'dsc');
-    const tb=t.tBodies[0],rows=[...tb.rows].filter(r=>!r.classList.contains('tot')&&r.cells.length===th.length),tot=[...tb.rows].filter(r=>!rows.includes(r));
-    const val=r=>r.cells[ci].textContent.trim();
-    rows.sort((a,b)=>{const x=val(a),y=val(b),nx=num(x),ny=num(y);const c=(!isNaN(nx)&&!isNaN(ny))?nx-ny:x.localeCompare(y,'ar');return asc?c:-c});
-    rows.concat(tot).forEach(r=>tb.appendChild(r));}});
   const n=(t.tBodies[0]?[...t.tBodies[0].rows].filter(r=>r.cells.length===th.length&&!r.classList.contains('tot')).length:0)+(t.dataset.lz&&LZ.get(t.dataset.lz)?LZ.get(t.dataset.lz).length:0);
   if(n>0&&t.parentElement&&!t.parentElement.querySelector('.lst'))t.insertAdjacentHTML('afterend','<div class="lst"><span>'+n+' سجل</span>'+(t.dataset.lz?'<button type="button" class="b s o" data-more>عرض المزيد</button>':'')+'</div>')})};
 
 /* ---------- فلتر الفترة (من / إلى) لأي جدول فيه عمود تاريخ ---------- */
 const DF={};
 const dIso=t=>{let m=String(t).match(/(\d{4})-(\d{2})-(\d{2})/);if(m)return m[1]+'-'+m[2]+'-'+m[3];m=String(t).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):''};
-const dfApply=(t,from,to,col)=>{if(from||to)tblAll(t);let n=0,tot=0;[...(t.tBodies[0]?t.tBodies[0].rows:[])].forEach(r=>{if(r.classList.contains('tot')||r.cells.length<=col)return;tot++;const d=dIso(r.cells[col].textContent);
-    const out=(from||to)&&(!d||(from&&d<from)||(to&&d>to));if(out)r.dataset.dr='1';else{delete r.dataset.dr;n++}});
-  const l=t.parentElement&&t.parentElement.querySelector('.lst');const ls=l&&l.querySelector('span');if(ls)ls.textContent=((from||to)?n+' من '+tot:tot+(t.dataset.lz&&LZ.get(t.dataset.lz)?LZ.get(t.dataset.lz).length:0))+' سجل'};
+const dfApply=(t,from,to,col)=>{if(from||to)tblAll(t);[...(t.tBodies[0]?t.tBodies[0].rows:[])].forEach(r=>{if(r.classList.contains('tot')||r.cells.length<=col)return;const d=dIso(r.cells[col].textContent);
+    const out=(from||to)&&(!d||(from&&d<from)||(to&&d>to));if(out)r.dataset.dr='1';else delete r.dataset.dr});COL.count(t)};
 const dateFilter=root=>{(root||document).querySelectorAll('#v table').forEach(t=>{
   if(t.dataset.df||t.closest('.pm,#dzbar')||!t.tHead||!t.tBodies[0])return;
   const th=[...t.tHead.rows[0].cells];let col=th.findIndex(h=>/^\s*(التاريخ|الوقت|تاريخ)\s*$/.test(h.textContent.replace(/[⇅↑↓▲▼↕]/g,'')));
