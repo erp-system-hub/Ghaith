@@ -180,8 +180,8 @@ const GS=(()=>{
   G.open=()=>{if(G.on)return;G.on=true;G.index();el.classList.add('open');const h=hdr();if(h)h.classList.add('gso');G.draw()};
   G.close=blur=>{G.on=false;el.classList.remove('open');const h=hdr();if(h)h.classList.remove('gso');G.box.hidden=true;inp.setAttribute('aria-expanded','false');if(blur)inp.blur()};
   G.go=i=>{const x=G.cur[i];if(!x)return;if(x.fn){inp.value='';G.close(true);x.fn();return}
-    pgThen(()=>{   // شاشة مفتوحة بتعديلات غير محفوظة: نسأل أولًا كبقية أزرار الشريط العلوي
-    inp.value='';G.close(true);UX.home=false;UX.fold=false;mod=x.k;view=x.v;LASTV[x.k]=x.v;render()})};
+    pgThen(()=>{   // نموذج مفتوح: يبقى محفوظًا في شاشته ويظهر عند الرجوع إليها
+    inp.value='';G.close(true);UX.home=false;UX.fold=false;mod=x.k;view=x.v;LASTV[x.k]=x.v;render()},x.k+'|'+x.v)};
   inp.addEventListener('focus',()=>G.open());
   inp.addEventListener('click',()=>{if(!G.on)G.open()});
   inp.addEventListener('input',()=>{G.sel=0;G.draw()});

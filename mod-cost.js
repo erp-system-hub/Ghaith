@@ -50,7 +50,7 @@ const listB=()=>{const B0=MF().boms,B=B0.filter(b=>inT(b.type));if(!B0.length)re
 A.rcO=i=>{O.id=i;O.basis='';if(dlg.open)dlg.close();if(view!=='m_bom')A.jump('mfg|m_bom');else{render();scrollTo(0,0)}};
 A.rcB=()=>{O.id='';render()};
 SUB.m_bom=()=>O.id&&seeC()?{t:bomO(O.id).name,out:()=>{O.id=''}}:null;   // المسار: … › المنتجات وبطاقة التكلفة › اسم المنتج
-{const o=A.go;A.go=v=>{if(v==='m_bom')O.id='';o(v)}}
+{const o=A.go;A.go=v=>{if(v==='m_bom'&&view===v&&!UX.home)O.id='';o(v)}}   // الضغط على الشاشة وهو فيها يرجع للقائمة؛ والقادم من شاشة أخرى يجد المنتج كما تركه
 window.rcP=v=>{O.basis=v;fill('#mcb',cardV())};
 const cardPage=()=>{const b=bomO(O.id);return `<div class="tb"><button class="b o" data-a="rcB">كل المنتجات</button><h2>${esc(b.name)}</h2>${tyT(b.type)}<select onchange="rcP(this.value)" aria-label="أساس التسعير" style="width:auto">${Object.entries(PB).map(p=>`<option value="${p[0]}"${(O.basis||MF().basis)===p[0]?' selected':''}>${p[1]}</option>`).join('')}</select>${canW()&&b.active?btn('bmo',b.id,'أمر إنتاج','o'):''}<button class="b o" data-a="ccP" data-i="card">طباعة بطاقة التكلفة</button>${isM()?btn('cbm',b.id,'نسخ','o')+btn('nbm',b.id,'تعديل','g'):''}</div><div id="mcb">${cardV()}</div>`};
 const cardV=()=>{const b=bomO(O.id),c=get('card','costCard',{bom:O.id,basis:O.basis||MF().basis},redraw('m_bom',cardV)),j=c.j;if(c.err)return errB(c.err);if(!j)return sk(220)+sk(320);

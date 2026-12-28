@@ -281,7 +281,7 @@ V.i_log=()=>{if(LOG===null){LOG=false;api('impLog').then(j=>{LOG=j.rows;draw()})
   if(!LOG)return '<div class="tb"><h2>سجل الاستيراد</h2></div><div class="sk" style="height:260px"></div>';
   const MD={add:'إضافة',upd:'تحديث',both:'إضافة وتحديث'},T=x=>/تراجع/.test(x)?'nu':x==='مكتمل'?'ok':x==='فشل'?'er':'wn';
   return head('سجل الاستيراد')+`<div class="box">${tbl(['التاريخ','المستخدم','البيانات','الملف','الوضع','الصفوف','تم','مرفوض','الحالة',''],LOG.map(x=>[esc(new Date(x.at).toLocaleString('en-GB').slice(0,17)),esc(x.byName),`<b>${esc(x.label)}</b>`,esc(x.file),MD[x.mode]||'—',x.total,x.ok+(x.upd?` <small class="mu">(${x.upd} تحديث)</small>`:''),x.fail||'—',st(x.st,T(x.st)),x.undo?btn('impUn',x.id,'تراجع','o'):x.why&&x.ok?`<small class="mu">${esc(x.why)}</small>`:'']))}</div>`};
-{const o=A.go;A.go=v=>{if(v==='i_log')LOG=null;if(v==='i_imp'&&ST.step===1)META=null;o(v)}}
+{const o=A.go;A.go=v=>{if(v==='i_log'&&view===v)LOG=null;if(v==='i_imp'&&ST.step===1)META=null;o(v)}}
 
 /* ---------- زر «استيراد» في شاشات بقية المديولات ---------- */
 const BYV={};Object.keys(SCR).forEach(k=>{const v=SCR[k].split('|')[1];if(!BYV[v])BYV[v]=k});

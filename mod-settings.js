@@ -68,7 +68,7 @@ const lgHtml=()=>`<div class="box">${lgT()}${LG.next?'<div class="rpa" style="ma
 const lgLoad=async b=>{LG.on=true;try{const j=await api('logList',{from:LG.from,to:LG.to,user:LG.user,q:LG.q,grp:LG.grp,before:b||undefined});LG.rows=b?LG.rows.concat(j.rows):j.rows;LG.next=j.next;LG.total=j.total;const z=$('#lgb');if(z)z.innerHTML=lgHtml()}catch(e){LG.on=false;toast(e.message,1)}};
 A.lgR=()=>{Object.assign(LG,rd('#lgf'));$('#lgb').innerHTML='<div class="sk" style="height:260px"></div>';lgLoad(0)};A.lgM=()=>lgLoad(LG.next);
 A.lgX=()=>{if(!LG.rows.length){toast('لا سجلات للتصدير',1);return}docOut(printHead('سجل العمليات')+lgT(),'سجل العمليات',1)};
-{const o=A.go;A.go=v=>{if(v==='a_set')cur.k='';if(v==='a_log')LG.on=false;o(v)}}
+{const o=A.go;A.go=v=>{if(v===view&&!UX.home){if(v==='a_set')cur.k='';if(v==='a_log')LG.on=false}o(v)}}
 
 /* ---------- ضغط صورة واجهة الدخول لتناسب حد التخزين ---------- */
 window.lgi=fl=>{if(!fl)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{let k=Math.min(1,1200/Math.max(im.width,im.height)),q=.8;

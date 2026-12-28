@@ -52,7 +52,7 @@ ${cash.length>1&&cash.some(a=>AC().bal[a.id]>0)?CH.grid([[3,CH.box(CH.top(cash.m
 /* ---------- القيود ---------- */
 const jsel=(s,manual)=>'<option value="">— الحساب —</option>'+AC().accounts.filter(a=>a.active&&!(manual&&sysHas(a,'INV'))).map(a=>`<option value="${esc(a.id)}"${a.id==s?' selected':''}>${esc(a.code)} · ${esc(a.name)}</option>`).join('');
 const psel=s=>'<option value="">غير موزع</option>'+AC().projects.filter(p=>p.active||p.id==s).map(p=>`<option value="${esc(p.id)}"${p.id==s?' selected':''}>${esc(p.code+' · '+p.name)}</option>`).join('');
-const EMPR=['ADV','SAL_PAY'];
+const EMPR=['ADV','LOAN','SAL_PAY'];
 const needEmp=id=>{const a=AC().accounts.find(q=>q.id==id);return !!a&&EMPR.some(k=>sysHas(a,k))};
 const eopt=s=>'<option value="">— الموظف —</option>'+(D.emps||[]).filter(e=>e.st==='نشط'||e.id==s).map(e=>`<option value="${esc(e.id)}"${e.id==s?' selected':''}>${esc(e.code+' · '+e.name)}</option>`).join('');
 const empN=id=>{const e=(D.emps||[]).find(q=>q.id==id);return e?e.code+' · '+e.name:''};

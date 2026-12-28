@@ -217,7 +217,7 @@ V.ap_hist=()=>{if(!ST.H&&!ST.hl){ST.hl=1;api('wfRuns',{days:ST.days}).then(j=>{S
    <div class="box"><h3>آخر القرارات</h3>${H.log.length?tbl(['التاريخ','المستند','النوع','القرار','المرحلة','بواسطة','بعد','ملاحظة',''],H.log.map(x=>[esc(String(x.at).slice(0,16).replace('T',' ')),`<b>${esc(x.no||x.doc)}</b>`,esc(KD(x.kind).label),st(x.act,/رفض/.test(x.act)?'er':/إعادة|تذكير|تصعيد/.test(x.act)?'wn':x.act==='استفسار'?'in':'ok'),esc(x.stage||'—'),esc(x.byName)+(x.via?` <small class="mu">(${x.via==='تصعيد'?'بالتصعيد':'عن '+esc(uN(x.via))})</small>`:''),x.hrs===''?'—':hrT(+x.hrs),esc(x.note||'—'),btn('wad',x.kind+'|'+x.doc,'المسار','o')])):'<div class="empty">يبدأ تسجيل القرارات من هذا الإصدار.</div>'}</div>
    ${H.old.length?`<details class="box"><summary><b>سجل السلاسل السابق (${H.old.length})</b></summary>${tbl(['التاريخ','النوع','المستند','السلسلة','الحالة','المراحل المنفّذة'],H.old.map(r=>[esc(String(r.at||'').slice(0,10)),esc(KD(r.kind).label),esc(r.no||r.doc),esc(r.name),st(r.st),(r.steps||[]).map(s=>esc(s.name)+': '+esc(s.byName||s.by)).join('<br>')||'—']))}</details>`:''}`};
 window.wfDays=v=>{ST.days=+v;ST.H=null;rr()};A.ahref=()=>{ST.H=null;rr()};
-{const o=A.go;A.go=v=>{if(v==='ap_hist')ST.H=null;if(v==='ap_in'){ST.auto=0;ST.tab=ST.tab==='done'?'list':ST.tab}o(v)}}
+{const o=A.go;A.go=v=>{if(v===view&&!UX.home&&v==='ap_hist')ST.H=null;if(v===view&&!UX.home&&v==='ap_in'){ST.auto=0;ST.tab=ST.tab==='done'?'list':ST.tab}o(v)}}
 
 /* ---------- إزالة أزرار الاعتماد والتسجيل عمّن ليس صاحبها في السلسلة ----------
    الشاشات نفسها لا ترسم الزر لمن ليس دوره (wfOk في index.html)؛ وهذه طبقة ثانية تلتقط أي مكان آخر يظهر فيه (لوحات، نوافذ عرض، نتائج بحث) */

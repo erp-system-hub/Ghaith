@@ -27,12 +27,13 @@ if(MODS.inv){const o=MODS.inv.nav;MODS.inv.nav=()=>o().filter(n=>!['i_kind','i_k
 const whName=id=>{const w=IV().wh.find(z=>z.id===id);return w?w.name:''};
 const itemOf=id=>IV().items.find(z=>z.id===id)||{};
 const inkMap=()=>{const m={};(S.T?S.T.list:[]).forEach(r=>{m[r.docId]=r});return m};
-const kindLbl=(x,ink)=>ink?ink.typeName:(x.refId?'مقابل طلب '+(x.refNo||''):'صرف مباشر');
+const isScr=x=>x.refNo==='إعدام';
+const kindLbl=(x,ink)=>ink?ink.typeName:(x.refId?'مقابل طلب '+(x.refNo||''):isScr(x)?'إعدام مخزون':'صرف مباشر');
 const docVal=x=>IV().cost?f((x.items||[]).reduce((s,l)=>s+(+l.v||0),0)):'—';
 const seg=()=>{const t=[['log','سجل الصرف'],['rep','التقرير']].concat(mgr()?[['typ','أنواع الصرف']]:[]);
   return `<span style="display:inline-flex;gap:4px">${t.map(z=>`<button class="b ${S.sub===z[0]?'g':'o'} s" data-a="isub" data-i="${z[0]}">${z[1]}</button>`).join('')}</span>`};
 A.isub=k=>{S.sub=k;rr()};
-const top=()=>head('الصرف',S.sub==='log'?'nis':S.sub==='typ'?'nkt':'',S.sub==='typ'?'+ نوع صرف':'+ صرف جديد',seg());
+const top=()=>head('الصرف',S.sub==='log'?'nis':S.sub==='typ'?'nkt':'',S.sub==='typ'?'+ نوع صرف':'+ صرف جديد',(S.sub==='log'&&mgr()?'<button class="b o" data-a="dscr" data-i="">إعدام مخزون</button>':'')+seg());
 const errBox=(m,a)=>top()+`<div class="box" style="color:var(--er)">${esc(m)} <button class="b s" data-a="${a}">إعادة المحاولة</button></div>`;
 const P=(l,t)=>t?`<p><b>${l}:</b> ${esc(t)}</p>`:''; // سطر «عنوان: قيمة» في عرض/طباعة مستند الصرف
 const wait=()=>top()+'<div class="box mu">جارٍ التحميل…</div>';
@@ -55,7 +56,7 @@ const logView=()=>{
   return top()
    +`<div class="cards"><div class="card"><div class="mu">إجمالي المستندات</div><b>${live.length}</b></div><div class="card"><div class="mu">مقابل طلبات</div><b>${cnt('req')}</b></div><div class="card"><div class="mu">صرف مباشر</div><b>${cnt('dir')}</b></div><div class="card"><div class="mu">مربوط بحساب / مساعدات</div><b>${cnt('ink')}</b></div></div>`
    +`<div class="box">${tbl(['الرقم','التاريخ','نوع الصرف','المخزن','الجهة / المستفيد','المشروع','المبادرة / الحدث','القيمة','الحالة',''],docs.map(x=>{const k=im[x.id];
-     return [esc(x.no),esc(x.date),esc(kindLbl(x,k)),esc(whName(x.wh)),esc(k&&k.benName?k.benName:x.party||'—'),esc((k?k.projName:x.proj)||'—'),esc(k?[k.cmpName,k.eventName].filter(Boolean).join(' / ')||'—':'—'),docVal(x),badge(x.st,x.st==='مرحّل'),
+     return [esc(x.no),esc(x.date),esc(kindLbl(x,k)),esc(whName(x.wh)),esc(k&&k.benName?k.benName:dpl(x.party)||'—'),esc((k?k.projName:pjl(x.proj))||'—'),esc(k?[k.cmpName,k.eventName].filter(Boolean).join(' / ')||'—':'—'),docVal(x),badge(x.st,x.st==='مرحّل'),
       btn('vis',x.id,'عرض','o')+btn('pis',x.id,'طباعة','o')+(x.st==='مرحّل'&&mgr()?btn('ris',x.id,'عكس','r'):'')]}))}</div>`
    +`<p class="mu">اضغط «+ صرف جديد» واختر نوع الصرف: مقابل طلب معتمد، أو مباشر، أو أحد الأنواع المربوطة بحساب (مثل المساعدات العينية). الحساب يُحدَّد في «أنواع الصرف» ولا يظهر هنا.</p>`};
 
@@ -63,7 +64,7 @@ const issHtml=(x,pr)=>{const k=inkMap()[x.id],cost=IV().cost;
   const rows=(x.items||[]).map(l=>{const it=itemOf(l.item);return [esc(it.code||''),esc(it.name||'؟'),esc(it.unit||''),l.q].concat(cost?[f(l.v||0)]:[])});
   return (pr?printHead('إذن صرف مخزني'):'')
    +`<div class="g"><div>${P('رقم المستند',x.no)+P('التاريخ',x.date)+P('المخزن',whName(x.wh))+P('نوع الصرف',kindLbl(x,k))+(x.refNo?P('طلب الصرف',x.refNo):'')}</div>`
-   +`<div>${P('الجهة / المستلم',(k&&k.benName)||x.party)+P('المشروع',(k?k.projName:x.proj)||'—')+(k?P('المبادرة',k.cmpName||'—')+P('الحدث / القافلة',k.eventName||'—')+P('البرنامج',k.progName||'—'):'')+P('الحالة',x.st)}</div></div>`
+   +`<div>${P('الجهة / المستلم',(k&&k.benName)||dpl(x.party))+P('المشروع',(k?k.projName:pjl(x.proj))||'—')+(k?P('المبادرة',k.cmpName||'—')+P('الحدث / القافلة',k.eventName||'—')+P('البرنامج',k.progName||'—'):'')+P('الحالة',x.st)}</div></div>`
    +tbl(['الكود','الصنف','الوحدة','الكمية'].concat(cost?['القيمة']:[]),rows)
    +(cost?`<p>إجمالي القيمة: <b>${docVal(x)}</b></p>`:'')+(x.note?P('السبب / ملاحظات',x.note):'')+(x.reason?P('سبب العكس',x.reason):'')+(pr?printFoot():'')};
 const isFind=i=>IV().docs.find(z=>z.id==i);
@@ -88,7 +89,7 @@ window.ikMode=()=>{const v=($('#m [name=type]')||{}).value||'',ty=S.T.types.find
 window.ikReq=()=>{const id=($('#m [name=reqId]')||{}).value,r=IV().docs.find(z=>z.id===id);const tb=$('#ikt tbody');if(!tb)return;
   if(!r){tb.innerHTML=rowH('','');return}
   const iss=Array.isArray(r.iss)?r.iss:[];tb.innerHTML=(r.items||[]).map((l,i)=>({item:l.item,rem:Math.round((l.q-(+iss[i]||0))*1000)/1000})).filter(z=>z.rem>0).map(z=>rowH(z.item,z.rem)).join('')||rowH('','');
-  const p=$('#m [name=party]');if(p&&!p.value)p.value=r.party||'';ikAvail()};
+  const p=$('#m [name=party]');if(p&&!p.value)p.value=dpl(r.party)||'';ikAvail()};
 
 A.nis=async()=>{
   try{S.T=await api('listInk');S.ts=Date.now()}catch(e){toast(e.message,1);return}
@@ -99,7 +100,7 @@ A.nis=async()=>{
   mdl('صرف جديد',
    sel('نوع الصرف','type',types,types[0][0],'full')
    +sel('المخزن','wh',T.whs.map(w=>[w.id,w.name]),(T.whs[0]||{}).id||'')+fld('التاريخ','date',today(),'date')
-   +`<div class="full" data-g="req">${sel('طلب الصرف المعتمد','reqId',[['','— اختر الطلب —']].concat(reqs.map(r=>[r.id,r.no+' — '+(r.party||'')+(r.proj?' — '+r.proj:'')])),'','full')}</div>`
+   +`<div class="full" data-g="req">${sel('طلب الصرف المعتمد','reqId',[['','— اختر الطلب —']].concat(reqs.map(r=>[r.id,r.no+' — '+(dpl(r.party)||'')+(r.proj?' — '+r.proj:'')])),'','full')}</div>`
    +`<div data-g="req dir">${fld('الجهة / المستلم','party','','text')}</div>`
    +`<div data-g="dir ink">${sel('المشروع','proj',opt(T.projs,'— اختر المشروع —'),'')}</div>`
    +`<div data-g="ink">${sel('الحملة / المبادرة','cmp',opt(T.cmps,'— بدون —'),'')}</div>`

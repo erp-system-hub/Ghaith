@@ -111,7 +111,7 @@ const pjf=v=>{v=String(v||'').trim().toLowerCase();return v?PJ().find(p=>p.code.
 const pjl=v=>{if(!v)return '';const p=pjf(v);return p?p.code+' · '+p.name:v};
 const RO_OK=['vct','ctRe','bell','nt','ntall','attGet','attRef','go','mod','out','pw','ref','xl','card','vd','vpo','vpr','vje','vje2','pd','pdx','pp','ppx','pje','pjex','glRun','glPr','tbRun','tbPr','repRun','repPr','repT','rec','chk','vdn','qdb','dst','dstp','dstx','rcp','rcpx','drRun','drPr','dgo','bkSt','bkStRun','bkStX','bkStP','bkKind','bkRe','cTg','cTy','cLv','cGl','mMd','ccRun','ccT','ccP','ccX','ccS','qsh','home','cmd','sbt','bell','qk','jump',
   // عرض وطباعة وتقارير وتنقل: لا تكتب شيئًا، فتبقى متاحة لمن تابه «اطلاع فقط»
-  'ng','prof','thm','myacc','itab','uxv','chtb','hmM','hmC','jrun','jrst','jxl','glX','sstf','sstm','sstp','sstx','sst','wad','apre','aptab','apk','ahref','brun2','bhs','apv','bgre','rpgo','rppr','rpxl','bddr','bdv','bdpr','bdxl','rvv','cSn','cOp','rcO','rcB','simR','mrO','mrT','mrB','vmo','vbm','vmx','dimPre','dimRun','dpg','dstf','dstm','evr','vev','f2r','brep','estp','estx','fari','estmh','estm','pyx','pslA','vem','psl','vrn','isub','pis','vis','cardp','cardx','mSh','pmo','ryP','mpRun','mpP','scM','vqc','pqc','atR','atX','pquo','xquo','psrt','mps','vquo','vsrt','ppip','ppix','vpi','rfv','vgr','grpt','ppr','pprx','vsup','cstf','cstm','cstp','cstx','psip','psix','srun','aar','srp','srx','cst','vsi','ltH','svre'];
+  'ng','prof','thm','myacc','itab','uxv','chtb','hmM','hmC','jrun','jrst','jxl','glX','sstf','sstm','sstp','sstx','sst','wad','apre','aptab','apk','ahref','brun2','bhs','apv','bgre','rpgo','rppr','rpxl','bddr','bdv','bdpr','bdxl','rvv','cSn','cOp','rcO','rcB','simR','mrO','mrT','mrB','vmo','vbm','vmx','dimPre','dimRun','dpg','dstf','dstm','evr','vev','f2r','brep','estp','estx','fari','estmh','estm','pyx','pslA','vem','psl','vrn','cardf','cardm','cardd','cardb','isub','pis','vis','cardp','cardx','mSh','pmo','ryP','mpRun','mpP','scM','vqc','pqc','atR','atX','pquo','xquo','psrt','mps','vquo','vsrt','ppip','ppix','vpi','rfv','vgr','grpt','ppr','pprx','vsup','cstf','cstm','cstp','cstx','psip','psix','srun','aar','srp','srx','cst','vsi','ltH','svre'];
 const roStrip=r=>$$(r+' [data-a]').forEach(b=>{if(!RO_OK.includes(b.dataset.a))b.remove()});
 const DP=()=>D.depts||[];
 const dpf=v=>{v=String(v||'').trim().toLowerCase();return v?DP().find(p=>p.code.toLowerCase()===v||p.name.trim().toLowerCase()===v):null};
@@ -243,7 +243,7 @@ function ask(msg,o={}){const go=()=>new Promise(ok=>{
 /* ---------- الزر المضغوط: يظهر عليه مؤشر العمل فورًا ولا يقبل ضغطة ثانية حتى ينتهي ---------- */
 let LB=null;
 const fail=x=>{if(!x||x.stale)return;if(!x.api)console.error(x);toast(x.api?x.message:'تعذّر تنفيذ الأمر: '+(x.message||x),1)};
-const act=b=>{const fn=A[b.dataset.a];if(!fn||b.classList.contains('bsy'))return;LB={el:b,t:Date.now()};
+const act=b=>{const fn=A[b.dataset.a];if(!fn||b.classList.contains('bsy'))return;LB={el:b,t:Date.now()};KEEP.acted(b.dataset.a);
   try{const r=fn(b.dataset.i);if(r&&typeof r.catch==='function')r.catch(fail)}catch(x){fail(x)}};
 addEventListener('unhandledrejection',e=>{const x=e.reason;if(x&&x.api){e.preventDefault();fail(x)}});
 /* أي مكان مكتوب فيه «جارٍ التحميل…» يأخذ علامة المكعّب تلقائيًا (.ldg في app.css)، ويفقدها أول ما يصل المحتوى */
@@ -276,7 +276,7 @@ const UIS=(()=>{const T=new Set(),ck=e=>/^(checkbox|radio)$/.test(e.type);
   const cur=()=>{T.forEach(e=>{if(!e.isConnected)T.delete(e)});return [...T].filter(e=>!e.multiple&&val(e)!==def(e))};
   const key=e=>e.tagName+'|'+(e.id||e.name||e.placeholder||e.title||e.getAttribute('onchange')||e.getAttribute('oninput')||''),all=k=>[...document.querySelectorAll('#v input,#v select,#v textarea')].filter(e=>key(e)===k);
   return{
-    inRows:()=>cur().some(e=>e.closest('td,th')),
+    inRows:()=>cur().some(e=>e.closest('td,th')),take:cur,put:L=>L.forEach(e=>T.add(e)),
     snap(){const v=$('#v');if(!v||!v.firstElementChild||v.querySelector('.lx'))return null;
       return{first:v.firstElementChild,at:mod+'/'+view+'/'+!!(window.UX&&UX.home),
         F:cur().filter(e=>!e.closest('td,th')&&!e.matches('.dtt')&&e.placeholder!=='بحث...').map(e=>[key(e),all(key(e)).indexOf(e),val(e)]),
@@ -305,8 +305,9 @@ const OWN={C:{},prime:{},tm:0,busy:false,last:'',
   of(v){return Object.entries(OWN.C).filter(([,c])=>OWN_V[v][0].includes(c.a))},
   stale(v){return OWN.of(v).filter(([,c])=>c.seq<dataSeq)},
   reset(){OWN.C={};OWN.prime={};OWN.last=''},
-  // يُستدعى مع رسم الشاشة: عند الدخول إليها من شاشة أخرى بنسخة قديمة تُطلب من جديد (بعد اكتمال الرسم الحالي وقبل أن يظهر)
-  enter(){const h=!!(window.UX&&UX.home),k=h?'':view,ch=k!==OWN.last;OWN.last=k;if(!ch||!OWN_V[k]||!OWN.stale(k).length)return;OWN.of(k).forEach(([x])=>delete OWN.C[x]);queueMicrotask(()=>{if(D.user&&view===k)OWN_V[k][1]()})},
+  // يُستدعى مع رسم الشاشة: عند الدخول إليها من شاشة أخرى بنسخة قديمة تُطلب من جديد (بعد اكتمال الرسم الحالي وقبل أن يظهر)،
+  // والشاشة التي تركها المستخدم مفتوحة (KEEP) تعود كما كانت وتُحدَّث قائمتها في الخلفية
+  enter(){const h=!!(window.UX&&UX.home),k=h?'':view,ch=k!==OWN.last;OWN.last=k;if(!ch||!OWN_V[k]||!OWN.stale(k).length)return;if(KEEP.has(mod+'|'+k)){OWN.check();return}OWN.of(k).forEach(([x])=>delete OWN.C[x]);queueMicrotask(()=>{if(D.user&&view===k)OWN_V[k][1]()})},
   check(){clearTimeout(OWN.tm);OWN.tm=setTimeout(OWN.run,120)},
   async run(){const v=view;if(!D.user||(window.UX&&UX.home)||!OWN_V[v]||OWN.busy||document.hidden)return;const L=OWN.stale(v);if(!L.length)return;
     OWN.busy=true;const ses=SES,seq=dataSeq;
@@ -384,14 +385,14 @@ function secCheck(){
     if(left<=6e4&&!secWarn){secWarn=1;toast('سيتم تسجيل الخروج خلال دقيقة لعدم النشاط — حرّك الماوس للاستمرار',1)}}
 }
 secTouch(1);setInterval(secCheck,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)secCheck()});
-function out(expired,msg){const old=tok;SES++;tok='';pendingRemote=gapOpen=false;OWN.reset();tokClear(old);LC.forget();D=JSON.parse(D0);BR.load();force=false;if(dlg.open)dlg.close();render();if(expired)toast(msg||'انتهت الجلسة، سجّل الدخول مرة أخرى',1)}
+function out(expired,msg){const old=tok;SES++;tok='';pendingRemote=gapOpen=false;OWN.reset();KEEP.reset();tokClear(old);LC.forget();D=JSON.parse(D0);BR.load();force=false;if(dlg.open)dlg.close();render();if(expired)toast(msg||'انتهت الجلسة، سجّل الدخول مرة أخرى',1)}
 
 /* ---------- عناصر مساعدة للواجهة (مشتركة بين المديولات) ---------- */
 /* الجداول الطويلة: يُرسم أول 120 صفًا فورًا ويُكمَل الباقي عند النزول أو البحث أو الفرز أو التصدير (tblAll) فلا تتأخر الشاشة */
 const LZ=new Map();let lzN=0;const LZMAX=120;
 const NW=/^(<b>)?(\d{4}-\d{2}-\d{2}|[A-Z]{2,}[A-Z0-9-]*-\d{2,})(<\/b>)?$/; // أرقام المستندات والتواريخ لا تنكسر على سطرين
 const trH=x=>'<tr>'+x.map(c=>'<td'+(NW.test(String(c).replace(/<[^>]+>/g,''))?' class="nw"':'')+'>'+c+'</td>').join('')+'</tr>';
-const tbl=(h,r)=>{let id='';if(r.length>LZMAX+30&&!r[0].some(c=>/<(input|select|textarea)/.test(String(c)))){id=String(++lzN);if(LZ.size>40)[...LZ.keys()].forEach(k=>{if(+k<lzN-30&&!document.querySelector('table[data-lz="'+k+'"]'))LZ.delete(k)});LZ.set(id,r.slice(LZMAX));}
+const tbl=(h,r)=>{let id='';if(r.length>LZMAX+30&&!r[0].some(c=>/<(input|select|textarea)/.test(String(c)))){id=String(++lzN);if(LZ.size>40)[...LZ.keys()].forEach(k=>{if(+k<lzN-30&&!document.querySelector('table[data-lz="'+k+'"]')&&!KEEP.lz(k))LZ.delete(k)});LZ.set(id,r.slice(LZMAX));}
   return '<table'+(id?' data-lz="'+id+'"':'')+'><thead><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+(r.length?(id?r.slice(0,LZMAX):r).map(trH).join(''):'<tr><td colspan="'+h.length+'" class="empty">لا توجد بيانات</td></tr>')+'</tbody></table>'};
 function tblMore(t,n){const id=t.dataset.lz,L=id&&LZ.get(id);if(!L)return 0;const part=L.splice(0,n||L.length),tb=t.tBodies[0],seq=t.tHead&&t.tHead.rows[0].cells[0]&&t.tHead.rows[0].cells[0].classList.contains('sq');
   const tmp=document.createElement('tbody');tmp.innerHTML=part.map(trH).join('');const rows=[...tmp.rows];
@@ -434,27 +435,85 @@ async function bcGo(k,m,v){
   if(k==='home'){A.home();window.scrollTo(0,0);return}
   if(k==='sub'&&m===mod&&v===view)return;   // الصفحة الداخلية ما زالت تحت النموذج كما تركتها
   if(!avMods().includes(m))m=mod;
-  if(k==='mod')v=(MODS[m].nav().find(n=>tl(n[0])!=='x')||[])[0];
-  if(k!=='sub'){const s=bcSub(v);if(s&&await s.out()===false)return}
+  // مديول آخر: آخر شاشة كان المستخدم واقفًا عليها فيه، والمديول الحالي: أول شاشاته
+  const here=m===mod&&!(window.UX&&UX.home),nv=MODS[m].nav().filter(n=>tl(n[0])!=='x');
+  if(k==='mod')v=((!here&&nv.find(n=>n[0]===LASTV[m]))||nv[0]||[])[0];
+  if(k!=='sub'&&here&&v===view){const s=bcSub(v);if(s&&await s.out()===false)return}   // الصفحة الداخلية: يخرج منها من يضغط على شاشته وهو فيها
   if(m!==mod){LASTV[mod]=view;mod=m}
   A.go(v);window.scrollTo(0,0)}
-const bcClick=a=>{const [k,m,v]=a.dataset.bc.split('|');pgThen(()=>bcGo(k,m,v).catch(fail))};
+const bcClick=a=>{const [k,m,v]=a.dataset.bc.split('|');pgThen(()=>bcGo(k,m,v).catch(fail),k==='home'?'home':k==='mod'&&m!==mod?m+'|':k==='tab'?m+'|'+v:'')};
 let pgDirty=false,pgUsed=false;   // pgUsed: المستخدم لمس الصفحة بعد فتح النموذج (ما يملؤه النظام وحده عند الفتح ليس «بيانات لم تُحفظ»)
 function mpage(forced){pgDirty=pgUsed=false;const hd=$('header');dlg.style.setProperty('--hh',(hd&&!hd.hidden?Math.round(hd.getBoundingClientRect().bottom):0)+'px');
   if(!dlg.open){pgDirty=false;if(forced)dlg.showModal();else dlg.show()}$('#mb').scrollTop=0;window.scrollTo(0,0)}
 // يغلق النموذج المفتوح ثم ينفّذ fn؛ وإن كانت فيه بيانات غير محفوظة يسأل أولًا
-function pgThen(fn){if(!dlg.open||!pgDirty){if(dlg.open)dlg.close();if(fn)fn();return true}
+// to: الشاشة التي ينتقل إليها fn (المديول|الشاشة). إن كانت شاشة أخرى يبقى النموذج محفوظًا كما هو ويظهر عند الرجوع، فلا سؤال
+function pgThen(fn,to){if(to&&to!==KEEP.key()&&KEEP.can()){KEEP.park();if(fn)fn();return true}
+  if(!dlg.open||!pgDirty){if(dlg.open)dlg.close();if(fn)fn();return true}
   ask('إغلاق هذه الشاشة؟\nفيها بيانات لم تُحفظ بعد وستفقدها.',{ok:'إغلاق بدون حفظ',no:'البقاء في الشاشة',bad:true}).then(y=>{if(y){pgDirty=false;dlg.close();if(fn)fn()}});return false}
 function closePg(){return pgThen()}
-function mdl(t,body,fn,ok='حفظ',forced){RID=newRid();$('#mb').oninput=$('#mb').onchange=null;$('#mt').innerHTML=bcHtml(t,forced);ltrNum($('#mt'));$('#mb').innerHTML=body;$('#ms').textContent=ok;$('#ms').style.display=fn?'':'none';$('#mc').hidden=!!forced;H=fn;mpage(forced);$$('#mb input[name=proj]').forEach(i=>i.setAttribute('list','pjl'));if(tl(view)==='r'&&mod!=='adm'&&!force)roStrip('#mb');if(mdlHook)mdlHook();if(typeof attInit==='function'&&$('#mb .att'))attInit()}
-$('#ms').onclick=async()=>{const b=$('#ms');if(b.disabled)return;b.disabled=true;LB={el:b,t:Date.now()};const h0=H;try{const r=await H();if(r!==false&&H===h0){pgDirty=false;dlg.close()}}catch(x){fail(x)}finally{b.disabled=false}};
+function mdl(t,body,fn,ok='حفظ',forced){RID=newRid();KEEP.opened();$('#mb').oninput=$('#mb').onchange=null;$('#mt').innerHTML=bcHtml(t,forced);ltrNum($('#mt'));$('#mb').innerHTML=body;$('#ms').textContent=ok;$('#ms').style.display=fn?'':'none';$('#mc').hidden=!!forced;H=fn;mpage(forced);$$('#mb input[name=proj]').forEach(i=>i.setAttribute('list','pjl'));if(tl(view)==='r'&&mod!=='adm'&&!force)roStrip('#mb');if(mdlHook)mdlHook();if(typeof attInit==='function'&&$('#mb .att'))attInit()}
+$('#ms').onclick=async()=>{const b=$('#ms');if(b.disabled)return;b.disabled=true;LB={el:b,t:Date.now()};const h0=H;try{const r=await H();if(r!==false&&h0)KEEP.done(h0);if(r!==false&&H===h0){pgDirty=false;dlg.close()}}catch(x){fail(x)}finally{b.disabled=false}};
 // Ctrl+S يحفظ النموذج المفتوح
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'&&dlg.open){e.preventDefault();if($('#ms').style.display!=='none')$('#ms').click()}});
 dlg.oncancel=e=>{if(force)e.preventDefault()};
 ['pointerdown','keydown','paste','drop'].forEach(n=>document.addEventListener(n,e=>{if(e.isTrusted)pgUsed=true},true));
-['input','change'].forEach(n=>$('#mb').addEventListener(n,e=>{if(e.isTrusted||pgUsed)pgDirty=true}));
-// أي ضغط على الشريط العلوي أو القائمة الجانبية (مديول/شاشة) يغلق الشاشة المفتوحة أولًا
+// data-flt: فلاتر عرض (كشف حساب…) لا بيانات تُحفظ، فتغييرها لا يستدعي سؤال «لم تُحفظ»
+['input','change'].forEach(n=>$('#mb').addEventListener(n,e=>{if((e.isTrusted||pgUsed)&&!(e.target.closest&&e.target.closest('[data-flt]')))pgDirty=true}));
+/* ---------- كل شاشة تبقى كما تركها المستخدم ----------
+   عند الانتقال لشاشة أو مديول آخر تُحفظ الشاشة نفسها: المعايير والفلاتر، نتيجة التقرير المعروضة، البحث والترتيب والصفوف المحددة، ومكان الوقوف،
+   والنموذج أو الكشف المفتوح ببياناته حتى قبل حفظه. وعند الرجوع:
+   • لم تتغير بياناتها (أو كانت تعرض تقريرًا أو فيها تحديد لم يُحفظ): تعود نفسها كما هي
+   • تغيّرت بياناتها في الأثناء: تُرسم بالبيانات الجديدة وتُعاد إليها كل الاختيارات ومكان الوقوف
+   تحديث الصفحة (F5) والخروج يبدآن من جديد. زر «تحديث» يجلب بيانات جديدة لكل الشاشات مع بقاء الاختيارات. المفتاح: المديول|الشاشة */
+const KEEP=(()=>{const M=new Map(),PK=new Map(),OPS={},MAX=14;let cur='',sy=0,wait=null,ob=null,tm=0,quiet=0,touched=false,typed=false,PG={n:0,op:''},pn=0,la='';
+  const key=()=>!D.user||D.__core||document.body.classList.contains('dzmode')?'':window.UX&&UX.home?'home':mod+'|'+view;
+  const box=()=>$('#v'),top=y=>window.scrollTo({top:y,left:0,behavior:'instant'}),nodes=e=>{const f=document.createDocumentFragment();f.append(...e.childNodes);return f};
+  const inner=r=>[...r.querySelectorAll('div,details,ul')].filter(e=>e.scrollLeft||e.scrollTop).map(e=>[e,e.scrollLeft,e.scrollTop]),put=L=>L.forEach(([e,x,y])=>{e.scrollLeft=x;e.scrollTop=y});
+  const loadingIn=r=>!!r.querySelector('div.sk,.ldg')||[...r.querySelectorAll('.mu')].some(e=>/^جار\u064d /.test(e.textContent.trim()));
+  const store=(k,st)=>{M.delete(k);M.set(k,st);if(M.size>MAX)for(const [x,s] of M)if(!s.dirty&&x!==k){M.delete(x);break}},take=k=>{const st=M.get(k);M.delete(k);return st||null};
+  const stop=()=>{wait=null;if(ob)ob.disconnect();ob=null;clearTimeout(tm)};
+  const leave=()=>{const r=box(),k=cur;if(!k||k==='home'||!r.firstElementChild||r.querySelector('.lx'))return;
+    if(wait&&wait.k===k){const w=wait;stop();if(touched)w.sy=sy;store(k,w);return}   // تُركت قبل أن يكتمل تحميلها: تبقى حالتها السابقة
+    const q=r.querySelector('input[placeholder="بحث..."]'),ui=UIS.snap(),st={k,vh:VH,tl:tl(k.split('|')[1]),sy,q:q?q.value:'',ui,rep:keepView(),dirty:UIS.inRows(),T:UIS.take(),sc:inner(r),frag:null};
+    if(ui)ui.at=k.replace('|','/')+'/false';if(!loadingIn(r))st.frag=nodes(r);store(k,st)};
+  const settle=st=>{quiet=2;touched=typed=false;const y=st.sy,f=()=>{if(!touched&&!dlg.open&&cur===st.k&&Math.abs(scrollY-y)>1)top(y)};sy=y;queueMicrotask(f);requestAnimationFrame(()=>{f();setTimeout(f,90);setTimeout(f,300)})};
+  const finish=now=>{const st=wait;if(!st)return;if(key()!==st.k){stop();return}const r=box();if(!now&&loadingIn(r))return;stop();
+    // نتائج كانت معروضة في أماكنها ولم تعد في الرسم الجديد: تُعاد إلى أماكنها الفارغة
+    if(st.frag)st.frag.querySelectorAll('[id]').forEach(e=>{if(!e.firstElementChild||!/^(DIV|SECTION|SPAN)$/.test(e.tagName))return;const t=r.querySelector('#'+CSS.escape(e.id));if(t&&!t.firstElementChild&&!t.textContent.trim())t.append(...e.childNodes)});
+    if(!typed){if(st.ui)UIS.back(st.ui);const q=st.q&&r.querySelector('input[placeholder="بحث..."]');if(q&&q.value!==st.q){q.value=st.q;flt(q)}}
+    const t0=touched;settle(st);if(t0)touched=true};
+  /* النماذج والكشوف المفتوحة */
+  const can=()=>dlg.open&&!force&&!$('#mc').hidden&&dlg.matches(':not(:modal)');
+  const show=p=>{const b=$('#mb'),s=$('#ms');$('#mt').replaceChildren(p.mt);b.replaceChildren(p.mb);b.oninput=p.oi;b.onchange=p.oc;s.textContent=p.ok;s.style.display=p.okd;$('#mc').hidden=false;H=p.H;RID=p.rid;PG={n:p.n,op:p.op};mpage(false);pgDirty=p.d;pgUsed=p.u;b.scrollTop=p.top;put(p.sc);top(p.wy)};
+  // كشف أو عرض (بلا بيانات مُدخلة) فُتح مثله بعدها في مكان آخر: لا يعود، فالأحدث هو المعتمد
+  const pages=()=>{const k=key(),L=PK.get(k);if(!L||dlg.open)return;for(let p;p=L.pop();)if(p.d||!p.op||OPS[p.op]===p.n){show(p);break}if(!L.length)PK.delete(k)};
+  const o={key,can,has:k=>M.has(k),
+    opened(){PG={n:++pn,op:la};if(la)OPS[la]=pn},
+    acted(a){la=a},
+    park(){if(!can())return false;const b=$('#mb'),s=$('#ms'),k=key(),d=pgDirty,p={sc:inner(b),top:b.scrollTop,wy:scrollY,n:PG.n,op:PG.op,H,rid:RID,ok:s.textContent,okd:s.style.display,oi:b.oninput,oc:b.onchange,d,u:pgUsed,mt:nodes($('#mt')),mb:nodes(b)};
+      if(!PK.has(k))PK.set(k,[]);PK.get(k).push(p);pgDirty=false;dlg.close();if(d)toast('ما كتبته باقٍ كما هو وستجده عند رجوعك لهذه الشاشة');return true},
+    done(h){PK.forEach((L,k)=>{const n=L.filter(p=>p.H!==h);if(n.length)PK.set(k,n);else PK.delete(k)})},   // اكتمل الحفظ بعد الانتقال: لا يعود النموذج
+    dirty:k=>k===undefined?[...PK.values()].some(L=>L.some(p=>p.d)):(PK.get(k)||[]).some(p=>p.d),
+    drop(k){M.delete(k);PK.delete(k)},reset(){M.clear();PK.clear();stop();cur='';sy=0;quiet=0},
+    fresh(){M.forEach(s=>{if(!s.dirty){s.frag=null;s.rep=false}})},
+    // يُستدعى من render قبل رسم الشاشة: يحفظ ما نتركه ويُرجع حالة ما ندخله
+    turn(){const k=key();if(k===cur){if(!k||k==='home'||!quiet||BG)return null;quiet--;leave();const s=take(k);if(s)s.re=true;return s}
+      leave();stop();cur=k;sy=0;quiet=0;touched=typed=false;queueMicrotask(pages);if(!k||k==='home')return null;
+      const s=take(k);if(s)s.re=false;else queueMicrotask(()=>{if(cur===k&&!dlg.open&&!touched)top(0)});return s},
+    attach(s,h){if(!s.frag||s.tl!==tl(view)||!(s.vh===h||!s.re&&(s.rep||s.dirty)))return false;box().replaceChildren(s.frag);s.frag=null;UIS.put(s.T);put(s.sc);settle(s);return true},
+    pend(s){stop();wait=s;ob=new MutationObserver(()=>{clearTimeout(tm);tm=setTimeout(finish,0)});ob.observe(box(),{childList:true,subtree:true});queueMicrotask(()=>finish());setTimeout(()=>{if(wait===s)finish(true)},20000)},
+    lz:id=>[...M.values()].some(s=>s.frag&&s.frag.querySelector('table[data-lz="'+id+'"]'))};
+  addEventListener('scroll',()=>{if(!dlg.open&&!wait)sy=scrollY},{passive:true});
+  const s0=window.scrollTo;window.scrollTo=function(){s0.apply(window,arguments);if(!dlg.open&&!wait)sy=scrollY};
+  ['pointerdown','wheel','touchmove','keydown'].forEach(n=>addEventListener(n,e=>{if(e.isTrusted){touched=true;quiet=0}},{capture:true,passive:true}));
+  ['input','change'].forEach(n=>document.addEventListener(n,e=>{if(e.isTrusted&&e.target.closest&&e.target.closest('#v'))typed=true},true));
+  // إغلاق نموذج: يظهر ما كان مفتوحًا تحته، وإلا نعود لنفس مكان الوقوف في القائمة
+  dlg.addEventListener('close',()=>{if(dlg.open)return;const k=key();if(PK.has(k)){pages();if(dlg.open)return}if(k===cur&&!wait&&Math.abs(scrollY-sy)>1)top(sy);OWN.check()});
+  try{history.scrollRestoration='manual'}catch(e){}
+  return o})();
+// أي ضغط على الشريط العلوي أو القائمة الجانبية: الانتقال لشاشة أخرى يحفظ النموذج المفتوح كما هو، وغير ذلك يغلقه أولًا
 document.addEventListener('click',e=>{if(!dlg.open||force||!dlg.matches(':not(:modal)'))return;const b=e.target.closest&&e.target.closest('header [data-a],#side [data-a],#bnav [data-a]');if(!b||['sbt','cmd'].includes(b.dataset.a))return;
+  const a=b.dataset.a,i=b.dataset.i,to=a==='home'?'home':a==='go'?mod+'|'+i:a==='mod'&&(i!==mod||window.UX&&UX.home)?i+'|':'';if(to&&to!==KEEP.key()&&KEEP.park())return;
   if(!pgDirty){dlg.close();return}e.stopPropagation();e.preventDefault();pgThen(()=>act(b))},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dlg.open&&!force&&!$('#mc').hidden&&dlg.matches(':not(:modal)')&&!document.querySelector('dialog:modal'))closePg()});
 /* الضغط: يُنفَّذ الأمر حتى لو أعاد التحديث التلقائي رسم الشاشة بين نزول الإصبع ورفعه (كان الضغط يضيع بصمت) */
@@ -553,8 +612,8 @@ function fgView(u0){
     const b=$('#fgr');b.disabled=true;try{await api('resetPw',{username:$('#fgu').value,code:$('#fgc').value,password:p});toast('تم تغيير كلمة المرور؛ سجّل الدخول بها');back()}catch(e){toast(e.message,1)}finally{b.disabled=false}};
   $('#fgb').onclick=e=>{e.preventDefault();back()};
 }
-A.out=async ()=>{if(await ask('تسجيل الخروج؟'))out()};
-A.ref=async()=>{await load();if(D.user&&!D.__core)toast('البيانات محدّثة')};
+A.out=async ()=>{if(await ask('تسجيل الخروج؟'+(KEEP.dirty()||dlg.open&&pgDirty?'\nتوجد بيانات مكتوبة لم تُحفظ في شاشات مفتوحة وستفقدها.':'')))out()};
+A.ref=async()=>{KEEP.fresh();await load();if(D.user&&!D.__core)toast('البيانات محدّثة')};
 A.pw=()=>mdl('تغيير كلمة المرور',(force?'<div class="full mu">يجب تغيير كلمة المرور المؤقتة قبل المتابعة.</div>':'')+fld('كلمة المرور الحالية','o','','password','full')+fld('كلمة المرور الجديدة ('+pwRule()+')','n','','password','full')+fld('تأكيد كلمة المرور الجديدة','n2','','password','full'),async()=>{const o=rd();if(o.n!=o.n2){toast('كلمتا المرور غير متطابقتين',1);return false}{const m=pwBad(o.n);if(m){toast(m,1);return false}}try{const j=await api('changePw',{old:o.o,nw:o.n});tok=j.token;tokSet(tok);force=false;D.user.mustChange=false;await load(1);toast('تم تغيير كلمة المرور');return true}catch(e){toast(e.message,1);return false}},'حفظ',force);
 
 /* ---------- تبديل المديولات والتنقل ---------- */
@@ -593,8 +652,8 @@ function render(){
   $('#pjl').innerHTML=((D.acc&&D.acc.projNames)||[]).map(n=>`<option value="${esc(n)}">`).join('');
   const H1=D.__core?'<div class="cards">'+'<div class="sk"></div>'.repeat(4)+'</div><div class="sk" style="height:280px"></div>':nav.length&&V[view]?V[view]():'<div class="box empty"><b>لا توجد شاشات متاحة لحسابك</b>اطلب من مدير النظام إسناد دور لك من الإعدادات ← المستخدمون.</div>';
   // تحديث تلقائي لم يغيّر محتوى الشاشة الحالية: لا يُعاد رسمها (تبقى مواضع التحريك والفرز والبحث كما هي)
-  const k1=mod+'/'+view+'|'+H1.replace(/ data-lz="\d+"/g,'');if(BG&&k1===VH&&!(window.UX&&UX.home)&&$('#v').firstElementChild)return;VH=k1;
-  $('#v').innerHTML=H1;
+  const k1=mod+'/'+view+'|'+H1.replace(/ data-lz="\d+"/g,'');if(BG&&k1===VH&&!(window.UX&&UX.home)&&$('#v').firstElementChild)return;
+  const kp=KEEP.turn();if(kp&&KEEP.attach(kp,k1))VH=kp.vh;else{VH=k1;$('#v').innerHTML=H1;if(kp)KEEP.pend(kp)}
   if(tl(view)==='r'){roStrip('#v');}
   if(!D.__core&&D.user.role==='admin'&&['a_proj','a_dept','c_prj'].includes(view))admMeta();
 }

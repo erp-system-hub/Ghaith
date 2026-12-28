@@ -12,7 +12,7 @@ window.hdrBell=()=>{const n=D.unread||0,t=n>99?'99+':n,h=$('#hb [data-a=bell]'),
 const ntRows=()=>{const L=D.notifs||[];return L.length?L.map(n=>{const t=ntOk(n);return `<button type="button" class="ntr${n.read?'':' un'}" data-a="nt" data-i="${esc(n.id)}"><i class="wa-ic" data-m="${t?t[0]:'adm'}">${svg(t?t[0]:'bell',18)}</i><span><b>${esc(n.title)}</b>${n.body?`<small>${esc(n.body)}</small>`:''}<em>${ago(n.at)}${t?' · '+esc(UX.title(t[0])):''}</em></span></button>`}).join(''):'<div class="nte">'+svg('bell',26)+'<p>لا توجد إشعارات</p></div>'};
 const ntRead=d=>{(D.notifs||[]).forEach(n=>{if(d.all||n.id==d.id)n.read=true});D.unread=d.all?0:Math.max(0,(D.unread||0)-1);if(window.hdrBell)hdrBell();api('readNotif',d).catch(()=>{})};
 A.bell=()=>{if(NB)NB.close();NB=sheet('الإشعارات',ntRows(),{cls:'ntp',head:D.unread?'<button type="button" class="b s o" data-a="ntall">تعليم الكل كمقروء</button>':'',onClose:()=>{NB=null}})};
-A.nt=i=>{const n=(D.notifs||[]).find(x=>x.id==i);if(!n)return;if(!n.read)ntRead({id:i});const t=ntOk(n);if(!t){const b=NB&&NB.querySelector('.shb');if(b)b.innerHTML=ntRows();return}if(NB)NB.close();pgThen(()=>A.jump(t[0]+'|'+t[1]))};
+A.nt=i=>{const n=(D.notifs||[]).find(x=>x.id==i);if(!n)return;if(!n.read)ntRead({id:i});const t=ntOk(n);if(!t){const b=NB&&NB.querySelector('.shb');if(b)b.innerHTML=ntRows();return}if(NB)NB.close();A.jump(t[0]+'|'+t[1])};
 A.ntall=()=>{ntRead({all:true});if(NB){NB.querySelector('.shb').innerHTML=ntRows();const h=NB.querySelector('.shh [data-a=ntall]');if(h)h.remove()}};
 
 /* ---------- المرفقات ---------- */

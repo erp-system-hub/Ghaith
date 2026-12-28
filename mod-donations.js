@@ -190,13 +190,9 @@ A.dstx=async()=>{if(!stmt)return;try{const j=await stmtFetch();docOut(stmtHtml(j
 const dbadge=x=>x==='معتمد'?'<span class="st" style="background:var(--okb)">معتمد</span>':x==='ملغي'?'<span class="st" style="background:var(--erb)">ملغي</span>':st(x);
 const finB=x=>x.kind==='عيني'||x.st!=='معتمد'?'—':x.fin==='بانتظار'?'<span class="st" style="background:var(--wnb)">بانتظار الحسابات</span>':x.fin==='مؤكد'?'<span class="st" style="background:var(--okb)">مؤكد '+esc(x.fdate)+'</span>':'—';
 const chN=i=>{const c=DN().channels.find(c=>c.id==i);return c?c.name:'—'};
-/* حالة شاشة التبرعات: تبقى بعد الحفظ وإعادة الرسم (الفلاتر والتحديد)، وتُعاد للافتراضي عند دخول الشاشة من جديد */
+/* حالة شاشة التبرعات (الفلاتر والتحديد): تبقى بعد الحفظ وإعادة الرسم وعند الرجوع إليها من شاشة أخرى */
 const DF={st:'مسودة',dept:'',chn:'',dtype:'',q:''},DSEL=new Set(),CF={st:'',user:''};
-{const o=window.render;window.render=function(){const pv=window.__dv;window.__dv=view;
-  if(view==='d_don'&&pv!=='d_don'){DF.st='مسودة';DF.dept='';DF.chn='';DF.dtype='';DF.q='';DSEL.clear()}
-  if(view==='d_donors'&&pv!=='d_donors'){DD.q='';DD.t='';DD.o='';DD.dp='';DD.c='';DD.focus=false}
-  if(view==='d_com'&&pv!=='d_com'){CF.st='';CF.user=''}
-  return o.apply(this,arguments)}}
+{const o=window.render;window.render=function(){const pv=window.__dv;window.__dv=view;if(view==='d_donors'&&pv!=='d_donors')DD.focus=false;return o.apply(this,arguments)}}
 V.d_don=()=>{const all=DN().donations,me=D.user.username;
   const canAp=x=>x.st==='مسودة'&&wfOk('DON',x.id,apM()&&(x.by!==me||dr()==='admin'||D.user.role==='admin')),apC=wfAny('DON',apM());
   DSEL.forEach(id=>{const x=all.find(z=>z.id===id);if(!(x&&canAp(x)))DSEL.delete(id)}); // ما اعتُمد/حُذف يخرج من التحديد

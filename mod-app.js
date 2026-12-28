@@ -5,7 +5,7 @@
 (()=>{
 const T0=()=>today();
 A.jump=i=>pgThen(()=>{const [m,v]=String(i).split('|');if(!MODS[m]||!avMods().includes(m)){toast('ليس لديك وصول لهذه الشاشة',1);return}
-  UX.home=false;UX.fold=false;mod=m;view=v;LASTV[m]=v;render();window.scrollTo(0,0)});
+  UX.home=false;UX.fold=false;mod=m;view=v;LASTV[m]=v;render();window.scrollTo(0,0)},String(i));
 const can=(m,v)=>{try{return avMods().includes(m)&&MODS[m].nav().some(n=>n[0]===v&&tl(v)!=='x')}catch(e){return false}};
 window.canGo=can;
 
@@ -47,7 +47,7 @@ const QKW={p_pr:'PR',i_req:'REQ',d_don:'DON',b_aid:'AID',m_mo:'MO',c_je:'JE',h_l
 const quick=n=>[['proc','p_pr','npr','طلب شراء'],['inv','i_req','nreq','طلب صرف'],['don','d_don','ndn','تسجيل تبرع'],['ben','b_aid','nad2','مساعدة'],['inv','i_grn','ngrn','استلام مخزني'],['mfg','m_mo','nmo','أمر إنتاج'],['acc','c_je','nje','قيد يومية'],['hr','h_lv','nlv','طلب إجازة']]
   .filter(q=>can(q[0],q[1])&&(!QKW[q[1]]||wfMake(QKW[q[1]]))&&typeof A[q[2]]==='function'&&tl(q[1])!=='r'&&canV('c',q[1])&&!(q[0]==='inv'&&iis('viewer')&&!is('admin'))).slice(0,n||5);
 window.quickActs=()=>quick(9);
-A.qk=i=>pgThen(()=>{const [m,v,a]=i.split('|');A.jump(m+'|'+v);A[a]('')});
+A.qk=i=>pgThen(()=>{const [m,v,a]=i.split('|');A.jump(m+'|'+v);A[a]('')},i.split('|').slice(0,2).join('|'));
 
 /* ---------- الرئيسية ---------- */
 const kfmt=n=>{n=+n||0;if(n<0)return '\u2066-'+kfmt(-n).replace(/^([\d.,]+)/,'$1\u2069');const a=Math.abs(n);return a>=1e6?(n/1e6).toLocaleString('en-US',{maximumFractionDigits:2})+' مليون':a>=1e4?Math.round(n).toLocaleString('en-US'):n.toLocaleString('en-US',{maximumFractionDigits:0})};

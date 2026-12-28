@@ -27,9 +27,11 @@ const loadOpen=()=>{const u=(D.user||{}).username||'';if(u===who)return;who=u;OP
 const saveOpen=()=>{try{sessionStorage.setItem(KEY(),JSON.stringify(OPEN))}catch(e){}};
 const alive=()=>OPEN.filter(x=>{const [m,w]=x.split('|');return avMods().includes(m)&&tname(m,w)});
 const cur=()=>UX.home?'':mod+'|'+view;
-const goKey=k=>{const [m,w]=k.split('|');if(k===cur()&&!dlg.open)return;pgThen(()=>bcGo('tab',m,w).catch(fail))};
-const closeKey=k=>{const L=alive(),i=L.indexOf(k);OPEN=OPEN.filter(x=>x!==k);saveOpen();if(k!==cur()){paint(true);return}
-  const n=L.filter(x=>x!==k)[Math.min(i,L.length-2)];if(n)goKey(n);else A.home()};
+const goKey=k=>{const [m,w]=k.split('|');if(k===cur()&&!dlg.open)return;pgThen(()=>bcGo('tab',m,w).catch(fail),k)};
+// إغلاق شاشة ينهي ما كان محفوظًا فيها (الاختيارات والنموذج المفتوح)، فتُفتح بعدها من جديد
+const closeKey=async k=>{if(k!==cur()&&KEEP.dirty(k)&&!await ask('إغلاق «'+tname(...k.split('|'))+'»؟\nفيها بيانات لم تُحفظ بعد وستفقدها.',{ok:'إغلاق بدون حفظ',no:'إبقاؤها مفتوحة',bad:true}))return;
+  if(k!==cur()){OPEN=OPEN.filter(x=>x!==k);saveOpen();KEEP.drop(k);paint(true);return}
+  pgThen(()=>{const L=alive(),i=L.indexOf(k),n=L.filter(x=>x!==k)[Math.min(i,L.length-2)];OPEN=OPEN.filter(x=>x!==k);saveOpen();if(n)goKey(n);else A.home();KEEP.drop(k)})};
 const tabsOn=()=>String((window.LKO||S()).uiTabs)!=='false';
 
 /* ---------- الرسم ---------- */
@@ -47,10 +49,10 @@ const paint=force=>{const on=!!(D.user&&API_URL&&!UX.home&&!(D.user.mustChange)&
 
 /* ---------- قوائم المسار ---------- */
 const menuFor=(b,key)=>{const [k,m]=key.split('|');
-  if(k==='mod'){popMenu(b,avMods().map(x=>({t:UX.title(x),ic:x,on:x===mod&&!UX.home,n:UX.pending(x)||'',fn:()=>pgThen(()=>bcGo('mod',x,'').catch(fail))})),{title:'المديولات',findOver:20});return}
-  const it=[];let g='';navs(m).forEach(n=>{const s=n[2]||'';if(s&&s!==g)it.push({sep:s});g=s;it.push({t:n[1],on:m===mod&&n[0]===view,fn:()=>pgThen(()=>bcGo('tab',m,n[0]).catch(fail))})});
+  if(k==='mod'){popMenu(b,avMods().map(x=>({t:UX.title(x),ic:x,on:x===mod&&!UX.home,n:UX.pending(x)||'',fn:()=>pgThen(()=>bcGo('mod',x,'').catch(fail),x===mod?'':x+'|')})),{title:'المديولات',findOver:20});return}
+  const it=[];let g='';navs(m).forEach(n=>{const s=n[2]||'';if(s&&s!==g)it.push({sep:s});g=s;it.push({t:n[1],on:m===mod&&n[0]===view,fn:()=>pgThen(()=>bcGo('tab',m,n[0]).catch(fail),m+'|'+n[0])})});
   popMenu(b,it,{title:'شاشات '+UX.title(m),findOver:12})};
-const openMenu=b=>{const T=alive();popMenu(b,T.slice().reverse().map(x=>{const [m,w]=x.split('|');return {t:tname(m,w),s:UX.title(m),ic:m,on:x===cur(),fn:()=>goKey(x)}}).concat([{sep:'إدارة'},{t:'إغلاق كل الشاشات الأخرى',ic:'x',fn:()=>{OPEN=[cur()].filter(Boolean);saveOpen();paint(true)}}]),{title:'الشاشات المفتوحة',findOver:20})};
+const openMenu=b=>{const T=alive();popMenu(b,T.slice().reverse().map(x=>{const [m,w]=x.split('|');return {t:tname(m,w),s:UX.title(m),ic:m,on:x===cur(),fn:()=>goKey(x)}}).concat([{sep:'إدارة'},{t:'إغلاق كل الشاشات الأخرى',ic:'x',fn:async()=>{const X=alive().filter(x=>x!==cur());if(X.some(x=>KEEP.dirty(x))&&!await ask('إغلاق كل الشاشات الأخرى؟\nفي بعضها بيانات لم تُحفظ بعد وستفقدها.',{ok:'إغلاق بدون حفظ',no:'إبقاؤها مفتوحة',bad:true}))return;X.forEach(x=>KEEP.drop(x));OPEN=[cur()].filter(Boolean);saveOpen();paint(true)}}]),{title:'الشاشات المفتوحة',findOver:20})};
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-pd],[data-pt],[data-px],[data-pn],[data-po]');if(!t)return;const s=t.dataset;
   if(s.pd!==undefined)menuFor(t,s.pd);else if(s.pt)goKey(s.pt);else if(s.px)closeKey(s.px);else if(s.po)openMenu(t);else if(s.pn){if(s.pn==='-1')history.back();else history.forward()}});
 bar.addEventListener('auxclick',e=>{const t=e.target.closest('[data-pt]');if(t&&e.button===1){e.preventDefault();closeKey(t.dataset.pt)}});
@@ -79,7 +81,7 @@ addEventListener('popstate',e=>{const st=e.state;if(!D.user||!st||typeof st.gh!=
     if(NAVI.k!=='home'&&NAVI.i===0&&!UX.home){here();A.home();return}
     toast('اضغط رجوع مرة أخرى للخروج من السيستم');let done=0;const stay=()=>{if(done)return;done=1;removeEventListener('pointerdown',stay,true);if(D.user&&(history.state||{}).gh===-1)here()};setTimeout(stay,2300);addEventListener('pointerdown',stay,true);return}
   const go=()=>{NAVI.busy=true;try{const [m,w]=String(st.k||'home').split('|');if(st.k==='home'||!avMods().includes(m)||!tname(m,w))A.home();else{UX.home=false;UX.fold=false;if(m!==mod)LASTV[mod]=view;mod=m;view=w;LASTV[m]=w;render()}window.scrollTo(0,0)}finally{NAVI.busy=false}NAVI.i=st.gh;NAVI.k=st.k;NAVI.n=Math.max(NAVI.n,NAVI.i);paint(true)};
-  if(dlg.open){here();pgThen(go)}else go()});
+  if(dlg.open){here();pgThen(go,String(st.k||'home'))}else go()});
 
 {const o=window.render;window.render=function(){const r=o.apply(this,arguments);try{if(!D.user){NAVI.k=null;NAVI.i=NAVI.n=0;who='';OPEN=[]}else rec();paint()}catch(e){console.error(e)}return r}}
 /* مسار النموذج الطويل على الهاتف: يظهر آخره (اسم النموذج) */
