@@ -84,7 +84,7 @@ window.XL={build:buildXlsx,download:download};
 const BLANK=/^[—–-]$/;
 const NUM=/^-?\d[\d,]*(\.\d+)?$/;
 const NOTNUM=/هاتف|الهاتف|كود|الكود|رقم|الرقم|تاريخ|التاريخ|الرقم الضريبي/;
-const txt=el=>{const c=el.cloneNode(true);c.querySelectorAll('br').forEach(b=>b.replaceWith(' — '));c.querySelectorAll('button,script,style,datalist,.ram,.hint').forEach(b=>b.remove());return c.textContent.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'').replace(/\u00a0/g,' ').replace(/\s+/g,' ').trim()};
+const txt=(el,sep)=>{const c=el.cloneNode(true);c.querySelectorAll('br').forEach(b=>b.replaceWith(sep||' — '));c.querySelectorAll('button,script,style,datalist,.ram,.hint').forEach(b=>b.remove());return c.textContent.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'').replace(/\u00a0/g,' ').replace(/\s+/g,' ').trim()};
 const toNum=s=>+String(s).replace(/[,\u200e\u200f]/g,'');
 /* ما هو «ظاهر على الشاشة»: صف مخفيّ بأي وسيلة (خاصية hidden، أو فلتر التاريخ data-dr، أو CSS display:none) لا يُصدَّر */
 const rowOff=r=>r.hidden||r.dataset.dr==='1'||(r.isConnected&&getComputedStyle(r).display==='none');
@@ -92,6 +92,95 @@ const rowOff=r=>r.hidden||r.dataset.dr==='1'||(r.isConnected&&getComputedStyle(r
 const inOff=el=>{if(!el.isConnected)return false;for(let e=el.parentElement;e&&e!==document.body;e=e.parentElement){if(e.hidden||getComputedStyle(e).display==='none')return true}return false};
 /* تاريخ ISO ← يوم/شهر/سنة (مثل عرضه في الجداول) */
 const dmy=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||'')?v.slice(8)+'/'+v.slice(5,7)+'/'+v.slice(0,4):v;
+/* ---------- الكود في عمود والاسم في عمود ----------
+   الشاشة تعرض «PRJ-1 · مطبخ غيث» في خانة واحدة (أو الاسم وتحته الكود) لتوفير المساحة؛ في Excel كل منهما عمود مستقل ليصلح للفلترة والبحث والربط بملفات أخرى.
+   يُطبَّق على كل الجداول من مكان واحد، فأي تقرير جديد يستفيد منه تلقائيًا. يُعرف الكود من: أدلة النظام المحمَّلة (D)، أو بادئته، أو شكل «كود · اسم».
+   رقم المستند المكتوب بجوار نص (مثل: المورد وتحته رقم طلب الشراء) ينفصل بنفس الطريقة. النصوص الحرة (البيان، الملاحظات…) لا تُقطَّع. */
+const ENT={PRJ:'المشروع',DEP:'الإدارة',ITM:'الصنف',WH:'المخزن',SUP:'المورد',CUS:'العميل',DNR:'المتبرع',EMP:'الموظف',VOL:'المتطوع',CMP:'الحملة',CHN:'القناة',EVT:'الفعالية',BEN:'المستفيد',PRG:'البرنامج',CC:'مركز التكلفة',CT:'العقد',BK:'الحساب البنكي',FA:'الأصل',BI:'بند الموازنة',DC:'تصنيف التبرع',PRD:'المنتج',WC:'مركز العمل',CE:'عنصر التكلفة',SVS:'الخدمة',ISP:'نوع الصرف'};
+const DOC={PR:'طلب الشراء',PO:'أمر التوريد',RFQ:'طلب عرض السعر',QUO:'عرض السعر',GRN:'إذن الاستلام',ISS:'إذن الصرف',REQ:'طلب الصرف',TRF:'التحويل',CNT:'الجرد',OPN:'الرصيد الافتتاحي',DNI:'استلام التبرع',PRT:'مرتجع المورد',PGR:'استلام الشراء',SRT:'مرتجع المبيعات',PINV:'فاتورة المورد',SINV:'فاتورة البيع',RCT:'التحصيل',RCP:'الإيصال',PAY:'السداد',JE:'القيد',ADV:'العهدة / السلفة',CHQ:'الشيك',TRN:'الحركة',BUD:'الموازنة',BREV:'تعديل الموازنة',AID:'المساعدة',DON:'التبرع',PLG:'التعهد',MO:'أمر الإنتاج',MEX:'مصروف الإنتاج',MIS:'صرف الإنتاج',MRT:'مرتجع الإنتاج',MFR:'استلام الإنتاج',QC:'فحص الجودة',LV:'طلب الإجازة',INK:'الصرف العيني'};
+const KEYL={projects:'المشروع',depts:'الإدارة',catalog:'الصنف',items:'الصنف',wh:'المخزن',whs:'المخزن',sup:'المورد',sups:'المورد',donors:'المتبرع',accounts:'الحساب',groups:'الحساب',payAccts:'الحساب',cash:'الحساب',cashAccts:'الحساب',revs:'الحساب',emps:'الموظف',custs:'العميل',campaigns:'الحملة',progs:'البرنامج',cc:'مركز التكلفة',boms:'المنتج',dcats:'تصنيف التبرع',events:'الفعالية'};
+const BR_='\u0001',nrm=v=>String(v==null?'':v).replace(/\s+/g,' ').trim(),low=v=>nrm(v).toLowerCase(),letter=/^[(«"]?[A-Za-z\u0621-\u064A]/;
+const NARR=/^(البيان|بيان|الملاحظات|ملاحظات|ملاحظة|التفاصيل|الوصف|السبب|الغرض|النص|المستند أو التفاصيل|سبب.*)$/;   // نص حر: لا يُفصل منه إلا سطر مستقل كله «كود · اسم»
+const CODEH=/^(ال)?(كود|رقم|مستند|مرجع|قيد|سند)(\s|$)/;   // عمود هو أصلًا كود أو رقم
+let KN=null;   // أدلة النظام وقت التصدير: كود ← الاسم ونوعه
+const known=()=>{if(KN)return KN;const by=new Map(),pn=new Map(),pc=new Map(),id=new Map(),sp=[];
+  const add=(x,l)=>{const c=nrm(x.code),n=nrm(x.name);if(!c||!n)return;const k=c.toLowerCase(),e={c,n,l:l||ENT[(/^([A-Za-z]+)-\d/.exec(c)||[])[1]]||''};
+    const o=by.get(k);if(!o)by.set(k,[e]);else if(!o.some(z=>z.n===n))e.l?o.unshift(e):o.push(e);if(l==='المشروع'){pn.set(low(n),e);pc.set(k,e);if(x.id)id.set(String(x.id),e)}if(/\s/.test(c)||l==='المشروع'||l==='الإدارة')sp.push(e)};
+  const walk=(x,key,d)=>{if(!x||typeof x!=='object'||d>3)return;if(Array.isArray(x)){if(x.length&&x[0]&&typeof x[0]==='object'&&x[0].code!==undefined&&x[0].name!==undefined)x.forEach(y=>y&&add(y,KEYL[key]));return}Object.keys(x).forEach(k=>walk(x[k],k,d+1))};
+  walk(D,'',0);sp.sort((a,b)=>b.c.length-a.c.length);return KN={by,pn,pc,id,sp}};
+// هل النص كود؟ يرجع {c الكود، n الاسم من الأدلة، l نوعه، d مستند}. نفس الكود قد يكون لأكثر من دليل (مشروع 12 وحساب 12): nm الاسم المكتوب بجواره، want النوع المتوقع
+const codeOf=(t,nm,want)=>{const L=known().by.get(low(t)),k=L&&((nm&&L.find(e=>low(nm).startsWith(low(e.n))))||(want&&L.find(e=>e.l===want))||L[0]);if(k)return{c:nrm(t),n:k.n,l:k.l};const m=/^([A-Za-z]{2,5})-\d[\w\/-]*$/.exec(t),p=m&&m[1].toUpperCase();return p&&(ENT[p]||DOC[p])?{c:t,n:'',l:ENT[p]||DOC[p],d:!ENT[p]}:null};
+const isN=t=>/^\d+$/.test(t);
+/* سطر واحد من الخانة ← {c, l, d, n: الاسم المكتوب بجوار الكود، kn: الاسم من الأدلة، pre: نص قبل الكود} أو null */
+const pair=(c,l,d,n,kn)=>({c,l,d,n:nrm(n),kn:kn||''});
+function segCode(g,nar,want){
+  g=nrm(g);if(!g)return null;let m,k;
+  // الخانة كلها كود
+  k=codeOf(g,'',want);if(k&&(!isN(g)||k.l===want))return pair(g,k.l,k.d,'',k.n);
+  // «كود · اسم»
+  const i=g.indexOf(' · ');
+  if(i>0){const a=nrm(g.slice(0,i)),b=nrm(g.slice(i+3));k=codeOf(a,b,want);
+    if(k&&(!isN(a)||low(b).startsWith(low(k.n))||a.length>3))return pair(a,k.l,k.d,b,k.n);
+    if(letter.test(b)){if(/^[1-9]\d{3,9}$/.test(a))return pair(a,'الحساب',false,b);if(/^(?=.*[A-Za-z])(?=.*\d)[\w\/.-]{2,24}$/.test(a))return pair(a,'',false,b)}
+    // «نص كود · اسم» مثل: حركة مباشرة على 11201 · المخزون
+    if(!nar&&(m=/^(.+)\s(\S+)$/.exec(a))&&(k=codeOf(m[2],b))&&low(b).startsWith(low(k.n||'\u0002')))return pair(m[2],k.l,k.d,m[1]+' '+b)}
+  // «كود اسم» بمسافة: لا يُقبل إلا لو الاسم هو اسم الكود فعلًا في الأدلة، أو كانت بادئة الكود معروفة
+  if((m=/^(\S+)\s+(?:[—–-]\s+)?(.+)$/.exec(g))&&(k=codeOf(m[1],m[2]))){if(k.n?low(m[2]).startsWith(low(k.n)):!nar&&!isN(m[1])&&letter.test(m[2]))return pair(m[1],k.l,k.d,m[2],k.n)}
+  if((k=known().sp.find(e=>low(g)===low(e.c+' '+e.n))))return pair(k.c,k.l,false,k.n,k.n);
+  if(nar)return null;
+  // «نص — كود» أو «نص: كود» أو «نص كود»
+  if((m=/^(.+?)\s*(?:\s[—–-]|:|\s)\s*\(?([A-Za-z]{2,5}-\d[\w\/-]*)\)?$/.exec(g))&&(k=codeOf(m[2])))return Object.assign(pair(m[2],k.l,k.d,'',k.n),{pre:/:/.test(g.slice(m[1].length,m[1].length+2))&&!k.d?'':nrm(m[1])});
+  return null;
+}
+const wantOf=h=>/حساب/.test(h)?'الحساب':/مشروع|قافلة/.test(h)?'المشروع':/إدارة|قسم|جهة/.test(h)?'الإدارة':'';
+function cellParts(v,h){
+  const nar=NARR.test(h),want=wantOf(h),o={x:[],k:[],first:''};
+  String(v).split(BR_).map(nrm).filter(Boolean).forEach(g=>{
+    // أكثر من كود في نفس السطر: «كود · اسم، كود · اسم»
+    const L=/[،,]\s/.test(g)?g.split(/[،,]\s+/).map(t=>segCode(t,true,want)):[];
+    const e=L.length>1&&L.every(z=>z&&z.l===L[0].l)?pair(L.map(z=>z.c).join('، '),L[0].l,L[0].d,L.map(z=>z.n||z.kn).join('، ')):segCode(g,nar,want);
+    if(!e||(nar&&!e.n)){o.first=o.first||'x';o.x.push(g);return}
+    if(e.pre){o.first=o.first||'x';o.x.push(e.pre)}o.first=o.first||'k';o.k.push(e)});
+  return o;
+}
+/* head: عناوين، rows: صفوف (نص قد يحوي فاصل سطر BR_، أو رقم/خلية جاهزة تمر كما هي) ← نفس الشكل بعد الفصل */
+function splitCols(head,rows){
+  const H=[],C=[],flat=v=>typeof v==='string'?v.split(BR_).map(nrm).filter(Boolean).join(' — '):v,taken=new Set(head.map(nrm));
+  const put=(h,vals)=>{H.push(h);C.push(vals)},name=(want,h)=>{let n=want;if(taken.has(n)||H.includes(n))n=want+' ('+h+')';return n};
+  head.forEach((h0,ci)=>{
+    const h=nrm(h0),col=rows.map(r=>r[ci]),same=()=>put(h0,col.map(flat));
+    if(/^(م|#)?$/.test(h)||/تاريخ|الوقت|هاتف|قومي/.test(h))return same();
+    const isP=/^(ال)?مشروع$/.test(h),K=known();
+    const P=col.map(v=>{if(typeof v!=='string'||!v||BLANK.test(v))return null;
+      // عمود المشروع: كوده واسمه معًا دائمًا، حتى لو الشاشة تعرض أحدهما فقط
+      if(isP){const e=K.pc.get(low(v))||K.pn.get(low(v))||K.id.get(nrm(v));if(e)return{x:[],k:[pair(e.c,'المشروع',false,'',e.n)],first:'k'}}
+      return cellParts(v,h)});
+    const all=P.flatMap(p=>p?p.k:[]);if(!all.length)return same();
+    const txtAny=P.some(p=>p&&p.x.length),named=e=>e.n||e.kn,mixed=P.some(p=>p&&p.k.length&&(p.x.length||p.k.some(e=>e.n)));
+    // عمود كله أكواد أو أرقام مستندات: يبقى كما هو (إلا كودًا نعرف اسمه في عمود عنوانه ليس «كود»)
+    if(!mixed&&(CODEH.test(h)||!all.some(e=>e.kn)))return same();
+    // الاسم له عموده في الجدول أصلًا («اسم المشروع»): هذا عمود الكود وحده
+    if(!mixed&&P.every((p,i)=>!p||(!p.x.length&&p.k.length===1&&p.k[0].l===all[0].l))&&taken.has('اسم '+all[0].l)){put('كود '+all[0].l,P.map((p,i)=>p&&p.k[0]?p.k[0].c:flat(col[i]??'')));return}
+    // كود المشروع له عموده في الجدول أصلًا
+    if(isP&&(taken.has('كود المشروع')||head.some((_,c)=>c!==ci&&P.every((p,i)=>!p||!p.k[0]||nrm(rows[i][c])===p.k[0].c))))return same();
+    // خانات بها أكثر من كيان مكوَّد: لكل نوع عموداه، وإلا عمود كود واحد
+    const many=P.some(p=>p&&p.k.length>1),slot=e=>many?(e.d?'#':'')+e.l:e.d?'#':'',keys=[];P.forEach(p=>p&&p.k.forEach(e=>{const s=slot(e);if(!keys.includes(s))keys.push(s)}));
+    const codeH=(L)=>{const ls=[...new Set(L.map(e=>e.l))],d=L.every(e=>e.d);return ls.length===1&&ls[0]?(d?'رقم ':'كود ')+ls[0]:d?'رقم المستند':'كود '+h};
+    // النص المكتوب مع الكود هو اسمه نفسه (اسم وتحته كوده)، أو شيء آخر له عموده (جهة وتحتها المشروع)
+    const own=(p,e)=>!e.n||(e.kn&&low(p.x[0]).startsWith(low(e.kn)));
+    const apart=keys.length>1||P.some(p=>p&&p.x.length&&p.k.length&&p.first==='x'&&!own(p,p.k[0]));
+    if(!apart){
+      const L=all,ent=L.some(e=>!e.d),cv=P.map(p=>p&&p.k[0]?p.k.map(e=>e.c).join('، '):''),nv=P.map((p,i)=>!p?flat(col[i]??''):p.x.length&&p.k[0]&&p.k[0].n&&p.first==='k'?[p.k[0].n].concat(p.x).join(' — '):p.x.length?p.x.concat(p.k[0]&&p.k[0].n&&!low(p.x[0]).startsWith(low(p.k[0].n))?[p.k[0].n]:[]).join(' — '):p.k[0]?named(p.k[0]):'');
+      if(CODEH.test(h)){put(h0,cv);put(name(ent?L[0].l||'الاسم':'البيان',h),nv);return}
+      const ch=name(codeH(L),h);if(ent){put(ch,cv);put(h0,nv)}else if(P.some(p=>p&&p.first==='k'&&p.k[0].n)){put(ch,cv);put(h0,nv)}else{put(h0,nv);put(ch,cv)}
+      return}
+    if(txtAny)put(h0,P.map((p,i)=>!p?flat(col[i]??''):p.x.concat(p.k.filter(e=>e.kn&&e.n&&e.n!==e.kn&&low(e.n).startsWith(low(e.kn))).map(e=>nrm(e.n.slice(e.kn.length).replace(/^\s*[—–·|-]+\s*/,'')))).filter(Boolean).join(' — ')));
+    keys.forEach((s,si)=>{const E=P.map(p=>p&&p.k.find(e=>slot(e)===s)||null),L=E.filter(Boolean);
+      put(name(codeH(L),h),E.map(e=>e?e.c:''));
+      if(L.some(named))put(!txtAny&&!si?h0:name(L[0].l||h,h),E.map(e=>!e?'':e.kn&&low(e.n).startsWith(low(e.kn))?e.kn:named(e)))});
+  });
+  return{head:H,rows:rows.map((_,i)=>C.map(c=>c[i]))};
+}
 function typeCols(head,body){
   // body: مصفوفة صفوف نصية. تُعتبر العمود رقميًا إن كانت كل خلاياه الممتلئة أرقامًا وعنوانه ليس كودًا/تاريخًا/هاتفًا
   return head.map((h,c)=>{
@@ -104,10 +193,11 @@ function typeCols(head,body){
 function tableSheet(t,title,meta){
   const ths=[...t.querySelectorAll('thead th')];
   const keep=[];ths.forEach((th,i)=>{const h=txt(th);if(h&&h!=='إجراءات')keep.push(i)});
-  const head=keep.map(i=>txt(ths[i]));
+  const head0=keep.map(i=>txt(ths[i]));
   const trs=[...t.querySelectorAll('tbody tr')].filter(r=>!rowOff(r)&&r.children.length===ths.length);
   let sn=0;const kb=keep.find(i=>!ths[i].classList.contains('sq'));
-  const body=trs.map(r=>{const sq=r.querySelector('td.sq');if(sq)sn++;return{t:keep.map(i=>ths[i].classList.contains('sq')?(sq?String(sn):''):txt(r.children[i])),b:(()=>{const c=r.children[kb],b=c&&c.querySelector('b');return !!(b&&txt(b)===txt(c))})()}});
+  const body=trs.map(r=>{const sq=r.querySelector('td.sq');if(sq)sn++;return{t:keep.map(i=>ths[i].classList.contains('sq')?(sq?String(sn):''):txt(r.children[i],BR_)),b:(()=>{const c=r.children[kb],b=c&&c.querySelector('b');return !!(b&&txt(b)===txt(c))})()}});
+  const sp=splitCols(head0,body.map(r=>r.t)),head=sp.head;body.forEach((r,i)=>{r.t=sp.rows[i]});
   const ty=typeCols(head,body);
   const rows=[];
   rows.push([{v:title,t:true}]);
@@ -138,7 +228,7 @@ function filterMeta(){
 }
 /* o (اختياري): {title: عنوان للجداول التي بلا عنوان h3، meta: أسطر معايير إضافية} — يمرّرها مزوّد الشاشة XLV[view] */
 function viewSheets(o){
-  o=o||{};tblAll($('#v')); // الجداول الطويلة تُكمَل قبل التصدير
+  o=o||{};KN=null;tblAll($('#v')); // الجداول الطويلة تُكمَل قبل التصدير
   const sheets=[],mt=(($('#mods .on')||{}).textContent||'').trim(),vt=(($('#nav .on')||{}).textContent||'').trim(),tt=o.title||vt;
   const meta=[orgLine()].concat(filterMeta(),o.meta||[]);
   // التصدير يشمل ما هو ظاهر على الشاشة فقط: لا بطاقات ولا جداول داخل تبويب/حاوية مخفية
@@ -176,22 +266,26 @@ A.xl=async()=>{
 
 /* ---------- تصدير مستند طباعة (فاتورة/إذن/قيد) ---------- */
 function docSheet(html,title){
-  const box=document.createElement('div');box.innerHTML=html;tblAll(box);
+  KN=null;const box=document.createElement('div');box.innerHTML=html;tblAll(box);
   const rows=[],T=(el)=>txt(el);
   const t=box.querySelector('.h .t'),org=box.querySelector('.h h1');
   rows.push([{v:title||(t?T(t):'مستند'),t:true}]);
   rows.push([(org?T(org):S().org)+' — تاريخ التصدير: '+today()]);
   rows.push([]);
-  const pair=p=>{const b=p.querySelector('b');if(b){const l=T(b).replace(/[:：]\s*$/,'');const c=p.cloneNode(true);c.querySelector('b').remove();rows.push([{v:l,b:true},T(c)])}else if(T(p))rows.push([T(p)])};
+  const val=(l,v)=>{v=nrm(v);const e=v&&!/تاريخ|هاتف|الفترة/.test(l)?segCode(v,true,wantOf(l)):null,n=e&&(e.n||e.kn);rows.push(e&&n&&!CODEH.test(l)?[{v:l,b:true},e.c,n]:[{v:l,b:true},v])};
+  const prs=p=>{const B=[...p.querySelectorAll('b')].filter(b=>/[:：]\s*$/.test(T(b)));
+    // فقرة فيها أكثر من «عنوان: قيمة»: لكل واحد صفه
+    if(B.length>1){const c=p.cloneNode(true);[...c.querySelectorAll('b')].filter(b=>/[:：]\s*$/.test(T(b))).forEach(b=>b.replaceWith('\u0003'+T(b)+'\u0004'));T(c).split('\u0003').forEach((x,i)=>{x=x.replace(/^\s*[|—]\s*|\s*[|—]\s*$/g,'').trim();if(!x)return;const k=x.indexOf('\u0004');if(k<0)rows.push([x]);else val(x.slice(0,k).replace(/[:：]\s*$/,'').trim(),x.slice(k+1).replace(/\s*[|—]\s*$/,''))});return}
+    const b=p.querySelector('b');if(b){const c=p.cloneNode(true);c.querySelector('b').remove();val(T(b).replace(/[:：]\s*$/,''),T(c))}else if(T(p))rows.push([T(p)])};
   [...box.children].forEach(el=>{
     if(el.classList.contains('h')||el.classList.contains('sg')||el.classList.contains('ft'))return;
     if(el.classList.contains('g')){
-      [...el.children].forEach(g=>{const h=g.querySelector('h4');if(h)rows.push([{v:T(h),b:true}]);g.querySelectorAll('p').forEach(pair)});rows.push([]);return}
+      [...el.children].forEach(g=>{const h=g.querySelector('h4');if(h)rows.push([{v:T(h),b:true}]);g.querySelectorAll('p').forEach(prs)});rows.push([]);return}
     if(el.tagName==='TABLE'){
       const s=tableSheet(el,'');rows.push(...s.rows.slice(s.headerRow-1));rows.push([]);return}
     if(el.classList.contains('tt')){
-      el.querySelectorAll('p').forEach(p=>{const sp=p.querySelectorAll('span');if(sp.length>=2){const v=T(sp[1]);rows.push([{v:T(sp[0]),b:true},NUM.test(v)?{v:toNum(v),m:true,b:true}:v])}else pair(p)});rows.push([]);return}
-    if(el.tagName==='P')pair(el);
+      el.querySelectorAll('p').forEach(p=>{const sp=p.querySelectorAll('span');if(sp.length>=2){const v=T(sp[1]);rows.push([{v:T(sp[0]),b:true},NUM.test(v)?{v:toNum(v),m:true,b:true}:v])}else prs(p)});rows.push([]);return}
+    if(el.tagName==='P')prs(el);
     else if(T(el))rows.push([T(el)]);
   });
   return{name:(title||'مستند').slice(0,31),rows,headerRow:0};
@@ -207,9 +301,9 @@ window.docOut=(html,title,x)=>{
 
 /* ---------- تصدير كل البيانات (مدير النظام) ---------- */
 window.xlTables=(j,label)=>{
-  const sheets=j.tables.map(t=>{
-    const rows=[[{v:t.name,t:true}],[orgLine()],[],t.cols.map(c=>({v:c,h:true}))];
-    t.rows.forEach(r=>rows.push(r.map(v=>{
+  KN=null;const sheets=j.tables.map(t=>{const x=splitCols(t.cols,t.rows);
+    const rows=[[{v:t.name,t:true}],[orgLine()],[],x.head.map(c=>({v:c,h:true}))];
+    x.rows.forEach(r=>rows.push(r.map(v=>{
       if(typeof v==='number')return{v,m:false};
       if(typeof v==='string'&&/^-?\d+(\.\d+)?$/.test(v)&&!/^0\d/.test(v)&&v.length<16)return{v:+v};
       return v===undefined||v===null?'':v;
@@ -221,9 +315,9 @@ window.xlTables=(j,label)=>{
 A.xall=async()=>{
   try{
     const j=await api('exportAll');
-    const sheets=j.tables.map(t=>{
-      const rows=[[{v:t.name,t:true}],[orgLine()],[],t.cols.map(c=>({v:c,h:true}))];
-      t.rows.forEach(r=>rows.push(r.map(v=>{
+    KN=null;const sheets=j.tables.map(t=>{const x=splitCols(t.cols,t.rows);
+      const rows=[[{v:t.name,t:true}],[orgLine()],[],x.head.map(c=>({v:c,h:true}))];
+      x.rows.forEach(r=>rows.push(r.map(v=>{
         if(typeof v==='number')return{v,m:false};
         if(typeof v==='string'&&/^-?\d+(\.\d+)?$/.test(v)&&!/^0\d/.test(v)&&v.length<16)return{v:+v};
         return v===undefined||v===null?'':v;
