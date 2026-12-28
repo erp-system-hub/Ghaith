@@ -24,11 +24,13 @@ A.nbn=i=>{const x=i?bO(i):{st:'نشط'};
 A.bhs=i=>{const b=bO(i),L=BN().aid.filter(a=>a.ben==i);mdl('سجل مساعدات: '+b.name,tbl(['الرقم','التاريخ','البرنامج','النوع','المبلغ/القيمة','الحالة'],L.map(a=>[esc(a.no),esc(a.date),esc(pN(a.prog)),esc(a.kind),f(a.amount),st(a.st)]))+`<div class="full mu">إجمالي المصروف: <b>${f(L.filter(a=>a.st==='مصروف').reduce((s,a)=>s+a.amount,0))}</b></div>`,null)};
 
 const EVL=()=>BN().events||[];
+// المشروعات النهائية التي يصح الصرف عليها لبرنامج: مشروعات قافلته أو مشروعه، والرئيسي منها يُستبدل بفروعه
+window.progProjs=(pr,evId)=>{const e=EVL().find(z=>z.id==((pr&&pr.event)||evId||'')),L=e?e.projs:(pr&&pr.proj?[pr.proj]:[]);return [...new Set(L.flatMap(c=>{const q=pjf(c);return q&&pjKids(q.id).length?pjLeaves(q).map(x=>x.code):[q?q.code:c]}))]};
 const evN=id=>{const e=EVL().find(z=>z.id==id);return e?e.kind+' · '+e.code+' · '+e.name:(id?'؟':'—')};
 const evOpts=(cur)=>[['','— بدون قافلة / حدث —']].concat(EVL().filter(e=>e.st!=='مقفل'||e.id==cur).map(e=>[e.id,e.kind+' · '+e.code+' · '+e.name]));
 V.b_prog=()=>{const L=BN().progs;
-  return head('برامج المساعدات',isM()?'npg':'','+ برنامج')+`<div class="box">${tbl(['الكود','البرنامج','القافلة / الحدث','المشروع','الموازنة','المعتمد/المصروف','المتبقي','الفترة','الحالة',''],L.map(p=>[esc(p.code),`<b>${esc(p.name)}</b>`,esc(evN(p.event)),esc(p.proj||'—'),p.budget?f(p.budget):'بلا سقف',f(p.used),p.budget?f(p.budget-p.used):'—',esc((p.start||'')+(p.end?' ← '+p.end:'')),st(p.st),isM()?btn('npg',p.id,'تعديل','o')+btn('dprg',p.id,'حذف','r'):'']))}</div>`};
-A.npg=i=>{const x=i?pO(i):{st:'جاري'};mdl(i?'تعديل برنامج':'برنامج جديد',fld('اسم البرنامج','name',x.name,'text','full')+sel('القافلة / الحدث (اختياري — تحدد مشاريع الصرف)','event',evOpts(x.event),x.event||'','full')+fld('المشروع (كود) — اتركه فارغًا لو للقافلة عدة مشاريع تُختار عند الصرف','proj',x.proj)+fld('سقف الموازنة (0 = بلا سقف)','budget',x.budget,'number')+fld('من','start',x.start,'date')+fld('إلى','end',x.end,'date')+sel('الحالة','st',opt(['جاري','مغلق']),x.st)+fld('ملاحظات','note',x.note,'text','full'),()=>{const o=rd();if(i){o.id=i;o.ver=x.ver}return run('saveProg',o,'تم الحفظ')})};
+  return head('برامج المساعدات',isM()?'npg':'','+ برنامج')+`<div class="box">${tbl(['الكود','البرنامج','القافلة / الحدث','المشروع','الموازنة','المعتمد/المصروف','المتبقي','الفترة','الحالة',''],L.map(p=>[esc(p.code),`<b>${esc(p.name)}</b>`,esc(evN(p.event)),esc(pjl(p.proj)||'—'),p.budget?f(p.budget):'بلا سقف',f(p.used),p.budget?f(p.budget-p.used):'—',esc((p.start||'')+(p.end?' ← '+p.end:'')),st(p.st),isM()?btn('npg',p.id,'تعديل','o')+btn('dprg',p.id,'حذف','r'):'']))}</div>`};
+A.npg=i=>{const x=i?pO(i):{st:'جاري'};mdl(i?'تعديل برنامج':'برنامج جديد',fld('اسم البرنامج','name',x.name,'text','full')+sel('القافلة / الحدث (اختياري — تحدد مشاريع الصرف)','event',evOpts(x.event),x.event||'','full')+psl('المشروع (اتركه فارغًا لو للقافلة عدة مشاريع تُختار عند الصرف)',x.proj)+fld('سقف الموازنة (0 = بلا سقف)','budget',x.budget,'number')+fld('من','start',x.start,'date')+fld('إلى','end',x.end,'date')+sel('الحالة','st',opt(['جاري','مغلق']),x.st)+fld('ملاحظات','note',x.note,'text','full'),()=>{const o=rd();if(i){o.id=i;o.ver=x.ver}return run('saveProg',o,'تم الحفظ')})};
 A.dprg=async i=>{if(await ask('حذف البرنامج؟'))run('delProg',{id:i},'تم الحذف')};
 
 V.b_aid=()=>{const L=BN().aid;
@@ -53,9 +55,9 @@ const aidSync=()=>{const m=$('#m');if(!m||!m.querySelector('#adamt'))return;
   if(pr&&!evId)h+=sel('القافلة / الحدث (اختياري)','event',evOpts(cur||''),cur||'');
   else if(ev)h+=`<div class="mu">القافلة: <b>${esc(evN(ev.id))}</b></div>`;
   const ee=ev||evs.find(e=>e.id==cur);
-  const pj=ee?ee.projs:(pr&&pr.proj?[pr.proj]:[]);
-  if(pj.length>1)h+=sel('المشروع (من مشاريع القافلة)','proj',[['','— اختر المشروع —']].concat(pj.map(c=>[c,c])),pj.includes(curP)?curP:'');
-  else if(pj.length===1)h+=`<div class="mu">المشروع: <b>${esc(pj[0])}</b></div>`;
+  const pj=progProjs(pr,ee&&ee.id);
+  if(pj.length>1)h+=sel(ee?'المشروع (من مشاريع القافلة)':'المشروع (من فروع مشروع البرنامج)','proj',[['','— اختر المشروع —']].concat(pj.map(c=>[c,pjl(c)])),pj.includes(curP)?curP:'');
+  else if(pj.length===1)h+=`<div class="mu">المشروع: <b>${esc(pjl(pj[0]))}</b></div>`;
   if(box.dataset.sig!==h){box.dataset.sig=h;box.innerHTML=h;if(typeof ssScan==='function')ssScan(box)}};
 dlg.addEventListener('change',e=>{if(e.target&&e.target.name&&['kind','prog','event'].includes(e.target.name)&&$('#adamt'))aidSync()});
 const _nad2=A.nad2;A.nad2=i=>{_nad2(i);setTimeout(aidSync,0)};

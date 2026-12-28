@@ -132,7 +132,7 @@ const repView=()=>{
    +`<div class="box" style="display:flex;gap:6px;flex-wrap:wrap;align-items:end">`
    +`<label>تجميع حسب <select onchange="ikF('by',this.value)">${R.dims.map(d=>`<option value="${d.k}"${d.k===q.by?' selected':''}>${esc(d.l)}</option>`).join('')}</select></label>`
    +`<label>من <input type="date" value="${esc(q.from)}" onchange="ikF('from',this.value)"></label><label>إلى <input type="date" value="${esc(q.to)}" onchange="ikF('to',this.value)"></label>`
-   +o(T.projs,'proj','كل المشاريع')+o(T.cmps,'cmp','كل المبادرات')+o(T.events,'event','كل الأحداث')+(T.canBen?o(T.bens,'ben','كل المستفيدين'):'')+o(T.types,'type','كل الأنواع')+`</div>`
+   +o(pjFOpts().map(p=>({id:p[0],name:p[1]})),'proj','كل المشاريع')+o(T.cmps,'cmp','كل المبادرات')+o(T.events,'event','كل الأحداث')+(T.canBen?o(T.bens,'ben','كل المستفيدين'):'')+o(T.types,'type','كل الأنواع')+`</div>`
    +`<div class="cards"><div class="card"><div class="mu">عدد العمليات</div><b>${R.count}</b></div><div class="card"><div class="mu">إجمالي القيمة</div><b>${f(R.total)}</b></div></div>`
    +`<div class="box">${tbl([(R.dims.find(d=>d.k===R.by)||{}).l||'',R.by==='item'?'الكمية':'عدد العمليات','القيمة','النسبة'],R.rows.map(x=>[esc(x.label),R.by==='item'?x.qty:x.n,f(x.value),R.total?(x.value/R.total*100).toFixed(1)+'%':'—']))}</div>`
    +`<div class="box"><b>التفاصيل</b>${tbl(['الرقم','التاريخ','النوع','المشروع','المبادرة','الحدث / القافلة','المستفيد','القيمة'],R.detail.map(x=>[esc(x.no),esc(x.date),esc(x.typeName),esc(x.projName||'—'),esc(x.cmpName||'—'),esc(x.eventName||'—'),esc(x.benName||'—'),f(x.value)]))}</div>`};

@@ -16,7 +16,7 @@ let DM=null,DMT=0;
 window.addEventListener('svc-changed',()=>{DMT=0});
 const dimsLoad=async()=>{if(DM&&Date.now()-DMT<60000)return;DMT=Date.now();try{DM=await api('invDims')}catch(e){DM=DM||{}}};
 const dopt=(k,cur)=>'<option value="">— بدون —</option>'+((DM&&DM[k])||[]).map(x=>`<option value="${esc(x.id)}"${x.id==cur?' selected':''}>${esc(x.name)}</option>`).join('');
-const pOpt=cur=>'<option value="">— بدون —</option>'+(AC().projects||[]).filter(p=>p.active||p.id==cur).map(p=>`<option value="${esc(p.id)}"${p.id==cur?' selected':''}>${esc(p.code+' · '+p.name)}</option>`).join('');
+const pOpt=cur=>'<option value="">— بدون —</option>'+optH(pjOpts(cur,'id'),cur);
 const kvt=(a,b,c,d)=>`<div class="g"><div>${a}</div><div>${b}</div></div>`;
 const P=(l,t)=>t?`<p><b>${l}:</b> ${esc(t)}</p>`:'';
 

@@ -107,8 +107,27 @@ var ssOpen=null;
 const PJ=()=>D.projects||[];
 // دور الحساب في النظام: عمود sys قد يحمل أكثر من دور مفصولة بفاصلة، و«~» تعني حسابًا إضافيًا للدور بشرط
 const sysHas=(a,k)=>!!a&&(','+String(a.sys||'').replace(/~/g,'')+',').includes(','+k+',');
-const pjf=v=>{v=String(v||'').trim().toLowerCase();return v?PJ().find(p=>p.code.toLowerCase()===v||p.name.trim().toLowerCase()===v):null};
-const pjl=v=>{if(!v)return '';const p=pjf(v);return p?p.code+' · '+p.name:v};
+/* ---------- شجرة المشروعات ----------
+   المشروع الرئيسي (parent فارغ) تحته مشروعات فرعية، والفرعي قد يكون تحته فروع. التسجيل على النهائي (آخر مستوى) فقط: pjOpts / psl.
+   الفلاتر والتقارير تعرض الشجرة كلها، واختيار الرئيسي فيها يشمل فروعه: pjFOpts / pslF. الموازنات للرئيسي فقط (قائمتها من الخادم) */
+let PJC={L:null};
+const pjT=()=>{const L=PJ();if(PJC.L===L)return PJC;const by={},key={},kids={},low=v=>String(v||'').trim().toLowerCase();L.forEach(p=>{by[p.id]=p});L.forEach(p=>{key[low(p.code)]=key[low(p.code)]||p});L.forEach(p=>{const k=low(p.name);key[k]=key[k]||p});
+  L.forEach(p=>{const k=p.parent&&p.parent!==p.id&&by[p.parent]?p.parent:'';(kids[k]=kids[k]||[]).push(p)});return PJC={L,by,key,kids}};
+const pjf=v=>{v=String(v||'').trim();return v?pjT().key[v.toLowerCase()]||pjT().by[v]||null:null};
+const pjKids=id=>pjT().kids[id||'']||[],pjUp=p=>{const T=pjT(),o=[];while(p&&!o.includes(p)){o.push(p);p=p.parent?T.by[p.parent]:null}return o},pjRoot=p=>pjUp(p).pop();
+const pjOn=p=>pjUp(p).every(x=>x.active),pjPath=(p,n=0)=>pjUp(p).reverse().slice(n).map(x=>x.name).join(' › ');
+const pjSort=L=>L.slice().sort((a,b)=>a.code.localeCompare(b.code,'en',{numeric:true}));
+// الشجرة مرتبة: [المشروع، عمقه]
+const pjTree=()=>{const o=[],w=(id,d)=>pjSort(pjKids(id)).forEach(p=>{o.push([p,d]);if(d<9)w(p.id,d+1)});w('',0);return o};
+// المشروع وكل ما تحته، والنهائي الفعّال منها، وهل المشروع v هو a أو فرع تحته
+const pjSub=p=>[p].concat(...pjKids(p.id).map(pjSub)),pjLeaves=p=>pjSub(p).filter(x=>!pjKids(x.id).length&&pjOn(x));
+const pjIn=(v,a)=>{const p=pjf(v),q=pjf(a);return !!p&&!!q&&pjUp(p).includes(q)};
+const pjl=v=>{if(!v)return '';const p=pjf(v);return p?p.code+' · '+pjPath(p):v};
+/* اختيارات التسجيل: المشروعات النهائية الفعّالة، والفروع مجمّعة تحت اسم مشروعها الرئيسي. القيمة المسجلة من قبل تبقى ظاهرة ولو لم تعد تصلح لتسجيل جديد */
+const pjOpts=(cur,k='code',ok)=>{const L=[],G={},c=pjf(cur);let seen=!c;pjTree().forEach(([p,d])=>{if(pjKids(p.id).length||!pjOn(p)||(ok&&!ok(p)))return;if(p===c)seen=true;if(!d){L.push([p[k],p.code+' · '+p.name]);return}
+    const r=pjRoot(p);if(!G[r.id])L.push(G[r.id]={g:r.code+' · '+r.name,o:[]});G[r.id].o.push([p[k],p.code+' · '+pjPath(p,1)])});
+  if(!seen)L.unshift([c[k],c.code+' · '+pjPath(c)+(pjKids(c.id).length?' (رئيسي)':pjOn(c)?'':' (موقوف)')]);return L};
+const pjFOpts=(k='code',ok)=>pjTree().filter(([p])=>!ok||ok(p)).map(([p,d])=>[p[k],'↳ '.repeat(d)+p.code+' · '+p.name+(pjKids(p.id).length?' (بكل فروعه)':'')]);
 const RO_OK=['vct','ctRe','bell','nt','ntall','attGet','attRef','go','mod','out','pw','ref','xl','card','vd','vpo','vpr','vje','vje2','pd','pdx','pp','ppx','pje','pjex','glRun','glPr','tbRun','tbPr','repRun','repPr','repT','rec','chk','vdn','qdb','dst','dstp','dstx','rcp','rcpx','drRun','drPr','dgo','bkSt','bkStRun','bkStX','bkStP','bkKind','bkRe','cTg','cTy','cLv','cGl','mMd','ccRun','ccT','ccP','ccX','ccS','qsh','home','cmd','sbt','bell','qk','jump',
   // عرض وطباعة وتقارير وتنقل: لا تكتب شيئًا، فتبقى متاحة لمن تابه «اطلاع فقط»
   'ng','prof','thm','myacc','itab','uxv','chtb','hmM','hmC','jrun','jrst','jxl','glX','sstf','sstm','sstp','sstx','sst','wad','apre','aptab','apk','ahref','brun2','bhs','apv','bgre','rpgo','rppr','rpxl','bddr','bdv','bdpr','bdxl','rvv','cSn','cOp','rcO','rcB','simR','mrO','mrT','mrB','vmo','vbm','vmx','dimPre','dimRun','dpg','dstf','dstm','evr','vev','f2r','brep','estp','estx','fari','estmh','estm','pyx','pslA','vem','psl','vrn','cardf','cardm','cardd','cardb','isub','pis','vis','cardp','cardx','mSh','pmo','ryP','mpRun','mpP','scM','vqc','pqc','atR','atX','pquo','xquo','psrt','mps','vquo','vsrt','ppip','ppix','vpi','rfv','vgr','grpt','ppr','pprx','vsup','cstf','cstm','cstp','cstx','psip','psix','srun','aar','srp','srx','cst','vsi','ltH','svre'];
@@ -124,7 +143,9 @@ const dsl=(l,v,c='',nm='dept',nodef)=>{
 const psl=(l,v,c='',none='— بدون مشروع —')=>{
   if(!PJ().length)return `<div class="${c}"><label>${l}</label><input name="proj" type="text" value="${esc(v||'')}"><small class="mu">لم يُعرَّف دليل مشاريع بعد (الإدارة ← المشاريع)</small></div>`;
   const p=pjf(v),cur=p?p.code:(v||'');
-  return `<div class="${c}"><label>${l}</label><select name="proj"><option value="">${none}</option>${PJ().filter(x=>x.active||x.code===cur).map(x=>`<option value="${esc(x.code)}"${x.code===cur?' selected':''}>${esc(x.code+' · '+x.name)}</option>`).join('')}${v&&!p?`<option value="${esc(v)}" selected>${esc(v)} (غير مُكوَّد)</option>`:''}</select></div>`};
+  return `<div class="${c}"><label>${l}</label><select name="proj"><option value="">${none}</option>${optH(pjOpts(cur),cur)}${v&&!p?`<option value="${esc(v)}" selected>${esc(v)} (غير مُكوَّد)</option>`:''}</select></div>`};
+// اختيار المشروع كفلتر في التقارير: أي مستوى، والرئيسي يشمل فروعه
+const pslF=(l,v,c='',none='كل المشروعات')=>sel(l,'proj',[['',none]].concat(pjFOpts()),(pjf(v)||{}).code||v||'',c);
 const dlg=$('#m'),R=()=>D.user.role,is=(...r)=>r.includes(R()),ir=()=>D.user.inv,iis=(...r)=>r.includes(ir());
 const S=()=>D.settings;
 /* ---------- هوية شاشة الدخول (الاسم والشعار والألوان وصورة الواجهة) ----------
@@ -412,7 +433,9 @@ const STC=(()=>{const m={},add=(k,a)=>a.split('|').forEach(x=>{m[x]=k});
   add('er','مرفوض|مرفوضة|ملغي|ملغاة|معكوس|موقوف|موقوفة|معطّل|منتهي|منتهية|مرتد|مستبعد|كمية|غائب|نافد|منتهي الصلاحية|محظور|راكد|نفد|عاجل جدًا');return m})();
 const st=(x,k)=>{const s=k||STC[String(x).trim()];return `<span class="st"${s?` data-s="${s}"`:''}>${esc(x)}</span>`};
 const fld=(l,n,v='',t='text',c='')=>`<div class="${c}"><label>${l}</label>${t=='ta'?`<textarea name="${n}" rows="2">${esc(v)}</textarea>`:`<input name="${n}" type="${t}" value="${esc(v)}">`}</div>`;
-const sel=(l,n,o,v,c='')=>`<div class="${c}"><label>${l}</label><select name="${n}">${o.map(x=>`<option value="${esc(x[0])}"${x[0]==v?' selected':''}>${esc(x[1])}</option>`).join('')}</select></div>`;
+// عناصر القائمة: [القيمة، النص]، أو مجموعة {g:اسمها،o:[...]}
+const optH=(o,v)=>o.map(x=>x.o?`<optgroup label="${esc(x.g)}" data-g>${optH(x.o,v)}</optgroup>`:`<option value="${esc(x[0])}"${x[0]==v?' selected':''}>${esc(x[1])}</option>`).join('');
+const sel=(l,n,o,v,c='')=>`<div class="${c}"><label>${l}</label><select name="${n}">${optH(o,v)}</select></div>`;
 const rd=(r='#m')=>{const o={};$$(r+' [name]').forEach(e=>o[e.name]=e.value);return o};
 const kv=(l,v)=>`<div class="kvw"><label>${l}</label><div class="kvv">${esc(v)||'—'}</div></div>`;
 // عنوان قسم داخل نموذج، ونسبة تقدّم، وشريط أفقي للمقارنة
@@ -680,14 +703,21 @@ A.ndp=i=>{const x=i?DP().find(p=>p.id==i):{active:true};
   if(i&&(D.deptUse||{})[i])$('#m [name=code]').readOnly=true;
 };
 A.ndpn=n=>{A.ndp('');setTimeout(()=>{const e=$('#m [name=name]');if(e)e.value=n},0)};
-V.a_proj=()=>{const L=PJ(),leg=D.projLegacy||[];
-  return head('دليل المشاريع (التكويد)','nprj','+ مشروع جديد')+`<div class="box">${tbl(['الكود','اسم المشروع','الممول / الجهة المانحة','من','إلى','مستندات/قيود','الحالة','إجراءات'],L.map(p=>[`<b>${esc(p.code)}</b>`,esc(p.name),esc(p.funder),esc(p.start),esc(p.end),(D.projUse||{})[p.id]||0,st(p.active?'نشط':'موقوف'),btn('nprj',p.id,'تعديل','o')]))}</div>
+/* صف مشروع في الشجرة: المسافة حسب المستوى، ونوعه (رئيسي / فرعي نهائي) */
+const pjCell=(p,d)=>`<span class="pjx" style="--d:${d}">${d?'<i>↳ </i>':''}${pjKids(p.id).length||!d?`<b>${esc(p.name)}</b>`:esc(p.name)}</span>`;
+const pjKind=(p,d)=>{const n=pjKids(p.id).length,t=n===1?'فرع واحد':n===2?'فرعان':n<11?n+' فروع':n+' فرعًا';return n?st((d?'فرعي':'رئيسي')+' · '+t,'in'):st(d?'فرعي نهائي':'رئيسي بلا فروع','ok')};
+V.a_proj=()=>{const T=pjTree(),leg=D.projLegacy||[],U=D.projUse||{},all=p=>pjSub(p).reduce((s,x)=>s+(U[x.id]||0),0);
+  return head('دليل المشاريع (التكويد)','nprj','+ مشروع رئيسي')+`<div class="box">${tbl(['الكود','اسم المشروع','المستوى','الممول / الجهة المانحة','من','إلى','مستندات/قيود','الحالة','إجراءات'],T.map(([p,d])=>[`<b>${esc(p.code)}</b>`,pjCell(p,d),pjKind(p,d),esc(p.funder),esc(p.start),esc(p.end),all(p)+(pjKids(p.id).length&&U[p.id]?`<br><small class="mu">منها ${U[p.id]} عليه مباشرة</small>`:''),st(p.active?(pjOn(p)?'نشط':'موقوف مع الرئيسي'):'موقوف',pjOn(p)?'ok':'er'),btn('nprj',p.id,'تعديل','o')+(d<4&&pjOn(p)?btn('nsub',p.id,'+ فرعي','g'):'')]))}</div><p class="mu">التسجيل في كل المديولات على المشروع النهائي فقط (آخر مستوى). الموازنات على المشروع الرئيسي، ويدخل فيها كل ما سُجّل على فروعه.</p>
 `+
 (leg.length?`<div class="box"><h3>مشاريع مكتوبة يدويًا قبل التكويد</h3><p class="mu">هذه أسماء كُتبت نصًا في مستندات قديمة ولا تطابق أي مشروع في الدليل. أنشئ لها مشروعًا بنفس الاسم لتُربط تلقائيًا.</p>${tbl(['الاسم المكتوب','عدد المستندات',''],leg.map(x=>[esc(x.name),x.n,btn('nprjn',x.name,'إنشاء مشروع بهذا الاسم','o')]))}</div>`:'')};
-A.nprj=i=>{const x=i?PJ().find(p=>p.id==i):{active:true};
-  mdl(i?'تعديل مشروع':'مشروع جديد',fld(i&&(D.projUse||{})[i]?'كود المشروع (مقفل: عليه مستندات)':'كود المشروع (اتركه فارغًا للترقيم التلقائي PRJ-001)','code',x.code||'','text')+fld('اسم المشروع','name',x.name,'text','full')+fld('الممول / الجهة المانحة','funder',x.funder,'text','full')+fld('تاريخ البداية','start',x.start||'','date')+fld('تاريخ النهاية','end',x.end||'','date')+((D.cc||[]).length?sel('مركز التكلفة الافتراضي (تَرِثه قيود المشروع)','cc',[['','— بدون —']].concat((D.cc||[]).filter(c=>c.active||c.id==x.cc).map(c=>[c.id,c.code+' · '+c.name])),x.cc||'','full'):'')+fld('ملاحظات','note',x.note||'','ta','full')+(i?sel('الحالة','active',[['true','نشط'],['false','موقوف']],x.active?'true':'false'):''),
+A.nsub=i=>A.nprj('',i);
+A.nprj=(i,par)=>{const x=i?PJ().find(p=>p.id==i):{active:true,parent:par||''},self=i?pjSub(x):[],up=x.parent?pjf(x.parent):null;
+  mdl(i?'تعديل مشروع':up?'مشروع فرعي تحت '+up.name:'مشروع جديد',sel('المشروع الرئيسي','parent',[['','— بدون: هذا مشروع رئيسي —']].concat(pjTree().filter(([p,d])=>d<4&&!self.includes(p)&&(pjOn(p)||p.id===x.parent)).map(([p,d])=>[p.id,'↳ '.repeat(d)+p.code+' · '+p.name])),x.parent||'','full')+'<div class="full nt w" id="prn" hidden></div>'+fld(i&&(D.projUse||{})[i]?'كود المشروع (مقفل: عليه مستندات)':'كود المشروع (اتركه فارغًا للترقيم التلقائي)','code',x.code||'','text')+fld('اسم المشروع','name',x.name,'text','full')+fld('الممول / الجهة المانحة','funder',x.funder,'text','full')+fld('تاريخ البداية','start',x.start||'','date')+fld('تاريخ النهاية','end',x.end||'','date')+((D.cc||[]).length?sel('مركز التكلفة الافتراضي (تَرِثه قيود المشروع)','cc',[['','— بدون —']].concat((D.cc||[]).filter(c=>c.active||c.id==x.cc).map(c=>[c.id,c.code+' · '+c.name])),x.cc||'','full'):'')+fld('ملاحظات','note',x.note||'','ta','full')+(i?sel('الحالة','active',[['true','نشط'],['false','موقوف']],x.active?'true':'false'):''),
   ()=>run('saveProj',{...rd(),id:i||undefined},'تم حفظ المشروع'));
   if(i&&(D.projUse||{})[i])$('#m [name=code]').readOnly=true;
+  // ما يتغير حسب الرئيسي المختار: شكل الكود التلقائي، والممول الموروث
+  const S=$('#m [name=parent]'),sy=()=>{const q=pjf(S.value),inh=q?(pjUp(q).find(z=>z.funder)||{}).funder:'';const n=q?Math.max(0,...PJ().map(z=>z.code.startsWith(q.code+'-')&&/^\d{1,4}$/.test(z.code.slice(q.code.length+1))?+z.code.slice(q.code.length+1):0))+1:0;$('#m [name=code]').placeholder=q?'تلقائي: '+q.code+'-'+String(n).padStart(2,'0'):'تلقائي';$('#m [name=funder]').placeholder=inh?'مثل الرئيسي: '+inh:'';
+    const e=$('#prn'),u=q?(D.projUse||{})[q.id]||0:0,on=!!q&&!pjKids(q.id).some(z=>z.id!=i);e.hidden=!on;if(on)e.innerHTML=`«${esc(q.name)}» يصبح مشروعًا رئيسيًا: التسجيل الجديد على فروعه فقط${u?`، وما سُجّل عليه من قبل (${u} مستند أو قيد) يبقى عليه ويدخل في إجماليه`:''}.`};S.addEventListener('change',sy);sy();
 };
 A.nprjn=n=>{A.nprj('');setTimeout(()=>{const e=$('#m [name=name]');if(e)e.value=n},0)};
 const TABL={proc:['المشتريات',[['p_dash','لوحة التحكم'],['p_pr','طلبات الشراء'],['p_po','أوامر التوريد'],['p_sup','الموردون'],['p_rfq','عروض الأسعار'],['p_ct','العقود'],['p_inv','فواتير المشتريات'],['p_svc','دليل الخدمات'],['p_rep','تقارير المشتريات']]],
@@ -717,7 +747,7 @@ const wfMake=kind=>!((D.ap&&D.ap.make)||[]).includes(kind);
 const scopeHtml=(sc,id,withDon)=>{sc=sc||{};const W=wlist(),wh=sc.whs||[];return `<div id="${id}" class="full">${withDon?`<label class="chk"><input type="checkbox" data-sdo${sc.dOwn?' checked':''}> <span><b>لا يرى متبرعي الموظفين الآخرين</b> (يرى المتبرعين المسجلين على حسابه وغير المسجّلين على أحد). لا ينطبق على مدير التبرعات والمراجع</span></label>`:''}<label class="chk"><input type="checkbox" data-sm${sc.mine?' checked':''}> <span><b>يرى الحركات التي سجّلها هو فقط</b> في كل المديولات (الطلبات والمستندات والقيود والتبرعات ...). البيانات الأساسية والتكويدات (المتبرعون، الحملات، الأحداث، الأصناف، الحسابات ...) تبقى ظاهرة للاختيار، والتقارير والملخصات تُحسب على حركاته فقط (ما عدا التصدير الشامل وفحص الحسابات).</span></label>
 <label class="chk"><input type="checkbox" data-so${sc.own?' checked':''}> <span>يرى ويعمل على طلبات <b>إدارته فقط</b> (إدارة المستخدم المسجلة في بياناته)</span></label>
 <div class="mu" style="margin:6px 0 2px">إدارات إضافية يشملها النطاق (بدون تحديد = لا قيد على الإدارات):</div>${DP().map(d=>`<label class="chk"><input type="checkbox" data-sd value="${esc(d.code)}"${(sc.depts||[]).includes(d.code)?' checked':''}> ${esc(d.name)}</label>`).join('')||'<span class="mu"> (لا إدارات مُكوَّدة)</span>'}
-<div class="mu" style="margin:8px 0 2px">المشروعات المسموحة (بدون تحديد = كل المشروعات). سجلات المستخدم نفسه تظهر دائمًا:</div>${PJ().map(p=>`<label class="chk"><input type="checkbox" data-sp value="${esc(p.code)}"${(sc.projs||[]).includes(p.code)?' checked':''}> ${esc(p.name)}</label>`).join('')||'<span class="mu"> (لا مشروعات مُكوَّدة)</span>'}
+<div class="mu" style="margin:8px 0 2px">المشروعات المسموحة (بدون تحديد = كل المشروعات، وتحديد المشروع الرئيسي يشمل فروعه). سجلات المستخدم نفسه تظهر دائمًا:</div>${pjTree().map(([p,d])=>`<label class="chk"${d?` style="margin-inline-start:${d*22}px"`:''}><input type="checkbox" data-sp value="${esc(p.code)}"${(sc.projs||[]).includes(p.code)?' checked':''}> ${esc(p.name)}${pjKids(p.id).length?' <small class="mu">(بكل فروعه)</small>':''}</label>`).join('')||'<span class="mu"> (لا مشروعات مُكوَّدة)</span>'}
 <div class="mu" style="margin:8px 0 2px">المخازن (لأمين المخزن والمراجع):</div><label class="chk"><input type="checkbox" data-sw value="*"${wh.includes('*')?' checked':''}> كل المخازن</label>${W.map(w=>`<label class="chk"><input type="checkbox" data-sw value="${esc(w.id)}"${wh.includes(w.id)?' checked':''}> ${esc(w.name)}</label>`).join('')||'<span class="mu"> (لا مخازن)</span>'}</div>`};
 const scopeGet=id=>{const r='#'+id,o={own:!!($(r+' [data-so]')||{}).checked,mine:!!($(r+' [data-sm]')||{}).checked,};if($(r+' [data-sdo]'))o.dOwn=!!$(r+' [data-sdo]').checked;o.depts=$$(r+' [data-sd]:checked').map(e=>e.value);o.projs=$$(r+' [data-sp]:checked').map(e=>e.value);let w=$$(r+' [data-sw]:checked').map(e=>e.value);if(w.includes('*'))w=['*'];o.whs=w;return o};
 const scopeTxt=sc=>{sc=sc||{};const a=[];if(sc.mine)a.push('حركاته فقط');if(sc.deptAll)a.push('كل حركات إدارته');if(sc.dOwn)a.push('بدون متبرعي الآخرين');if(sc.own)a.push('إدارته');if((sc.depts||[]).length)a.push(sc.depts.length+' إدارة');if((sc.projs||[]).length)a.push(sc.projs.length+' مشروع');if((sc.whs||[]).length)a.push((sc.whs||[]).includes('*')?'كل المخازن':sc.whs.length+' مخزن');return a.join('، ')||'—'};
@@ -844,6 +874,8 @@ function ssPlace(){if(!ssOpen||!ssAnc)return;const r=ssAnc.getBoundingClientRect
   const h=ssOpen.offsetHeight||240,below=innerHeight-r.bottom;
   ssOpen.style.top=(below<h+8&&r.top>below?Math.max(4,r.top-h-2):Math.min(r.bottom+2,innerHeight-120))+'px';
   ssOpen.style.right=Math.max(4,innerWidth-r.right)+'px'}
+// اسم مجموعة الاختيار (المشروع الرئيسي للفرع): يظهر تحت الاسم ويُبحث به
+var ssG=o=>{const g=o.parentElement;return g&&g.tagName==='OPTGROUP'&&g.dataset.g!==undefined?g.label:''};
 function ssEnhance(sel){
   if(sel.dataset.ss||sel.multiple||sel.options.length<=6||sel.closest('.ss'))return;
   sel.dataset.ss='1';
@@ -865,11 +897,11 @@ function ssEnhance(sel){
   const pick=i=>{const o=items[i];if(!o)return;sel.selectedIndex=o.index;sync();ssClose();sel.dispatchEvent(new Event('input',{bubbles:true}));sel.dispatchEvent(new Event('change',{bubbles:true}))};
   const show=()=>{
     const q=nz(inp.dataset.q||''),bc=q&&window.itemByBar?itemByBar(String(inp.dataset.q).trim()):null; // قارئ الباركود يطابق الصنف مباشرة
-    items=[...sel.options].filter(o=>!o.disabled&&(!q||nz(o.textContent).includes(q)||(bc&&(o.value===bc.id||o.value==='i:'+bc.id))));
+    items=[...sel.options].filter(o=>!o.disabled&&(!q||nz(o.textContent+' '+ssG(o)).includes(q)||(bc&&(o.value===bc.id||o.value==='i:'+bc.id))));
     ssClose();list=document.createElement('div');list.className='ssl';
     const r=inp.getBoundingClientRect();
     list.style.top=Math.min(r.bottom+2,innerHeight-120)+'px';list.style.right=Math.max(4,innerWidth-r.right)+'px';list.style.minWidth=Math.max(200,r.width)+'px';
-    list.innerHTML=items.length?items.map((o,i)=>`<div data-i="${i}"${o.index===sel.selectedIndex?' class="on"':''}>${esc(o.textContent.trim())||'—'}</div>`).join(''):'<div class="no">لا توجد نتائج</div>';
+    list.innerHTML=items.length?items.map((o,i)=>`<div data-i="${i}"${o.index===sel.selectedIndex?' class="on"':''}>${esc(o.textContent.trim())||'—'}${ssG(o)?`<small>${esc(ssG(o))}</small>`:''}</div>`).join(''):'<div class="no">لا توجد نتائج</div>';
     (inp.closest('dialog[open]')||document.body).appendChild(list);ssOpen=list;ssAnc=inp;ssPlace();
     act=Math.max(0,items.findIndex(o=>o.index===sel.selectedIndex));
     const el=list.children[act];if(el&&items.length){el.classList.add('on');el.scrollIntoView({block:'nearest'})}

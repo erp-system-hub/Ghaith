@@ -10,7 +10,7 @@ const isAM=()=>['admin','manager'].includes(ar());
 const canJE=()=>['admin','manager','accountant'].includes(ar());
 const accO=id=>AC().accounts.find(a=>a.id==id)||{};
 const accN=id=>{const a=accO(id);return a.code?a.code+' · '+a.name:'—'};
-const prjN=id=>id?((AC().projects.find(p=>p.id==id)||{}).name||'؟'):'غير موزع';
+const prjN=id=>{if(!id)return 'غير موزع';const p=pjf(id);return p?pjPath(p):'؟'};
 const TYPES={asset:'أصول',liability:'خصوم',equity:'صافي الأصول / حقوق',revenue:'إيرادات',expense:'مصروفات'};
 const JT={MAN:'قيد يدوي',EXP:'مصروف (قيد سابق)',REC:'سند قبض',PAYV:'سند صرف',PAYR:'مسير رواتب',PAYP:'صرف رواتب',GRN:'استلام مخزني',PRT:'مرتجع للمورد',SRT:'مرتجع مبيعات',ISS:'صرف مخزني',OPN:'رصيد افتتاحي مخزني',CNT:'تسوية جرد',PAY:'سداد مورد',PINV:'فاتورة مشتريات',SINV:'فاتورة مبيعات',RCT:'تحصيل عميل',OPENAP:'قيد افتتاحي',TRN:'تحويل نقدي',ADV:'صرف عهدة/سلفة',ADVS:'تسوية عهدة',DEP:'إهلاك أصول',FAP:'اقتناء أصل',FAD:'استبعاد أصل',MIS:'صرف خامات للتصنيع',MRT:'مرتجع خامات من التصنيع',MFR:'استلام منتج تام',MTM:'تحميل عمل تصنيع',MVR:'تسوية فروقات التصنيع',MOH:'تحميل أعباء تصنيع',DON:'تبرع',GRT:'تحصيل منحة',AID:'مساعدة نقدية',PRS:'تسوية مقدم تحصيل',OPENBK:'رصيد افتتاحي بنك أو خزينة',RCL:'إعادة تبويب',RCI:'توزيع مخزون',RCF:'تبويب أصول'};
 window.JTL=JT;
@@ -51,7 +51,7 @@ ${cash.length>1&&cash.some(a=>AC().bal[a.id]>0)?CH.grid([[3,CH.box(CH.top(cash.m
 
 /* ---------- القيود ---------- */
 const jsel=(s,manual)=>'<option value="">— الحساب —</option>'+AC().accounts.filter(a=>a.active&&!(manual&&sysHas(a,'INV'))).map(a=>`<option value="${esc(a.id)}"${a.id==s?' selected':''}>${esc(a.code)} · ${esc(a.name)}</option>`).join('');
-const psel=s=>'<option value="">غير موزع</option>'+AC().projects.filter(p=>p.active||p.id==s).map(p=>`<option value="${esc(p.id)}"${p.id==s?' selected':''}>${esc(p.code+' · '+p.name)}</option>`).join('');
+const psel=s=>'<option value="">غير موزع</option>'+optH(pjOpts(s,'id'),s);
 const EMPR=['ADV','LOAN','SAL_PAY'];
 const needEmp=id=>{const a=AC().accounts.find(q=>q.id==id);return !!a&&EMPR.some(k=>sysHas(a,k))};
 const eopt=s=>'<option value="">— الموظف —</option>'+(D.emps||[]).filter(e=>e.st==='نشط'||e.id==s).map(e=>`<option value="${esc(e.id)}"${e.id==s?' selected':''}>${esc(e.code+' · '+e.name)}</option>`).join('');
@@ -148,7 +148,7 @@ dlg.addEventListener('change',e=>{const el=e.target;if(!el||!el.classList||!el.c
 dlg.addEventListener('input',e=>{if(e.target&&e.target.classList&&e.target.classList.contains('vv'))vcalc()});
 A.nvc=async t=>{await jlLoad();VREC=t=='REC';const rec=VREC,cash=AC().accounts.filter(a=>a.cash&&a.active),rq=JREQ().filter(k=>k!=='proj');
   mdl(rec?'سند قبض':'سند صرف',fld('التاريخ','date',today(),'date')+sel(rec?'استلام في (خزينة/بنك)':'الصرف من (خزينة/بنك)','cash',cash.map(a=>[a.id,a.code+' · '+a.name+' (رصيد '+f(AC().bal[a.id]||0)+')']))
-   +sel('المشروع','proj',[['','غير موزع']].concat(AC().projects.filter(p=>p.active).map(p=>[p.id,p.name])))
+   +sel('المشروع','proj',[['','غير موزع']].concat(pjOpts('','id')))
    +rq.map(k=>sel(JDM.find(d=>d[0]===k)[1]+' *','v_'+k,[['','— اختر —']].concat(((JLS&&JLS[k])||[]).map(x=>[x.id,x.name])))).join('')
    +fld('البيان العام (اختياري)','memo','','text','full')
    +`<div class="full" style="overflow-x:auto"><table id="vl" class="lnt" style="--lw:960px"><colgroup><col style="width:150px"><col style="width:250px"><col style="width:230px"><col style="width:115px"><col style="width:230px"><col style="width:46px"></colgroup><thead><tr><th>${rec?'المستلَم منه':'المصروف له'} (النوع)</th><th>الحساب</th><th>المستفيد / الطرف</th><th>القيمة</th><th>البيان</th><th></th></tr></thead><tbody>${vrow({})}</tbody></table><button type="button" class="b o s" style="margin-top:6px" onclick="vadd()">+ بند</button> <span id="vtot" style="float:left"></span></div>`
@@ -187,7 +187,7 @@ A.rpay=i=>{const p=AC().pays.find(x=>x.id==i);revMdl('عكس الدفعة '+p.no
 
 /* ---------- عناصر التقارير ---------- */
 const accOpts=s=>'<option value="">— اختر الحساب —</option>'+AC().accounts.map(a=>`<option value="${esc(a.id)}"${a.id==s?' selected':''}>${esc(a.code)} · ${esc(a.name)}</option>`).join('');
-const pOpts=s=>'<option value="">كل المشروعات</option><option value="-"'+(s=='-'?' selected':'')+'>غير موزع</option>'+AC().projects.map(p=>`<option value="${esc(p.id)}"${p.id==s?' selected':''}>${esc(p.name)}</option>`).join('');
+const pOpts=s=>'<option value="">كل المشروعات</option><option value="-"'+(s=='-'?' selected':'')+'>غير موزع</option>'+optH(pjFOpts('id'),s);
 const dr=(v,cr)=>v>0.004?f(v):'';
 const rp=h=>{const e=$('#rp');if(e)e.innerHTML=h};
 const bar=(items)=>`<div class="tb" style="flex-wrap:wrap;gap:8px">${items}</div>`;
@@ -218,20 +218,23 @@ A.tbRun=async()=>{const s=ST.tb;if($('#tbf')){s.from=V$('tbf');s.to=V$('tbt');s.
   const j=await rapi('tb',{from:s.from,to:s.to,proj:s.proj,zero:s.zero});if(!j)return;TBR=j;
   const T=j.totals,bal=Math.abs(T.dr-T.cr)<0.005&&Math.abs(T.open)<0.005&&Math.abs(T.close)<0.005;
   const body=tbRows(j).map(x=>x.h?`<tr><td colspan="8" style="background:var(--s);font-weight:700">${esc(x.h)}</td></tr>`:x.sub?`<tr style="font-weight:700"><td></td><td>${esc(x.sub)}</td>${split(x.o).map(v=>'<td>'+v+'</td>').join('')}<td>${f(x.d)}</td><td>${f(x.c)}</td>${split(x.cl).map(v=>'<td>'+v+'</td>').join('')}</tr>`:`<tr${x.r.g?' class="grw"':''}><td>${esc(x.r.code)}</td><td>${ind(x.r,esc(x.r.name))}</td>${split(x.r.open).map(v=>'<td>'+v+'</td>').join('')}<td>${dr(x.r.dr)}</td><td>${dr(x.r.cr)}</td>${split(x.r.close).map(v=>'<td>'+v+'</td>').join('')}</tr>`).join('');
-  rp(`<div style="overflow-x:auto"><table><thead><tr>${['الكود','الحساب','الافتتاحي مدين','الافتتاحي دائن','حركة مدينة','حركة دائنة','الختامي مدين','الختامي دائن'].map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${body||'<tr><td colspan="8" style="text-align:center;color:var(--m)">لا توجد حركة في الفترة</td></tr>'}<tr style="font-weight:700;border-top:2px solid var(--p)"><td></td><td>الإجمالي العام</td>${split(T.open).map(v=>'<td>'+v+'</td>').join('')}<td>${f(T.dr)}</td><td>${f(T.cr)}</td>${split(T.close).map(v=>'<td>'+v+'</td>').join('')}</tr></tbody></table></div>`+(s.proj?`<p class="mu">⚠ الميزان مُصفّى بمشروع (${esc(s.proj==='-'?'غير موزع':((AC().projects.find(p=>p.id==s.proj)||{}).name||s.proj))}) — قد لا يتوازن لأن القيد الواحد يُوزَّع على أكثر من مشروع. أزل التصفية للميزان العام.</p>`:`<p class="${bal?'good':''}">${bal?'✔ الميزان متوازن (إجمالي المدين = إجمالي الدائن).':'⚠ الميزان غير متوازن!'}</p>`))};
+  rp(`<div style="overflow-x:auto"><table><thead><tr>${['الكود','الحساب','الافتتاحي مدين','الافتتاحي دائن','حركة مدينة','حركة دائنة','الختامي مدين','الختامي دائن'].map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${body||'<tr><td colspan="8" style="text-align:center;color:var(--m)">لا توجد حركة في الفترة</td></tr>'}<tr style="font-weight:700;border-top:2px solid var(--p)"><td></td><td>الإجمالي العام</td>${split(T.open).map(v=>'<td>'+v+'</td>').join('')}<td>${f(T.dr)}</td><td>${f(T.cr)}</td>${split(T.close).map(v=>'<td>'+v+'</td>').join('')}</tr></tbody></table></div>`+(s.proj?`<p class="mu">⚠ الميزان مُصفّى بمشروع (${esc(s.proj==='-'?'غير موزع':prjN(s.proj))}) — قد لا يتوازن لأن القيد الواحد يُوزَّع على أكثر من مشروع. أزل التصفية للميزان العام.</p>`:`<p class="${bal?'good':''}">${bal?'✔ الميزان متوازن (إجمالي المدين = إجمالي الدائن).':'⚠ الميزان غير متوازن!'}</p>`))};
 A.tbPr=()=>{if(!TBR){toast('اعرض التقرير أولًا',1);return}const j=TBR;const rows=tbRows(j).map(x=>x.h?[`<b>${esc(x.h)}</b>`,'','','','','','']:x.sub?['',`<b>${esc(x.sub)}</b>`,'<b>'+f(x.o)+'</b>','<b>'+f(x.d)+'</b>','<b>'+f(x.c)+'</b>','<b>'+f(x.cl)+'</b>']:[esc(x.r.code),ind(x.r,esc(x.r.name)),f(x.r.open),dr(x.r.dr),dr(x.r.cr),f(x.r.close)]).map(r=>r.slice(0,6));
   printHtml(printHead('ميزان المراجعة')+`<p>الفترة: ${esc(ST.tb.from)} إلى ${esc(ST.tb.to)}${ST.tb.proj?' — مُصفّى بمشروع':''}</p>`+tbl(['الكود','الحساب','افتتاحي','مدين','دائن','ختامي'],rows.concat([['','<b>الإجمالي العام</b>','<b>'+f(j.totals.open)+'</b>','<b>'+f(j.totals.dr)+'</b>','<b>'+f(j.totals.cr)+'</b>','<b>'+f(j.totals.close)+'</b>']]))+SGN()+printFoot())};
 
 /* ---------- القوائم المالية ---------- */
 V.c_rep=()=>{setTimeout(()=>A.repRun(),0);const t=ST.rt;
   return head('القوائم المالية')+`<div class="tb" style="gap:8px">${[['ie','الإيرادات والمصروفات حسب المشروع'],['bs','المركز المالي'],['cf','التدفقات النقدية'],['na','التغير في صافي الأصول'],['age','تقادم أرصدة الموردين']].map(x=>`<button class="b ${t==x[0]?'':'o'}" data-a="repT" data-i="${x[0]}">${x[1]}</button>`).join('')}</div>`+
-  bar((['ie','bs'].includes(t)?lvSel('rlv',ST.lv):'')+(RPD(t)?`<label>من</label><input id="rf" type="date" value="${ST[t].from}"><label>إلى</label><input id="rt" type="date" value="${ST[t].to}">`:`<label>حتى تاريخ</label><input id="rt" type="date" value="${ST[t].to}">`))+`<div class="tb"><button class="b" data-a="repRun">عرض</button><button class="b o" data-a="repPr">طباعة</button></div><div class="box" id="rp"></div>`};
+  bar((['ie','bs'].includes(t)?lvSel('rlv',ST.lv):'')+(t==='ie'&&pjTree().some(x=>x[1])?`<label>الأعمدة</label><select id="ripj" style="width:auto"><option value="">المشروعات الرئيسية (بكل فروعها)</option><option value="s"${ST.ie.pj==='s'?' selected':''}>المشروعات الفرعية</option></select>`:'')+(RPD(t)?`<label>من</label><input id="rf" type="date" value="${ST[t].from}"><label>إلى</label><input id="rt" type="date" value="${ST[t].to}">`:`<label>حتى تاريخ</label><input id="rt" type="date" value="${ST[t].to}">`))+`<div class="tb"><button class="b" data-a="repRun">عرض</button><button class="b o" data-a="repPr">طباعة</button></div><div class="box" id="rp"></div>`};
 const RPD=t=>['ie','cf','na'].includes(t);   // تقارير بفترة (من/إلى)
 A.repT=i=>{ST.rt=i;render()};
 let REPH='';
 A.repRun=async()=>{const t=ST.rt;if($('#rlv'))ST.lv=V$('rlv');const lv=+ST.lv||0;if(RPD(t)){if($('#rf')){ST[t].from=V$('rf');ST[t].to=V$('rt')}}else if($('#rt'))ST[t].to=V$('rt');
   if(t=='ie'){const j=await rapi('ie',{from:ST.ie.from,to:ST.ie.to});if(!j)return;
-    const cols=j.projects.map(p=>({id:p.id,n:p.name,fu:''})).concat([{id:'',n:'غير موزع',fu:''}]);
+    // عمود لكل مشروع رئيسي بمجموع فروعه، أو عمود لكل مشروع عليه حركة في الفترة
+    if($('#ripj'))ST.ie.pj=V$('ripj');const T=pjTree(),sub=ST.ie.pj==='s'&&T.some(x=>x[1]);
+    j.rows.forEach(r=>{const b=r.byProj,o={'':b['']||0};T.forEach(([p,d])=>{if(sub)o[p.id]=b[p.id]||0;else if(!d)o[p.id]=r2(pjSub(p).reduce((s,x)=>s+(b[x.id]||0),0))});r.byProj=o});
+    const cols=T.filter(([p,d])=>sub?j.rows.some(r=>r.byProj[p.id]):!d).map(([p,d])=>({id:p.id,n:p.name,fu:sub&&d?pjRoot(p).name:''})).concat([{id:'',n:'غير موزع',fu:''}]);
     const sec=ty=>j.rows.filter(r=>r.type==ty),sm=rs=>cols.map(c=>r2(rs.reduce((s,r)=>s+(r.byProj[c.id]||0),0)));
     const rv=sec('revenue'),ex=sec('expense'),rs=sm(rv),es=sm(ex),tot=rs.map((v,i)=>r2(v-es[i]));
     const ks=cols.map((c,i)=>'c'+i).concat('total'),roll=L=>coaRoll(L.map(r=>{const o={id:r.id,code:r.code,name:r.name,type:r.type,total:r.total};cols.forEach((c,i)=>{o['c'+i]=r.byProj[c.id]||0});return o}),ks,lv);
@@ -256,8 +259,8 @@ A.repPr=()=>{if(!REPH){toast('اعرض التقرير أولًا',1);return}prin
 /* دليل الحسابات وربط الحسابات: mod-coa.js */
 
 /* ---------- المشروعات ---------- */
-V.c_prj=()=>head('المشروعات والفروع',isAM()?'nprj':'','+ مشروع جديد')+`<div class="box">${tbl(['الكود','المشروع','إيرادات','مصروفات','الحالة',''],AC().projects.map(p=>{const j=AC().je.filter(x=>x.st=='مرحّل'||x.st=='معكوس'),sum=ty=>j.reduce((s,x)=>s+x.lines.filter(l=>l.proj==p.id&&accO(l.acc).type==ty).reduce((a,l)=>a+(ty=='revenue'?l.cr-l.dr:l.dr-l.cr),0),0);
-  return[esc(p.code),esc(p.name),f(sum('revenue')),f(sum('expense')),p.active?'<span class="st">نشط</span>':'<span class="st">موقوف</span>',isAM()?btn('nprj',p.id,'تعديل','o'):'']}))}</div><p class="mu">المشاريع تُكوَّد مركزيًا (الإدارة ← المشاريع) ويختارها المستخدم من قائمة في طلب الشراء وأمر التوريد وطلب الصرف، فتُوزَّع القيود عليها تلقائيًا؛ ما بلا مشروع يظهر "غير موزع". الأرقام هنا من آخر القيود المحمّلة؛ التقرير الكامل في القوائم المالية.</p>`;
+V.c_prj=()=>head('المشروعات والفروع',isAM()?'nprj':'','+ مشروع رئيسي')+`<div class="box">${tbl(['الكود','المشروع','المستوى','إيرادات','مصروفات','الحالة',''],pjTree().map(([p,d])=>{const in_=new Set(pjSub(p).map(x=>x.id)),j=AC().je.filter(x=>x.st=='مرحّل'||x.st=='معكوس'),sum=ty=>j.reduce((s,x)=>s+x.lines.filter(l=>in_.has(l.proj)&&accO(l.acc).type==ty).reduce((a,l)=>a+(ty=='revenue'?l.cr-l.dr:l.dr-l.cr),0),0);
+  return[esc(p.code),pjCell(p,d),pjKind(p,d),f(sum('revenue')),f(sum('expense')),p.active?'<span class="st">نشط</span>':'<span class="st">موقوف</span>',isAM()?btn('nprj',p.id,'تعديل','o')+(d<4&&pjOn(p)?btn('nsub',p.id,'+ فرعي','g'):''):'']}))}</div><p class="mu">أرقام المشروع الرئيسي تشمل كل فروعه. المشاريع تُكوَّد مركزيًا (الإدارة ← المشاريع) ويختارها المستخدم من قائمة في طلب الشراء وأمر التوريد وطلب الصرف، فتُوزَّع القيود عليها تلقائيًا؛ ما بلا مشروع يظهر "غير موزع". الأرقام هنا من آخر القيود المحمّلة؛ التقرير الكامل في القوائم المالية.</p>`;
 
 /* ---------- الفترات والفحص ---------- */
 V.c_per=()=>head('إقفال الفترات')+`<div class="box"><h3>إقفال الفترات</h3><p>${AC().closedTo?'الفترة مُقفلة حتى <b>'+esc(AC().closedTo)+'</b>: لا قيود ولا مستندات مخزنية ولا سداد بتاريخ ضمنها.':'لا توجد فترة مُقفلة.'}</p>${isAM()?`<button class="b" data-a="clp">إقفال حتى تاريخ</button> `:''}${ar()=='admin'&&AC().closedTo?`<button class="b o" data-a="rop">إعادة فتح (مدير النظام)</button>`:''}<p class="mu">لا يُقفل بوجود قيود غير مُرحَّلة ضمن الفترة. لا حاجة لقيود إقفال سنوية: الفائض/العجز يُحسب في المركز المالي.</p></div>`+(ar()=='admin'?`<div class="box"><h3>السنة المالية</h3><p class="mu">تبدأ السنة المالية في أول يوم من الشهر المحدد. يستخدمها المركز المالي لفصل «فائض/عجز السنوات السابقة» عن «السنة المالية الحالية»، ولا تغيّر أي قيد.</p><div class="db" id="fys">${sel('بداية السنة المالية','fyStart',['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'].map((n,i)=>[String(i+1),(i+1)+' — '+n]),String(+((S()||{}).fyStart||1)))}</div><div class="tb"><button class="b" data-a="fys">حفظ</button></div></div>`:'');

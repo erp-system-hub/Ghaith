@@ -245,6 +245,9 @@ table.d1 th.sr::after{width:8px;height:8px;margin-inline:1px -9px}table.d2 th.sr
 .lst{margin:10px 2px 0;color:var(--m);font-size:12px;display:flex;gap:10px;align-items:center;justify-content:space-between}
 .lst button{height:28px}
 tr[data-dr="1"],tr[data-cf="1"]{display:none}
+/* شجرة المشروعات */
+.pjx{display:inline-flex;gap:6px;padding-inline-start:calc(var(--d)*20px)}.pjx i{font-style:normal;color:var(--m)}
+.ssl div small{display:block;color:var(--m);font-size:11.5px;line-height:1.5}
 table.lnt{table-layout:fixed;min-width:0}table.lnt th{white-space:nowrap;font-size:12.5px;padding:7px 6px;overflow:hidden;text-overflow:ellipsis}table.lnt td{padding:5px 6px;vertical-align:top}
 table.lnt td>input,table.lnt td>select,table.lnt td>.ss{width:100%!important;min-width:0!important}table.lnt td>button{width:auto}table.lnt td input[type=number]{text-align:center}
 table.lnt td.nt{white-space:nowrap;font-weight:600;text-align:center;padding-top:12px}table.lnt td .sub{font-size:11px;line-height:1.4;margin-top:2px}

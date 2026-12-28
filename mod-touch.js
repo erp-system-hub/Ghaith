@@ -48,8 +48,8 @@ const titleOf=e=>{const w=e.closest('.ss,.rf,td,div'),l=w&&(w.querySelector(':sc
 const MAXR=150;
 window.ssTap=(sel,inp,pick)=>{if(!TCH()||sel.disabled)return false;
   const all=[...sel.options].filter(o=>!o.disabled),find=all.length>8,cur=sel.selectedIndex;
-  const list=q=>{const s=nz(q||''),bc=s&&window.itemByBar?itemByBar(String(q).trim()):null,L=all.filter(o=>!s||nz(o.textContent).includes(s)||(bc&&(o.value===bc.id||o.value==='i:'+bc.id)));
-    return (L.slice(0,MAXR).map(o=>`<button type="button" class="pmi${o.index===cur?' on':''}" data-o="${o.index}"><span>${esc(o.textContent.trim())||'—'}</span>${o.index===cur?svg('ok',17):''}</button>`).join('')||'<div class="empty">لا توجد نتائج</div>')+(L.length>MAXR?`<div class="mu shn">يظهر أول ${MAXR} من ${L.length}. اكتب جزءًا من الاسم أو الكود للوصول أسرع.</div>`:'')};
+  const list=q=>{const s=nz(q||''),bc=s&&window.itemByBar?itemByBar(String(q).trim()):null,L=all.filter(o=>!s||nz(o.textContent+' '+ssG(o)).includes(s)||(bc&&(o.value===bc.id||o.value==='i:'+bc.id)));
+    return (L.slice(0,MAXR).map(o=>`<button type="button" class="pmi${o.index===cur?' on':''}" data-o="${o.index}"><span>${esc(o.textContent.trim())||'—'}${ssG(o)?`<small>${esc(ssG(o))}</small>`:''}</span>${o.index===cur?svg('ok',17):''}</button>`).join('')||'<div class="empty">لا توجد نتائج</div>')+(L.length>MAXR?`<div class="mu shn">يظهر أول ${MAXR} من ${L.length}. اكتب جزءًا من الاسم أو الكود للوصول أسرع.</div>`:'')};
   const d=sheet(esc(titleOf(inp)),`<div class="pml">${list('')}</div>`,{cls:'pmx',bar:find?'<div class="shq"><input type="search" placeholder="ابحث بالاسم أو الكود…" aria-label="بحث" enterkeyhint="search"></div>':''});
   const q=d.querySelector('.shq input'),box=d.querySelector('.pml');if(q)q.oninput=()=>{box.innerHTML=list(q.value);d.querySelector('.shb').scrollTop=0};
   const on=box.querySelector('.on');if(on)on.scrollIntoView({block:'center'});
