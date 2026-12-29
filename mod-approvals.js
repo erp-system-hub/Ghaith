@@ -72,7 +72,7 @@ const askNote=(title,L,dec)=>new Promise(res=>{const need=dec!=='ok',one=L.lengt
   if(need&&!TCH())d.querySelector('#wan').focus();
   d.querySelector('[data-ok]').onclick=()=>{const t=d.querySelector('#wan').value.trim();if(need&&!t){toast(dec==='ret'?'اكتب المطلوب تعديله':'اكتب سبب الرفض',1);return}v=t;d.close()}});
 // طلب الشراء والموازنة مفعّلة: الاعتماد من نافذة التوجيه (البند والمخزني/المصروف/الأصل)
-const toRoute=x=>x&&x.kind==='PR'&&D.bud&&D.bud.on&&A.prok;
+const toRoute=x=>x&&x.kind==='PR'&&A.prok;
 const okT=x=>!toRoute(x)?'اعتماد':x.fin===false?'مراجعة وتمرير':'توجيه واعتماد';
 const act1=async(i,dec)=>{const x=pick(i);if(!x)return;if(dec==='ok'&&toRoute(x))return A.prok(x.doc);const n=await askNote(dec==='ok'?'اعتماد المستند':dec==='ret'?'إعادة للتعديل':'رفض المستند',[x],dec);if(n!==null)return decide([x],dec,n)};
 A.api1=i=>act1(i,'ok');A.apr1=i=>act1(i,'no');A.apt1=i=>act1(i,'ret');

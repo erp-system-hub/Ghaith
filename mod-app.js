@@ -20,6 +20,7 @@ const todos=()=>{const t=T0(),L=[],me=D.user.username,ad=is('admin'),add=(k,m,v,
   const po=D.po||[],docs=(D.inv&&D.inv.docs)||[],X=D.sup2||{};
   add('er','ap','ap_in',N(()=>D.ap.n),'بانتظار اعتمادك','مستندات في دورك ضمن سلاسل الاعتماد','ap');
   if(ad||is('approver')){add('wn','proc','p_pr',N(()=>D.pr.filter(p=>p.st==='جديد'&&wfOk('PR',p.id,true)).length),'طلبات شراء تنتظر الاعتماد','','proc');add('wn','proc','p_po',N(()=>po.filter(p=>p.st==='مسودة'&&wfOk('PO',p.id,true)).length),'أوامر توريد تنتظر الاعتماد','','proc')}
+  if(!ad&&(is('procurement','finance')||['admin','manager','accountant'].includes(D.user.acc)))add('in','proc','p_pr',N(()=>D.pr.filter(p=>p.st==='جديد'&&p.items.some(z=>!z.rt&&!z.it&&!z.xc)).length),'طلبات شراء تحتاج توجيه أسطرها','على الأصناف والخدمات قبل الاعتماد النهائي','proc');
   if(ad||is('procurement'))add('in','proc','p_pr',N(()=>D.pr.filter(p=>p.st==='معتمد').length),'طلبات معتمدة بانتظار التنفيذ','','proc');
   add('er','proc','p_po',N(()=>po.filter(p=>['معتمد','مستلم جزئيًا'].includes(p.st)&&p.dd&&p.dd<t).length),'توريدات متأخرة عن موعدها','تجاوزت تاريخ التسليم ولم تُستلم كاملة','truck');
   add('wn','inv','i_plan',N(()=>X.reorder.length),'أصناف وصلت لحد إعادة الطلب','يمكن تحويلها لطلب شراء بضغطة','inv');
