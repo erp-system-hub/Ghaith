@@ -109,7 +109,7 @@ window.piCalc=()=>{const e=$('#pit');if(!e)return;const poId=(($('#m [name=po]')
 dlg.addEventListener('input',e=>{if(e.target&&e.target.closest&&e.target.closest('#pil,#pix')||e.target&&e.target.name==='vat')piCalc();if(e.target&&e.target.name==='vatAmt')e.target.dataset.auto='0'});
 dlg.addEventListener('change',e=>{if(e.target&&e.target.name==='po'&&$('#pibody'))piMode();if(e.target&&e.target.classList&&e.target.classList.contains('xk')){piKind(e.target.closest('tr'));piCalc()}});
 const piMode=()=>{const poId=($('#m [name=po]')||{}).value,po=(AC().invPos||[]).find(p=>p.id==poId),b=$('#pibody');if(!b)return;
-  $('#m .pi-sup').hidden=!!po;$('#m .pi-vat').hidden=!!po;
+  $('#m .pi-sup').hidden=!!po;$('#m .pi-vat').hidden=!!po;$('#m .pi-pj').hidden=!!po;
   if(po){const s=$('#m [name=sup]');if(s)s.value=po.sup}
   b.innerHTML=(po?piLines(po,null):'')+pixBox(!!po,po?'':exRow({},0));
   piCalc()};
@@ -121,6 +121,7 @@ A.npi=async i=>{if(!canW())return;DMT=0;await dimsLoad();const x=i?piFind(i):{da
    +`<div class="pi-sup full"${x.po?' hidden':''}>${sel('المورد','sup',[['','— اختر المورد —']].concat((AC().sups||[]).map(s=>[s.id,s.name])),x.sup||'')}</div>`
    +fld('رقم فاتورة المورد','supNo',x.supNo||'')+fld('تاريخ فاتورة المورد','supDate',x.supDate||today(),'date')+fld('تاريخ القيد','date',x.date,'date')+fld('تاريخ الاستحقاق','due',x.due||'','date')
    +`<div class="pi-vat"${x.po?' hidden':''}>${fld('نسبة الضريبة %','vat',x.vat??14,'number')}</div>`
+   +`<div class="pi-pj full"${x.po?' hidden':''}>${sel('المشروع (تُخصم الفاتورة من موازنته)','proj',[['','— بدون مشروع: الإدارة العامة —']].concat(pjOpts(x.proj||'')),x.proj||'')}</div>`
    +`<div class="pi-wh full" hidden>${sel('المخزن (تدخله الأصناف المخزنية عند الترحيل)','wh',whO(),x.wh||'')}</div>`
    +`<div id="pibody" class="full"></div>`
    +fld('ضريبة الفاتورة الفعلية (من فاتورة المورد)','vatAmt',x.id?x.vatAmt:'','number')+`<div class="full" id="pit"></div>`+fld('ملاحظات','note',x.note||'','ta','full'),
@@ -132,7 +133,7 @@ A.npi=async i=>{if(!canW())return;DMT=0;await dimsLoad();const x=i?piFind(i):{da
     if(it.some(l=>l.k==='a'&&!l.asset)){toast('اختر الأصل الثابت المكوَّد لكل بند من نوع «أصل ثابت»',1);return false}
     {const ids=it.filter(l=>l.k==='a').map(l=>l.asset);if(new Set(ids).size<ids.length){toast('الأصل الواحد لا يُدرج مرتين في الفاتورة',1);return false}}
     if(it.some(l=>l.k==='s')&&!o.wh){toast('اختر المخزن الذي تدخله الأصناف',1);return false}
-    return run('savePinv',{id:i||undefined,ver:x.ver,po:o.po||undefined,sup:o.sup,supNo:o.supNo,supDate:o.supDate,date:o.date,due:o.due,vat:o.vat,vatAmt:o.vatAmt,wh:o.wh||undefined,note:o.note,items:it},'تم حفظ الفاتورة كمسودة').then(r=>r!==false)});
+    return run('savePinv',{id:i||undefined,ver:x.ver,po:o.po||undefined,sup:o.sup,supNo:o.supNo,supDate:o.supDate,date:o.date,due:o.due,vat:o.vat,vatAmt:o.vatAmt,wh:o.wh||undefined,proj:o.po?undefined:o.proj||undefined,note:o.note,items:it},'تم حفظ الفاتورة كمسودة').then(r=>r!==false)});
   piMode();
   if(i){const b=$('#pibody');if(x.po){const po=(AC().invPos||[]).find(p=>p.id==x.po);b.innerHTML=piLines(po,x.items)+pixBox(true,x.items.filter(l=>l.k!=='po').map(l=>exRow(l,1)).join(''))}
    else $('#pix tbody').innerHTML=x.items.map(l=>exRow(l,0)).join('')||exRow({},0);
@@ -154,7 +155,7 @@ const piHtml=(x,pr)=>{
     :[esc(l.icode||l.scode||l.acode||'—'),esc(l.d)+(l.k==='s'&&l.iname&&l.iname!==l.d?'<br><small class="mu">'+esc(l.iname)+'</small>':''),kdL(l.k||'x')+(x.po?' (إضافي)':''),l.q!=null?l.q:'',x.po?'':'',l.p!=null?f(l.p):'',l.disc?f(l.disc):'—',f(l.amt),'',l.vat!=null&&l.vat!==''?f(r2(l.amt*l.vat/100))+' ('+l.vat+'%)':'—']);
   const hd=['الكود','البند / البيان','النوع','الكمية','سعر الأمر','سعر الفاتورة','الخصم','القيمة','فرق السعر','الضريبة'];
   const keep=x.po?[0,1,2,3,4,5,6,7,8]:[0,1,2,3,5,6,9,7];
-  return (pr?printHead('فاتورة مشتريات'):'')+`<div class="g"><div>${P('رقم القيد الداخلي',x.no)+P('المورد',x.supName)+P('رقم فاتورة المورد',x.supNo)+P('تاريخ فاتورة المورد',x.supDate)}</div><div>${P('أمر التوريد',x.poNo||'مباشرة')+P('المخزن',x.whName)+P('التاريخ',x.date)+P('الاستحقاق',x.due)+P('الحالة',x.st)+P('المطابقة',x.match)}</div></div>`
+  return (pr?printHead('فاتورة مشتريات'):'')+`<div class="g"><div>${P('رقم القيد الداخلي',x.no)+P('المورد',x.supName)+P('رقم فاتورة المورد',x.supNo)+P('تاريخ فاتورة المورد',x.supDate)}</div><div>${P('أمر التوريد',x.poNo||'مباشرة')+P('المشروع',x.proj?pjl(x.proj):'')+P('المخزن',x.whName)+P('التاريخ',x.date)+P('الاستحقاق',x.due)+P('الحالة',x.st)+P('المطابقة',x.match)}</div></div>`
    +tbl(keep.map(i=>hd[i]),rows.map(r=>keep.map(i=>r[i])))
    +`<p>الإجمالي قبل الضريبة (بعد الخصم): <b>${f(x.sub)}</b> — الضريبة: <b>${f(x.vatAmt)}</b> — <b>إجمالي الفاتورة: ${f(x.total)}</b></p>`
    +(x.po?`<p>الفروق المرحّلة على حساب المورد: سعر ${f(x.dPrice)} + ضريبة ${f(x.dVat)} + إضافي ${f(x.extra)}</p>`:'')+(x.note?P('ملاحظات',x.note):'')+(pr?printFoot():'')};

@@ -8,7 +8,7 @@
 MODS.bud={title:'الموازنة',has:()=>D.user.mods&&D.user.mods.bud,nav:()=>[['bg_dash','لوحة التحكم'],['c_bud','الموازنات'],['bg_rev','المناقلات والتعديلات'],['c_bvr','تقارير الموازنة'],['bg_item','بنود الموازنة'],['bg_dcat','تصنيفات مصدر التبرع'],['c_bct','رقابة الموازنة']].concat(NAVX.bud)};
 const VIEWS=['bg_dash','c_bud','bg_rev','c_bvr','bg_item','bg_dcat','c_bct'];
 const KEYS={docs:'budList',revs:'budRevs',items:'budItems',cats:'donCats',dash:'budDash',form:'budForm'};
-const ST={docs:null,revs:null,items:null,cats:null,dash:null,form:null,loading:{},err:{},after:null,q:'',st:'',pj:'',rq:'',rst:'',cur:null,
+const ST={docs:null,revs:null,items:null,cats:null,dash:null,form:null,sq:{},loading:{},err:{},after:null,q:'',st:'',pj:'',rq:'',rst:'',cur:null,
   rep:{mode:'rep',asOf:today(),proj:'',doc:'',months:false,R:null,loading:0,err:''}};
 const role=()=>D.user.role==='admin'?'admin':D.user.bud;
 const isMgr=()=>['admin','manager'].includes(role());
@@ -16,12 +16,17 @@ const canW=k=>['admin','manager','officer'].includes(role())&&canV('c',k||view);
 const me=()=>D.user.username;
 const rr=()=>{if(VIEWS.includes(view))render()};
 const ld=(k,force)=>{if(force){ST[k]=null;delete ST.err[k]}
-  if(!ST[k]&&!ST.loading[k]&&!ST.err[k]){ST.loading[k]=1;api(KEYS[k]).then(j=>{ST[k]=j;ST.loading[k]=0;rr();const af=ST.after;ST.after=null;if(af)af()}).catch(e=>{ST.loading[k]=0;ST.err[k]=e.message;ST.after=null;rr()})}
+  const gen=ST.gen;if(!ST[k]&&!ST.loading[k]&&!ST.err[k]){ST.loading[k]=1;const sq=dataSeq;api(KEYS[k]).then(j=>{ST.loading[k]=0;if(ST.gen!==gen){ST[k]=null;rr();return}ST[k]=j;ST.sq[k]=sq;rr();const af=ST.after;ST.after=null;if(af)af()}).catch(e=>{ST.loading[k]=0;ST.err[k]=e.message;ST.after=null;rr()})}
   return ST[k]};
-const inval=()=>{['docs','revs','items','cats','dash','form'].forEach(k=>ST[k]=null);ST.err={};ST.rep.R=null};
+// gen: يزيد مع كل حفظ، فرد طلبٍ خرج قبل الحفظ ووصل بعده لا يُعرض (كان يعيد الأرقام القديمة)
+ST.gen=0;
+const inval=()=>{ST.gen++;['docs','revs','items','cats','dash','form'].forEach(k=>ST[k]=null);ST.err={};ST.rep.R=null};
 const mut=async(a,d,msg)=>{inval();const j=await run(a,d,msg);inval();rr();return j};
 A.bgre=k=>{ld(k,true);rr()};
+// بيانات النماذج (البنود والتصنيفات والحسابات والموازنات المعتمدة): تُطلب من جديد إن تغيّر أي شيء بعدها، فيظهر البند أو التصنيف الجديد فورًا
+const fresh=async k=>{if(!ST[k]||ST.sq[k]!==dataSeq){const sq=dataSeq;ST[k]=await api(KEYS[k]);ST.sq[k]=sq}return ST[k]};
 const errBox=k=>`<div class="box" style="color:var(--er)">${esc(ST.err[k])} <button class="b s" data-a="bgre" data-i="${k}">إعادة المحاولة</button></div>`;
+const badTx=x=>x.bad?`<br><small style="color:var(--er)">${esc(x.bad)}</small>`:'';
 const loadBox='<div class="box mu">جارٍ التحميل…</div>';
 /* ---------- تنسيق ---------- */
 const KN={don:'تبرعات (مستهدف حسب مصدر التبرع)',rev:'إيرادات أخرى ومنح',exp:'مصروفات',ast:'أصول (مصروفات رأسمالية)'};
@@ -73,7 +78,7 @@ V.bg_dash=()=>{const T=ld('dash'),ttl='لوحة الموازنة';
     card('إيرادات أخرى ومنح',f(t.rev.rev),'محصَّل '+f(t.rev.actAll)+' — '+pc(t.rev.pct),'#00838f'),
     card('بنود تجاوزت الحد',T.nOver,T.nNear+' بند وصل 80% فأكثر',T.nOver?'#b3261e':'#1e7a46'),
     card('بانتظار الاعتماد',T.pendDocs+' موازنة / '+T.pendRevs+' مناقلة وتعديل',isMgr()?`<a href="#" data-a="go" data-i="c_bud">افتح الموازنات</a>`:'','#c77a00')];
-  const rows=T.docs.map(d=>[`<b>${esc(d.no)}</b><br><small class="mu">${esc(d.name)}</small>`,esc(d.proj?d.proj+' · '+d.projName:d.projName),`${esc(d.from)}<br>${esc(d.to)}<br>${pbar(d.time,'inc')}`,
+  const rows=T.docs.map(d=>[`<b>${esc(d.no)}</b><br><small class="mu">${esc(d.name)}</small>${badTx(d)}`,esc(d.proj?d.proj+' · '+d.projName:d.projName),`${esc(d.from)}<br>${esc(d.to)}<br>${pbar(d.time,'inc')}`,
     f(d.tot.don.rev),f(d.tot.don.actAll),pbar(d.tot.don.pct,'don'),f(d.tot.exp.rev),f(d.tot.exp.actAll+d.tot.exp.comAll),pbar(d.tot.exp.pct,'exp'),f(d.tot.ast.rev),f(d.tot.ast.actAll+d.tot.ast.comAll),pbar(d.tot.ast.pct,'ast'),neg(d.fund.plan),neg(d.fund.act),btn('bdv',d.id,'عرض','o')]);
   const al=T.alerts.map(a=>[esc(a.proj),esc(a.line)+(a.kind==='ast'?' <small class="mu">(أصول)</small>':''),a.rev?f(a.rev):'—',f(a.used),a.pct>=999?'<b style="color:var(--er)">بلا موازنة</b>':pbar(a.pct,'exp'),btn('bdv',a.doc,'الموازنة','o')]);
   const cr=T.topCats.map(x=>[`<b>${esc(x.name)}</b>`,f(x.tgt),f(x.act),pbar(x.pct,'don')]);
@@ -99,7 +104,7 @@ V.c_bud=()=>{const T=ld('docs'),ttl='الموازنات';
     if(isMgr()&&canV('d','c_bud')&&['معتمد','مغلق'].includes(x.st))b+=btn('bdcx',x.id,'إلغاء','r');
     if(canW('c_bud')&&['مسودة','مرفوض'].includes(x.st)&&own)b+=btn('bddel',x.id,'حذف','r');
     return b};
-  const rows=L.map(x=>[`<b>${esc(x.no)}</b>`,esc(x.name),esc(x.projCode?x.projCode+' · '+x.projName:x.projName),esc(x.from)+'<br>'+esc(x.to),f(x.tot.don),f(x.tot.exp),f(x.tot.ast),x.pct?pbar(x.pct.exp,'exp'):'—',bd(x.st)+(x.pendRev?`<br><small class="mu">${x.pendRev} مناقلة/تعديل معلّق</small>`:'')+(x.st==='مرفوض'&&x.reason?`<br><small class="mu">${esc(x.reason)}</small>`:''),acts(x)]);
+  const rows=L.map(x=>[`<b>${esc(x.no)}</b>`,esc(x.name)+badTx(x),esc(x.projCode?x.projCode+' · '+x.projName:x.projName),esc(x.from)+'<br>'+esc(x.to),f(x.tot.don),f(x.tot.exp),f(x.tot.ast),x.pct?pbar(x.pct.exp,'exp'):'—',bd(x.st)+(x.pendRev?`<br><small class="mu">${x.pendRev} مناقلة/تعديل معلّق</small>`:'')+(x.st==='مرفوض'&&x.reason?`<br><small class="mu">${esc(x.reason)}</small>`:''),acts(x)]);
   const pjs=[['','كل المشروعات'],['GEN','الإدارة العامة / دون مشروع']].concat(T.projects.map(p=>[p.id,p.code+' · '+p.name]));
   return head(ttl,canW('c_bud')?'bde':'','+ موازنة جديدة',`<select onchange="bgF('st',this.value)"><option value="">كل الحالات</option>${['مسودة','معتمد','مغلق','مرفوض','ملغي'].map(s=>`<option${ST.st===s?' selected':''}>${s}</option>`).join('')}</select><select onchange="bgF('pj',this.value)">${pjs.map(p=>`<option value="${esc(p[0])}"${ST.pj===p[0]?' selected':''}>${esc(p[1])}</option>`).join('')}</select>`)
    +`<div class="box">${tbl(['الرقم','الموازنة','المشروع','الفترة','تبرعات','مصروفات','أصول','استهلاك المصروفات','الحالة',''],rows)}</div>`
@@ -122,7 +127,7 @@ A.bdpr=()=>{if(ST.cur)docOut(docHtml(ST.cur,true),'موازنة '+ST.cur.doc.no)
 A.bdxl=()=>{if(ST.cur)docOut(docHtml(ST.cur,true),'موازنة '+ST.cur.doc.no,1)};
 // تفصيل بند: الحركات والمستندات التي كوّنت الفعلي والمحجوز
 A.bddr=async s=>{const p=String(s).split('|');try{toast('جارٍ التحميل…');
-  const q=p[1]==='~'?{doc:p[0],unb:p[3],kind:p[2],asOf:p[4]}:{doc:p[0],line:p[1],asOf:p[2]};const j=await api('budDrill',q);
+  const q=p[1]==='~'?{doc:p[0],unb:p.slice(3,-1).join('|'),kind:p[2],asOf:p[p.length-1]}:{doc:p[0],line:p[1],asOf:p[2]};const j=await api('budDrill',q);
   
   const t=(r,h)=>{const pj=r.some(x=>x.proj);return tbl(['التاريخ','المرجع','البيان',h||'الحساب / التصنيف'].concat(pj?['المشروع']:[],['المبلغ']),r.map(x=>[esc(x.date),esc(x.no||''),esc(x.text||''),esc(x.who||'')].concat(pj?[esc(x.proj||'—')]:[],[f(x.amount)])))};
   mdl('تفصيل: '+j.line.name,`<div class="full"><div class="cards"><div class="card"><div class="mu">المعدّلة</div><b>${j.line.rev==null?'—':f(j.line.rev)}</b></div><div class="card"><div class="mu">الفعلي حتى ${esc(j.asOf)}</div><b>${f(j.total)}</b></div><div class="card"><div class="mu">المحجوز</div><b>${f(j.comTotal)}</b></div></div>
@@ -204,7 +209,7 @@ dlg.addEventListener('change',e=>{if(!E||E.amend||!$('#m .bdform'))return;const 
 const blank=l=>!l.id&&l.dist!=='manual'&&String(l.amount)==='';
 const payLines=()=>E.lines.filter(l=>!blank(l)).map(l=>({id:l.id,kind:l.kind,item:l.item,cat:l.cat,dk:l.dk,rest:!!l.rest,amount:amt(l),dist:l.dist,ph:l.dist==='manual'?l.ph.map(x=>+x||0):[],note:l.note}));
 A.bde=async i=>{if(!canW('c_bud'))return;try{
-  const F=ST.form||(ST.form=await api('budForm')),L=ST.docs||(ST.docs=await api('budList'));
+  await fresh('form');const L=await fresh('docs');
   if(i){const j=await api('budDoc',{id:i}),x=j.doc;E={id:x.id,ver:x.ver,name:x.name,proj:x.proj||'GEN',from:x.from,to:x.to,note:x.note||'',amend:0,
     lines:j.ev.lines.map(l=>mkLine(l.kind,{id:l.id,item:l.item,name:l.name,cat:l.cat,dk:l.dk,rest:l.rest,amount:l.amount,dist:l.dist,ph:(l.ph||[]).slice(),note:l.note}))}}
   else{const r=fyRange(today());E={id:'',ver:0,name:'',proj:'',from:r[0],to:r[1],note:'',amend:0,lines:[]}}
@@ -253,10 +258,10 @@ dlg.addEventListener('change',e=>{if(!R||!$('#m .rvform'))return;const n=e.targe
 A.rvn=async s=>{if(!canW('bg_rev'))return;s=String(s||'');
   if(s&&!/^[TA]:/.test(s)){mdl('مناقلة أو تعديل؟','<div class="full"><button class="b g" data-a="rvn" data-i="T:'+esc(s)+'">مناقلة بين بنود</button> <button class="b g" data-a="rvn" data-i="A:'+esc(s)+'">تعديل (زيادة / نقص / بند جديد)</button></div>',null);return}
   const kind=s.startsWith('T:')?'مناقلة':'تعديل',doc=s.slice(2);
-  try{const T=ST.revs||(ST.revs=await api('budRevs'));ST.form=ST.form||T.form;
+  try{const T=await fresh('revs');ST.form=T.form;ST.sq.form=0;
     if(!T.docs.length){toast('لا توجد موازنة معتمدة لإجراء مناقلة أو تعديل عليها',1);return}
     R={id:'',ver:0,kind,doc,date:today(),reason:'',from:'',to:'',amt:'',rows:[]};const d0=T.docs.find(x=>x.id===doc);E={amend:1,lines:[],have:d0?d0.lines:[],from:d0?d0.from:'',to:d0?d0.to:''};rvOpen(T)}catch(e){toast(e.message,1)}};
-A.rve=async i=>{const x=rfind(i);if(!x||!canW('bg_rev'))return;try{const T=ST.revs||(ST.revs=await api('budRevs'));ST.form=ST.form||T.form;
+A.rve=async i=>{let x=rfind(i);if(!x||!canW('bg_rev'))return;try{const T=await fresh('revs');ST.form=T.form;ST.sq.form=0;x=rfind(i);if(!x){toast('المستند لم يعد موجودًا',1);return}
   R={id:x.id,ver:x.ver,kind:x.kind,doc:x.doc,date:x.date,reason:x.reason,from:'',to:'',amt:'',rows:[]};const d=T.docs.find(z=>z.id===x.doc);E={amend:1,lines:[],have:d?d.lines:[],from:d?d.from:'',to:d?d.to:''};
   if(x.kind==='مناقلة'){const a=x.lines.find(l=>l.delta<0),b=x.lines.find(l=>l.delta>0);R.from=a?a.line:'';R.to=b?b.line:'';R.amt=a?Math.abs(a.delta):''}
   else x.lines.forEach(l=>{if(l.nw)E.lines.push(mkLine(l.nw.kind,{item:l.nw.item,name:l.nw.name,cat:l.nw.cat,dk:l.nw.dk,rest:!!l.nw.rest,amount:l.delta,note:l.nw.note}));else R.rows.push({line:l.line,delta:l.delta})});
@@ -319,12 +324,13 @@ A.dcn=s=>{if(!isMgr())return;const T=ST.cats;if(!T){ST.after=()=>A.dcn(s);ld('ca
 A.dcdel=async i=>{const x=((ST.cats||{}).cats||[]).find(z=>z.id===i);if(!x)return;if(!await ask('حذف التصنيف «'+x.name+'»؟'))return;mut('delDonCat',{id:i},'تم الحذف')};
 /* ---------- تقارير الموازنة ---------- */
 const MODES=[['rep','الموازنة مقابل الفعلي'],['res','سجل المحجوز'],['mon','التوزيع الشهري'],['don','مستهدفات التبرعات حسب المصدر'],['sum','ملخص المشروعات']];
-const rpRun=async()=>{const r=ST.rep;r.loading=1;r.err='';
+const rpRun=async()=>{const r=ST.rep;r.loading=1;r.err='';Object.keys(OWN.C).forEach(k=>{if(/^bud(Rep|Don|Sum|Res)$/.test(OWN.C[k].a))delete OWN.C[k]}); // المتابعة لنوع التقرير المعروض فقط
   try{const q={asOf:r.asOf||today(),proj:r.proj,doc:r.doc};
     r.R=await api(r.mode==='don'?'budDon':r.mode==='sum'?'budSum':r.mode==='res'?'budRes':'budRep',r.mode==='mon'?Object.assign(q,{months:true}):q);r.R._mode=r.mode;r.R._asOf=q.asOf}
   catch(e){r.err=e.message;r.R=null}finally{r.loading=0;rr()}};
 window.bgR=(k,v)=>{const r=ST.rep;r[k]=v;if(k==='proj')r.doc='';r.R=null;r.err='';rr()};
 A.rpgo=()=>{ST.rep.R=null;ST.rep.err='';rr()};
+A.bgrp=()=>{ST.docs=null;ST.rep.R=null;ST.rep.err='';rr()}; // تغيّرت البيانات أثناء عرض التقرير (قيد، تبرع، طلب شراء…)
 const repTotals=R=>{const t=R.tot,rows=KORD.filter(k=>t[k].n||t[k].actAll||t[k].rev).map(k=>[`<b>${KS[k]}</b>`,f(t[k].rev),f(t[k].actAll),k==='exp'||k==='ast'?f(t[k].comAll):'—',neg(t[k].avail),pbar(t[k].pct,k)]);
   return rows.length?`<div class="box"><h3>الإجمالي${R.docs&&R.docs.length>1?' ('+R.docs.length+' موازنة)':''}</h3>${tbl(['النوع','الموازنة المعدّلة','الفعلي','المحجوز','المتاح / المتبقي','الاستهلاك'],rows)}${fundBox(R.fund,R.tot)}</div>`:''};
 const repBody=(R,print)=>{const as=R._asOf||today();
@@ -332,7 +338,7 @@ const repBody=(R,print)=>{const as=R._asOf||today();
     if(!R.docs.length)return '<div class="box mu">لا توجد موازنات معتمدة تغطي هذا التاريخ بهذه الفلاتر. اختر موازنة محددة أو غيّر التاريخ.</div>';
     return R.docs.map(ev=>{const d=ev.doc,tot=ev.tot;
       const mon=R._mode==='mon'&&ev.monthly?`<h4 style="margin:14px 0 6px;color:var(--p)">التوزيع الشهري (الموازنة × الفعلي)</h4><div style="overflow-x:auto">${tbl(['الشهر'].concat(KORD.filter(k=>tot[k].n).flatMap(k=>[KS[k]+' — موازنة',KS[k]+' — فعلي',KS[k]+' — تراكمي (فعلي − موازنة)'])),(()=>{const cum={};return ev.monthly.map(m=>[m.m].concat(KORD.filter(k=>tot[k].n).flatMap(k=>{cum[k]=r2((cum[k]||0)+m.act[k]-m.bud[k]);return [f(m.bud[k]),f(m.act[k]),neg(cum[k])]})))})())}</div>`:'';
-      return `<div class="box"><h3>${esc(d.no)} — ${esc(d.name)} ${bd(d.st)} <small class="mu">${esc(d.projCode?d.projCode+' · '+d.projName:d.projName)} | ${esc(d.from)} ← ${esc(d.to)}</small></h3>${fundBox(ev.fund,tot)}${KORD.map(k=>secTbl(ev,k,d.id,as,print)).join('')}${subsT(ev)}${mon}</div>`}).join('')+(R.docs.length>1?repTotals(R):'')}
+      return `<div class="box"><h3>${esc(d.no)} — ${esc(d.name)} ${bd(d.st)} <small class="mu">${esc(d.projCode?d.projCode+' · '+d.projName:d.projName)} | ${esc(d.from)} ← ${esc(d.to)}</small>${badTx(ev)}</h3>${fundBox(ev.fund,tot)}${KORD.map(k=>secTbl(ev,k,d.id,as,print)).join('')}${subsT(ev)}${mon}</div>`}).join('')+(R.docs.length>1?repTotals(R):'')}
   if(R._mode==='res'){const c=(a,b)=>`<div class="card"><div class="mu">${a}</div><b>${f(b)}</b></div>`;
     if(!R.rows.length)return '<div class="box mu">لا توجد مبالغ محجوزة بهذه الفلاتر.</div>';
     const rows=R.rows.map(x=>[esc(x.srcN),`<b>${esc(x.no)}</b>`,esc(x.date),esc(x.proj),x.un?`<span style="color:var(--er)">خارج البنود: ${esc(x.line)}</span>`:esc(x.line),esc(x.text||'—'),f(x.amount),x.days?x.days+' يوم':'اليوم',x.st?st(x.st):'—',esc(x.by||'—')]);
@@ -345,7 +351,7 @@ const repBody=(R,print)=>{const as=R._asOf||today();
     return `<div class="box"><h3>مستهدفات التبرعات حسب تصنيف المصدر <small class="mu">(${R.docs.map(d=>esc(d.no)).join('، ')||'لا توجد موازنات'})</small></h3><div style="overflow-x:auto">${tbl(['التصنيف','المستهدف (شامل الفروع)','المحصَّل (شامل الفروع)','المتبقي','الإنجاز','البند المباشر: مستهدف / محصَّل'],rows)}</div><p class="mu"><small>● تصنيف له بند مستهدف مباشر. يُسنَد كل تبرع لأقرب تصنيف له بند (هو أو أحد آبائه)، وتُجمَّع الفروع في آبائها.</small></p></div>`}
   if(R._mode==='sum'){
     if(!R.rows.length)return '<div class="box mu">لا توجد موازنات معتمدة تغطي هذا التاريخ.</div>';
-    const rows=R.rows.map(d=>[`<b>${esc(d.no)}</b><br><small class="mu">${esc(d.projCode?d.projCode+' · '+d.projName:d.projName)}</small>`,f(d.tot.don.rev),f(d.tot.don.actAll),pbar(d.tot.don.pct,'don'),f(d.tot.rev.rev),f(d.tot.rev.actAll),f(d.tot.exp.rev),f(d.tot.exp.actAll),f(d.tot.exp.comAll),pbar(d.tot.exp.pct,'exp'),f(d.tot.ast.rev),f(d.tot.ast.actAll),pbar(d.tot.ast.pct,'ast'),neg(d.fund.plan),neg(d.fund.act),print?'':btn('bdv',d.id,'عرض','o')]);
+    const rows=R.rows.map(d=>[`<b>${esc(d.no)}</b><br><small class="mu">${esc(d.projCode?d.projCode+' · '+d.projName:d.projName)}</small>${badTx(d)}`,f(d.tot.don.rev),f(d.tot.don.actAll),pbar(d.tot.don.pct,'don'),f(d.tot.rev.rev),f(d.tot.rev.actAll),f(d.tot.exp.rev),f(d.tot.exp.actAll),f(d.tot.exp.comAll),pbar(d.tot.exp.pct,'exp'),f(d.tot.ast.rev),f(d.tot.ast.actAll),pbar(d.tot.ast.pct,'ast'),neg(d.fund.plan),neg(d.fund.act),print?'':btn('bdv',d.id,'عرض','o')]);
     const t=R.tot;rows.push([`<b>الإجمالي</b>`,`<b>${f(t.don.rev)}</b>`,`<b>${f(t.don.actAll)}</b>`,pbar(t.don.pct,'don'),`<b>${f(t.rev.rev)}</b>`,`<b>${f(t.rev.actAll)}</b>`,`<b>${f(t.exp.rev)}</b>`,`<b>${f(t.exp.actAll)}</b>`,`<b>${f(t.exp.comAll)}</b>`,pbar(t.exp.pct,'exp'),`<b>${f(t.ast.rev)}</b>`,`<b>${f(t.ast.actAll)}</b>`,pbar(t.ast.pct,'ast'),`<b>${neg(R.fund.plan)}</b>`,`<b>${neg(R.fund.act)}</b>`,'']);
     return `<div class="box"><h3>ملخص المشروعات والموازنات</h3><div style="overflow-x:auto">${tbl(['الموازنة / المشروع','تبرعات: مستهدف','محصَّل','%','إيرادات أخرى: مستهدف','محصَّل','مصروفات: موازنة','فعلي','محجوز','%','أصول: موازنة','فعلي','%','فائض مخطط','فائض فعلي',''],rows)}</div></div>`}
   return ''};

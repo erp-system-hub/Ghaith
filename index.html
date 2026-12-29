@@ -29,7 +29,7 @@
    نفس المكعّب بمقاس صغير لبقية علامات الانتظار في app.css (--qb) */
 #spl{position:fixed;inset:0;z-index:2147481000;display:grid;place-content:center;justify-items:center;color:#eaf4f1;font:400 15px/1.6 var(--fh,'Segoe UI',Tahoma,sans-serif);
  background:radial-gradient(75% 62% at 50% 46%,color-mix(in oklab,var(--p,#1b6b4a) 36%,transparent),transparent),color-mix(in oklab,var(--p,#1b6b4a) 30%,#040d14);transition:opacity .28s ease}
-#spl.go{opacity:0;pointer-events:none}#spl[hidden]{display:none}#spl p{margin:calc(var(--r)*1.35) 0 0}#spl,.qb{--r:clamp(72px,16.5vmin,150px)}
+#stl{padding:12px clamp(10px,1.7vw,28px) 0}#stl .nt{margin:0}#stl .nt>span{flex:1;min-width:220px}#spl.go{opacity:0;pointer-events:none}#spl[hidden]{display:none}#spl p{margin:calc(var(--r)*1.35) 0 0}#spl,.qb{--r:clamp(72px,16.5vmin,150px)}
 .qb{position:relative;width:calc(var(--r)*2.2);height:calc(var(--r)*2.2)}.qb>svg[class],.qb>i{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible;will-change:transform,opacity}
 .qb .qb-a{inset:-164%;width:auto;height:auto;margin:auto;background:radial-gradient(closest-side,rgba(46,247,122,0.34),rgba(46,247,122,0.143) 25%,rgba(46,247,122,0.027) 60%,transparent)}
 .qb .qb-f{inset:auto -30%;top:auto;bottom:-57%;width:auto;height:26%;background:radial-gradient(closest-side,rgba(46,247,122,0.5),rgba(46,247,122,0.210) 25%,rgba(46,247,122,0.040) 60%,transparent);animation:qs 1.5s ease-in-out infinite alternate}@keyframes qs{from{transform:scaleX(.88)}to{transform:scaleX(1.1)}}
@@ -59,6 +59,7 @@ window.SPL=(function(){var e=document.getElementById('spl'),MAX=2700,MIN=450,FAD
 <div id="busy" hidden></div>
 <dialog id="ldr" aria-live="polite" aria-label="جارٍ التنفيذ"><div class="ldc" role="status"><div class="lds"></div><div class="ldt" id="ldt">جارٍ التنفيذ…</div><div class="ldb" id="ldb" hidden><span id="ldbar"></span></div><div class="ldn" id="ldn" hidden></div><div class="lde" id="lde" hidden></div><div class="ldm" id="ldm"></div></div></dialog>
 <header hidden><div id="hb"></div><div id="mods"></div><nav id="nav"></nav></header>
+<div id="stl" role="status" hidden></div>
 <main id="v"></main>
 <div id="ps"></div>
 <div id="toast" popover="manual"></div>
@@ -295,6 +296,8 @@ let lastApply=0;
 let BG=false,VH='';
 function applyBoot(j,quiet,bg){
   const same=!!j.same;['ok','partial','same','pv'].forEach(k=>delete j[k]);
+  // الأقسام التي بُنيت في هذا الرد تُرفع من قائمة المتعذّر، وتُضاف إليها ما تعذّر الآن
+  if(j.bootOk||j.bootErr){const done=new Set(j.bootOk||[]),now=j.bootErr||[];j.bootErr=(D.bootErr||[]).filter(x=>!done.has(x.k)&&!now.some(y=>y.k===x.k)).concat(now);delete j.bootOk}
   if(j.sv){D.__sv={sv:j.sv,day:j.day,usig:j.usig,appv:j.appv};gapOpen=false}['sv','day','usig','appv'].forEach(k=>delete j[k]); // sv يصل فقط مع بيانات مكتملة (فيها تعديلات الجميع)
   // «لا جديد»: البيانات كما هي، لكن إن كانت شاشة الدخول ما زالت ظاهرة يجب رسم النظام (كان الدخول ينجح وتبقى شاشة الدخول حتى إعادة تحميل الصفحة)
   if(same){D.v=j.v||D.v;lastApply=Date.now();LC.save();if(D.user&&$('header').hidden)render();return}
@@ -302,7 +305,7 @@ function applyBoot(j,quiet,bg){
   D=Object.assign(D,j);dataSeq++;if(j.settings){BR.ok=true;BR.save()}lastApply=Date.now();if(!quiet){BG=!!bg;try{render()}finally{BG=false}}
   const q2=$('#v input[placeholder="بحث..."]');if(q2&&qv){q2.value=qv;flt(q2)}
   if(ui)UIS.back(ui);
-  window.scrollTo(0,sy);if(!D.__core)LC.save();OWN.check();
+  window.scrollTo(0,sy);if(!D.__core)LC.save();OWN.check();STL.paint();
 }
 /* ---------- التحديث التلقائي لا يُضيع ما ضبطه المستخدم في الشاشة ----------
    الفلاتر المختارة، ترتيب الأعمدة والبحث داخلها، الصفوف المعروضة في الجداول الطويلة، والتمرير الأفقي: تُحفظ قبل إعادة الرسم وتُعاد بعده.
@@ -335,7 +338,7 @@ const UIS=(()=>{const T=new Set(),ck=e=>/^(checkbox|radio)$/.test(e.type);
    وتُستبدل فقط إن اختلفت (بلا «جارٍ التحميل»)، والشاشات الأخرى تجلب الجديد عند فتحها. لإضافة شاشة: سطر واحد في OWN_V */
 const OWN_V={c_trn:[['listTrn'],()=>A.f2r()],c_chq:[['listChq'],()=>A.f2r()],c_bnk:[['listBank'],()=>A.f2r()],c_adv:[['listAdv'],()=>A.f2r()],c_fa:[['listAsset'],()=>A.f2r()],
   c_bk:[['bkList'],()=>A.bkRe()],p_ct:[['listContract'],()=>A.ctRe()],ap_in:[['wfInbox'],()=>A.apre()],ap_hist:[['wfRuns'],()=>A.ahref()],
-  bg_dash:[['budDash'],()=>A.bgre('dash')],c_bud:[['budList'],()=>A.bgre('docs')],bg_rev:[['budRevs'],()=>A.bgre('revs')],bg_item:[['budItems'],()=>A.bgre('items')],bg_dcat:[['donCats'],()=>A.bgre('cats')],
+  bg_dash:[['budDash'],()=>A.bgre('dash')],c_bvr:[['budList','budRep','budRes','budDon','budSum'],()=>A.bgrp()],c_bud:[['budList'],()=>A.bgre('docs')],bg_rev:[['budRevs'],()=>A.bgre('revs')],bg_item:[['budItems'],()=>A.bgre('items')],bg_dcat:[['donCats'],()=>A.bgre('cats')],
   p_svc:[['listSvcP'],()=>A.svre('p')],s_svc:[['listSvcS'],()=>A.svre('s')],i_iss:[['listInk','listIssueTypes'],()=>A.ikre()],i_log:[['impLog'],()=>A.impLogRef()],
   ...Object.fromEntries(Object.entries({m_dash:['mfgDash'],m_bom:['mealCosts','costCard'],m_cost:['mealCosts'],m_exp:['mfgExps'],m_sim:['mealCosts','costCard'],m_ready:['mfgReady'],m_rep:['mealCosts','mfgVar','costAbs','costRep','mfgRep']}).map(([k,a])=>[k,[a,()=>A.mfRe()]]))};
 const OWN_ACT=new Set(Object.values(OWN_V).flatMap(x=>x[0]));
@@ -369,17 +372,33 @@ const LC=(()=>{const K='gh_ck',N='ghaith-erp',enc=new TextEncoder(),can=!!(windo
   const imp=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
   const o={
     async derive(un,pw){if(!can)return;try{const k=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveBits']),raw=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc.encode('ghaith|'+un),iterations:120000},k,256);
-      key=await imp(raw);o._r=b64(raw)}catch(e){key=null}},
+      key=await imp(raw);o._r=b64(raw)}catch(e){key=null}},at:0, // at: وقت حفظ النسخة المحلية المعروضة
     keep(){if(!o._r)return;try{sessionStorage.setItem(K,o._r);localStorage.setItem(K,o._r)}catch(e){}},
     async resume(){if(!can||key)return;try{const r=sessionStorage.getItem(K)||localStorage.getItem(K);if(r){key=await imp(ub(r));o._r=r;sessionStorage.setItem(K,r)}}catch(e){key=null}},
     forget(){key=null;o._r='';clearTimeout(tm);try{sessionStorage.removeItem(K);localStorage.removeItem(K)}catch(e){}},
     async wipe(){try{await tx('readwrite',s=>s.clear())}catch(e){}},
     async meta(un){if(!can)return null;try{const r=await tx('readonly',s=>s.get(un));return r?r.m:null}catch(e){return null}},
-    async load(un){if(!key)return null;try{const r=await tx('readonly',s=>s.get(un));if(!r)return null;const p=await crypto.subtle.decrypt({name:'AES-GCM',iv:r.iv},key,r.d);return JSON.parse(new TextDecoder().decode(p))}catch(e){return null}},
-    save(){if(!can||!key||!D.user||D.__core||!D.__sv)return;if(D.sec&&D.sec.cache===false){o.wipe();return}clearTimeout(tm);tm=setTimeout(async()=>{try{if(!D.user||D.__core||!key)return;const un=D.user.username,iv=crypto.getRandomValues(new Uint8Array(12)),m=D.__sv,d=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(JSON.stringify(D)));await tx('readwrite',s=>s.put({iv,d,m},un))}catch(e){}},2500)}
+    async load(un){if(!key)return null;try{const r=await tx('readonly',s=>s.get(un));if(!r)return null;const p=await crypto.subtle.decrypt({name:'AES-GCM',iv:r.iv},key,r.d);o.at=r.t||0;return JSON.parse(new TextDecoder().decode(p))}catch(e){return null}},
+    save(){if(!can||!key||!D.user||D.__core||!D.__sv)return;if(D.sec&&D.sec.cache===false){o.wipe();return}clearTimeout(tm);tm=setTimeout(async()=>{try{if(!D.user||D.__core||!key)return;const un=D.user.username,iv=crypto.getRandomValues(new Uint8Array(12)),m=D.__sv,d=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(JSON.stringify(D)));await tx('readwrite',s=>s.put({iv,d,m,t:Date.now()},un))}catch(e){}},2500)}
   };return o})();
 // مزامنة: نرسل أرقام إصدارات الجداول التي عندنا، فيعيد الخادم ما تغيّر فقط (وإن تعذّر ذلك يعيد كل البيانات)
-const pull=()=>api('bootstrap',D.__sv&&!D.__core?{since:D.__sv}:{});
+const pull=full=>api('bootstrap',D.__sv&&!D.__core&&!full&&!(D.bootErr||[]).length?{since:D.__sv}:{}); // قسم متعذّر: تحميل كامل حتى يظهر فور إصلاحه
+/* ---------- شريط حالة البيانات (أعلى الشاشة) ----------
+   • تعذّر تحديث البيانات من الخادم: كان يظهر تنبيه يختفي وتبقى الشاشة على نسخة قديمة بلا محاولة أخرى. الآن يبقى الشريط ظاهرًا بالسبب ووقت النسخة،
+     ويُعاد التحديث تلقائيًا (والمحاولات التالية تحميل كامل بدل الفروق)، ويختفي الشريط وحده عند النجاح
+   • قسم تعذّر بناؤه في الخادم (D.bootErr): يظهر اسمه وسببه، وباقي النظام محدَّث ويعمل */
+const STL={n:0,tm:0,msg:'',busy:false,
+  fail(e){if(!D.user||!e||e.stale)return;STL.msg=e.message||String(e);STL.n++;clearTimeout(STL.tm);STL.tm=setTimeout(()=>STL.go(),[4000,12000,30000,60000][STL.n-1]||120000);STL.paint()},
+  ok(){clearTimeout(STL.tm);STL.n=0;STL.msg='';STL.paint()},
+  async go(by){if(!D.user||STL.busy)return;if(!by&&(document.hidden||uiBusy())){clearTimeout(STL.tm);STL.tm=setTimeout(()=>STL.go(),5000);return}
+    STL.busy=true;STL.paint();const ses=SES;
+    try{const j=await pull(STL.n>1||by===1);if(ses!==SES)return;D.__core=false;applyBoot(j,!by&&keepView(),!by);afterBoot();STL.ok();if(by)toast('البيانات محدّثة')}
+    catch(e){if(ses===SES)STL.fail(e)}finally{STL.busy=false;STL.paint()}},
+  when(){const t=LC.at||0;if(!t)return '';const d=new Date(t),p=x=>String(x).padStart(2,'0');return ' بتاريخ '+p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()+' الساعة '+p(d.getHours())+':'+p(d.getMinutes())},
+  paint(){const b=$('#stl');if(!b)return;const E=D.user?D.bootErr||[]:[],h=D.user&&STL.msg?`<div class="nt e rwb"><span><b>${D.__core?'لم تصل بياناتك من الخادم بعد.':'لم تكتمل المزامنة مع الخادم.'}</b> ${D.__core?'تُعاد المحاولة تلقائيًا':'البيانات المعروضة محفوظة على هذا الجهاز'+STL.when()}. السبب: ${esc(STL.msg)}</span><button class="b s" data-a="stlgo"${STL.busy?' disabled':''}>${STL.busy?'جارٍ التحديث…':'تحديث الآن'}</button></div>`
+      :E.length?`<div class="nt w rwb"><span><b>تعذّر تحميل: ${E.map(x=>esc(x.n)).join('، ')}.</b> بقية النظام محدّثة وتعمل.${[...new Set(E.map(x=>x.why||(x.ref?'مرجع الخطأ '+x.ref+'، أبلغ به مدير النظام':'')).filter(Boolean))].slice(0,3).map(x=>'<br>'+esc(x)).join('')}</span><button class="b s" data-a="stlgo"${STL.busy?' disabled':''}>${STL.busy?'جارٍ التحديث…':'إعادة المحاولة'}</button></div>`:'';
+    if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}b.hidden=!h}};
+A.stlgo=()=>STL.go(1);
 const afterBoot=()=>{fbStart();if(D.user&&D.user.mustChange&&!force){force=true;A.pw()}};
 async function load(q){
   // لو وصلت بيانات حديثة مع رد عملية قبل لحظات لا نكرر الطلب
@@ -388,15 +407,19 @@ async function load(q){
     if(!D.user){
       await LC.resume();const un=tokUser(),old=un&&!sessDead()?await upTo(LC.load(un),4000):null;
       if(old&&old.user&&old.user.username===un){D=Object.assign(D,old);D.__core=false;BR.ok=true;lastApply=0;render();
-        NET.set('sync');pull().then(j=>{NET.set('ok');applyBoot(j);afterBoot()}).catch(e=>{if(D.user&&!e.stale)toast('تُعرض آخر بيانات محفوظة على هذا الجهاز. '+e.message,1)});return}
+        NET.set('sync');pull().then(j=>{NET.set('ok');applyBoot(j);afterBoot();STL.ok()}).catch(e=>STL.fail(e));return}
       // الإقلاع على مرحلتين: نواة خفيفة تُظهر الشاشة فورًا، ثم تُحمَّل بقية البيانات في الخلفية
       const c=await api('bootstrap',{core:1});c.__core=true;applyBoot(c);afterBoot();bgFull();return
     }
     const la=lastApply,j=await pull();if(lastApply!==la)return;   // وصلت بيانات أحدث مع رد عملية أثناء الانتظار
-    D.__core=false;applyBoot(j);afterBoot()
-  }catch(e){if(!q)toast(e.message,1)}
+    D.__core=false;applyBoot(j);afterBoot();STL.ok()
+  }catch(e){if(D.user)STL.fail(e);else{ldErr=e;if(!q)toast(e.message,1)}}
 }
-async function bgFull(n){n=n||0;try{const j=await api('bootstrap');j.__core=false;applyBoot(j);afterBoot()}catch(e){if(!D.user||e.stale)return;if(n<3)setTimeout(()=>bgFull(n+1),2500*(n+1));else toast(e.message,1)}}
+let ldErr=null; // سبب تعذّر التحميل عند فتح النظام بلا نسخة محفوظة
+/* جلسة سارية لكن الخادم لم يُرجع البيانات ولا توجد نسخة على الجهاز: كانت تظهر شاشة الدخول بلا أي سبب */
+function noBoot(n){if(D.user||!tok)return;SPL.done();$('#v').innerHTML='<div class="box empty" id="nbt"><b>تعذّر تحميل البيانات من الخادم</b>'+esc(ldErr&&ldErr.message||'')+'<div style="margin-top:12px"><button class="b" onclick="location.reload()">إعادة المحاولة</button> <button class="b o" onclick="tokClear(tok);location.reload()">تسجيل الدخول من جديد</button></div></div>';
+  setTimeout(async()=>{if(D.user||!$('#nbt'))return;await load(1);if(!D.user)tok?noBoot(n+1):loginView()},[5000,15000,30000][n]||60000)}
+async function bgFull(){try{const j=await api('bootstrap');j.__core=false;applyBoot(j);afterBoot();STL.ok()}catch(e){if(!D.user||e.stale)return;SPL.done();STL.fail(e)}}
 /* أرشيف المشاريع/الإدارات غير المكوَّدة (مسح ثقيل لكل الشيتات): يُطلب فقط عند فتح شاشتي المشاريع والإدارات */
 let admAt=0,admBusy=false;
 async function admMeta(){if(admBusy||Date.now()-admAt<4000)return;admBusy=true;
@@ -654,7 +677,7 @@ function fgView(u0){
   $('#fgb').onclick=e=>{e.preventDefault();back()};
 }
 A.out=async ()=>{if(await ask('تسجيل الخروج؟'+(KEEP.dirty()||dlg.open&&pgDirty?'\nتوجد بيانات مكتوبة لم تُحفظ في شاشات مفتوحة وستفقدها.':'')))out()};
-A.ref=async()=>{KEEP.fresh();await load();if(D.user&&!D.__core)toast('البيانات محدّثة')};
+A.ref=async()=>{KEEP.fresh();await load();if(D.user&&!D.__core&&!STL.msg)toast('البيانات محدّثة')};
 A.pw=()=>mdl('تغيير كلمة المرور',(force?'<div class="full mu">يجب تغيير كلمة المرور المؤقتة قبل المتابعة.</div>':'')+fld('كلمة المرور الحالية','o','','password','full')+fld('كلمة المرور الجديدة ('+pwRule()+')','n','','password','full')+fld('تأكيد كلمة المرور الجديدة','n2','','password','full'),async()=>{const o=rd();if(o.n!=o.n2){toast('كلمتا المرور غير متطابقتين',1);return false}{const m=pwBad(o.n);if(m){toast(m,1);return false}}try{const j=await api('changePw',{old:o.o,nw:o.n});tok=j.token;tokSet(tok);force=false;D.user.mustChange=false;await load(1);toast('تم تغيير كلمة المرور');return true}catch(e){toast(e.message,1);return false}},'حفظ',force);
 
 /* ---------- تبديل المديولات والتنقل ---------- */
@@ -676,10 +699,14 @@ A.ng=g=>{window.NGO=window.NGO||{};const nav=ensureNav(),actG=(nav.find(n=>n[0]=
 A.mod=k=>{LASTV[mod]=view;mod=k;view='';render()};
 A.go=i=>{view=i;LASTV[mod]=i;render()};
 
+/* شاشة تعذّر رسمها (قسم لم يصل من الخادم، أو قيمة غير متوقعة): تظهر رسالة داخلها هي، وتبقى القوائم وبقية الشاشات عاملة */
+const UNIT_OF={proc:['proc','proc2','sup2'],inv:['inv','sup2'],acc:['acc','dpn','grn','dim'],don:['don','evt'],hr:['hr','peo'],ben:['ben'],mfg:['mfg','sup2'],sal:['sal','peo'],bud:['bud'],ap:['wf'],imp:['imp']};
+function viewH(){try{return V[view]()}catch(e){console.error(e);const L=(D.bootErr||[]).filter(x=>(UNIT_OF[mod]||[]).includes(x.k)),n=(ensureNav().find(x=>x[0]===view)||[])[1]||'';
+  return `<div class="tb"><h2>${esc(n)}</h2></div><div class="box empty"><b>تعذّر عرض هذه الشاشة</b>${L.length?'لم تصل بيانات «'+L.map(x=>esc(x.n)).join('، ')+'» من الخادم'+(L[0].why?': '+esc(L[0].why):'، مرجع الخطأ '+esc(L[0].ref)):esc(e.message||String(e))}<div style="margin-top:12px"><button class="b" data-a="stlgo">إعادة المحاولة</button></div></div>`}}
 function render(){
   if(typeof ssClose==='function')ssClose();
   if(!API_URL)return setupView();
-  if(!D.user){VH='';return loginView()}
+  if(!D.user){VH='';STL.ok();return loginView()}
   if(window.FX&&$('#v .lx'))try{FX.leave()}catch(e){}
   OWN.enter();applyTheme();const c=S();$('header').hidden=false;
   const nav=ensureNav();TAB.set();
@@ -691,7 +718,7 @@ function render(){
   $('#nav').innerHTML=nav.map(([k,t,g],i)=>{g=g||'';const pg=i?(nav[i-1][2]||''):'';const key=mod+'|'+g,ov=window.NGO&&window.NGO[key],open=!g||!many||(ov!==undefined?ov:g===actG);
     return (g&&g!==pg?(many?`<button class="nvg ${open?'op':''}" data-a="ng" data-i="${esc(g)}"><span>${g}</span><i>${open?'▾':'◂'}</i></button>`:`<div class="nvg" style="cursor:default">${g}</div>`):'')+(open?`<button class="${k==view?'on':''}" data-a="go" data-i="${k}">${t}</button>`:'')}).join('');
   $('#pjl').innerHTML=((D.acc&&D.acc.projNames)||[]).map(n=>`<option value="${esc(n)}">`).join('');
-  const H1=D.__core?'<div class="cards">'+'<div class="sk"></div>'.repeat(4)+'</div><div class="sk" style="height:280px"></div>':nav.length&&V[view]?V[view]():'<div class="box empty"><b>لا توجد شاشات متاحة لحسابك</b>اطلب من مدير النظام إسناد دور لك من الإعدادات ← المستخدمون.</div>';
+  const H1=D.__core?'<div class="cards">'+'<div class="sk"></div>'.repeat(4)+'</div><div class="sk" style="height:280px"></div>':nav.length&&V[view]?viewH():'<div class="box empty"><b>لا توجد شاشات متاحة لحسابك</b>اطلب من مدير النظام إسناد دور لك من الإعدادات ← المستخدمون.</div>';
   // تحديث تلقائي لم يغيّر محتوى الشاشة الحالية: لا يُعاد رسمها (تبقى مواضع التحريك والفرز والبحث كما هي)
   const k1=mod+'/'+view+'|'+H1.replace(/ data-lz="\d+"/g,'');if(BG&&k1===VH&&!(window.UX&&UX.home)&&$('#v').firstElementChild)return;
   const kp=KEEP.turn();if(kp&&KEEP.attach(kp,k1))VH=kp.vh;else{VH=k1;$('#v').innerHTML=H1;if(kp)KEEP.pend(kp)}
@@ -858,7 +885,7 @@ const MODS_P=(async()=>{
   if(!API_URL)setupView();else if(!has)loginView();else{applyTheme();$('#v').innerHTML='<div class="cards">'+'<div class="sk"></div>'.repeat(4)+'</div><div class="sk" style="height:280px"></div>'}
   try{await MODS_P}catch(e){$('#v').innerHTML='<div class="box empty"><b>تعذّر تحميل ملفات النظام</b><p>'+esc(e.message)+'</p><button class="b" onclick="location.reload()">إعادة المحاولة</button></div>';SPL.done();return}
   if(!API_URL){SPL.done();return}
-  if(has){SPL.watch(appReady);await load(1);if(D.user)return;loginView()}
+  if(has){SPL.watch(appReady);await load(1);if(D.user)return;if(tok){noBoot(0);return}loginView()}
   const was=BR.ok,snap=BR.snap();if(was)SPL.done();   // الهوية محفوظة: شاشة الدخول جاهزة. وفي أول زيارة ننتظر وصولها
   try{
     const j=await api('pub');
@@ -998,13 +1025,13 @@ async function tick(){
   try{
     const j=await post1(JSON.stringify({action:'ping',token:tok,data:go&&D.v&&D.__sv?{v:gapOpen?'':D.v,since:D.__sv}:undefined}),45000);if(ses!==SES)return;NET.set('ok');
     if(window.maintSync){if(j.m)maintSync(j.m);if(!j.ok&&j.maint)maintSync(j.maint,true)}
-    if(!j.ok){if(j.auth&&tk===tok&&!nb)out(true);else syncFail++;return}
+    if(!j.ok){if(j.auth&&tk===tok&&!nb)out(true);else{syncFail++;if(!j.maint&&!j.busy&&syncFail>1&&!STL.msg)STL.fail(new Error(j.error||'خطأ غير معروف'))}return}
     syncFail=0;
-    if(!gapOpen&&(!D.v||j.v===D.v)){setPend(false);return}
+    if(!gapOpen&&(!D.v||j.v===D.v)){setPend(false);if(D.v&&STL.msg)STL.ok();return} // النسخة المعروضة هي نفسها الموجودة في الخادم
     if(!j.boot&&!canSync()){setPend(true);return}
     syncMs=Date.now()-pingAt;
     const done=j.boot?await applyBg(j.boot,la):await applyBg(await pull(),lastApply); // خادم قبل التحديث لا يرسل البيانات مع الفحص: نطلبها بطلب ثانٍ
-    if(ses!==SES)return;syncAt=Date.now();setPend(!done);
+    if(ses!==SES)return;syncAt=Date.now();setPend(!done);if(done)STL.ok();
   }catch(e){syncFail++;if(!navigator.onLine)NET.set('off')}
   finally{pingBusy=false;plan()}
 }
