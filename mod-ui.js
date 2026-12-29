@@ -63,6 +63,7 @@ const applyReal=(root,isDlg)=>{
   const its=items(root,isDlg),cols={};
   its.forEach(x=>{
     if(x.kind==='c'){if(H.has(x.key)||sensHit(colLabel(x.el))){(cols[x.table.dataset.dzt||(x.table.dataset.dzt=Math.random().toString(36).slice(2))]=cols[x.table.dataset.dzt]||{t:x.table,n:x.table.tHead.rows[0].cells.length,i:[]}).i.push(x.idx)}}
+    else if(x.kind==='a'&&window.wfBtn&&wfBtn(x.el))return; // عليه الدور الآن في سلسلة الاعتماد: زر القرار لا يخفيه تصميم الدور
     else if(H.has(x.key))x.el.remove();
     else if(x.kind==='a'&&hasVb&&btnBlocked(x.el,effDeny,false))x.el.remove()}); // أفعال الشاشة: زر إجراء يمنعه الخادم على هذا الدور
   Object.values(cols).forEach(c=>removeCols(c.t,c.i,c.n));
@@ -167,6 +168,7 @@ const wfK=()=>(D.ap&&D.ap.kinds)||[],wfRu=k=>((D.ap&&D.ap.rules)||[]).filter(r=>
 const wfOfApi=a=>(wfK().find(k=>(k.acts||[]).includes(a))||{}).kind||WFW[a]||'';
 const ofRole=(us,pid)=>(us||[]).some(n=>(D.users||[]).some(u=>u.username===n&&u.active&&u.role!=='admin'&&u.prof===pid)); // أشخاص من هذا الدور مختارون بأسمائهم
 const stepsOf=(k,pid)=>{const s=new Set();wfRu(k).forEach(r=>r.levels.forEach((l,i)=>{const n=i===r.levels.length-1?'المنفذ':'المصرح';if((l.profs||[]).includes(pid))s.add(n);else if(ofRole(l.users,pid))s.add(n+' (أشخاص منه)')}));return [...s]};
+const inWf=pid=>wfK().some(k=>stepsOf(k.kind,pid).length); // للدور خطوة في أي سلسلة
 const reqOf=(k,pid)=>!wfRu(k).length||wfRu(k).some(r=>{const q=r.req||{};return !((q.users||[]).length+(q.profs||[]).length)||(q.profs||[]).includes(pid)||ofRole(q.users,pid)});
 // زر اعتماد تحكمه سلسلة تغطي كل مستندات النوع: لا مربع له، والمرجع «سلاسل الاعتماد»
 const wfLock=n=>{const L=[...apisCached(n)].filter(a=>!readOnly(a)&&AM()[a]);if(!L.length||n==='xmo')return null;const ks=L.map(wfOfApi);if(!ks.every(k=>k&&wfFull(k)))return null;
@@ -174,6 +176,7 @@ const wfLock=n=>{const L=[...apisCached(n)].filter(a=>!readOnly(a)&&AM()[a]);if(
 /* ---------- جدول الصلاحيات ---------- */
 const MXV=[['v','عرض','فتح الشاشة ورؤية بياناتها'],['c','إنشاء وتعديل',''],['e','تعديل القائم','السجلات المسجّلة من قبل'],['a','اعتماد وترحيل',''],['r','رفض وإرجاع','يتبع الاعتماد'],['d','حذف وإلغاء وعكس',''],['x','تقارير وكشوف','']];
 const mxCell=(m,k,v,S,ti)=>{const no=t=>`<td class="mxn" title="${esc(t)}">—</td>`,off=m!=='ap'&&!modOn(m),key=`data-mxk="${k}" data-mxv="${v}"`;
+  if(v==='v'&&k==='ap_in'&&inWf(DES.id))return '<td><button type="button" class="mxw on" data-mxg title="هذا الدور في سلسلة اعتماد، فيظهر له الصندوق دائمًا">ظاهر دائمًا</button></td>';
   if(v==='v')return `<td><input type="checkbox" ${key}${S.has('v')?' checked':''}${off?' disabled':''} aria-label="عرض"></td>`;
   if(m==='ap')return no('يتبع عضوية الدور في سلاسل الاعتماد');
   if(v==='e'){if(!ti.edit)return no('لا يوجد تعديل على سجل قائم في هذه الشاشة');if(!Object.keys(AM()).some(a=>AM()[a][0]===k&&AM()[a][1]==='c'&&AM()[a][2]&&lvAllow(a)))return no('مستوى الدور لا يملك التعديل هنا');{const mk=(D.ap&&D.ap.mk)||{},E=Object.keys(AM()).filter(a=>AM()[a][0]===k&&AM()[a][1]==='c'&&AM()[a][2]);if(E.length&&E.every(a=>mk[a]&&!reqOf(mk[a],DES.id)))return no('ليس «الطالب» في سلسلة الاعتماد: يعدّل ما سجّله هو فقط')}if(!S.has('c')||!S.has('v')||off)return no('يلزم «إنشاء وتعديل» أولًا');const e=DES.eo[k]||'all';return `<td><select ${key} aria-label="تعديل القائم">${[['all','أي سجل'],['own','ما أدخله هو'],['none','ممنوع']].map(o=>`<option value="${o[0]}"${e===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></td>`}
@@ -209,7 +212,7 @@ const setVb=(k,v,on)=>{const S=getVB(k);on?S.add(v):S.delete(v);
   if(v==='c')DES.eo[k]=on?(DES.eo[k]==='none'?'all':DES.eo[k]||'all'):'none'};           // إلغاء الإنشاء يمنع تعديل القائم أيضًا
 const vbPanel=ct=>{const k=ct[0],S=getVB(k),ti=tabInfo(k),any=!!D.actmap,has=v=>!any||ti.s.has(v),lb=btnLabels(),eo=DES.eo[k]||'all';
   const names=v=>{const L=lb[v]||[];return L.length?` <span class="dzbt">(${esc(L.slice(0,4).join(' · '))}${L.length>4?' …':''})</span>`:''};
-  const acts=v=>Object.keys(AM()).filter(a=>AM()[a][0]===k&&AM()[a][1]===v),lk=v=>{if(v==='v'||!any)return '';const L=acts(v);if(!L.length)return '';if((v==='a'||v==='r')&&L.every(a=>{const x=wfOfApi(a);return x&&wfFull(x)})){const s=stepsOf(wfOfApi(L[0]),DES.id);return 'تحدده سلسلة الاعتماد: '+(s.length?s.join(' و'):'ليس فيها')}return L.some(lvAllow)?'':'لا يملكه مستوى الدور'};
+  const acts=v=>Object.keys(AM()).filter(a=>AM()[a][0]===k&&AM()[a][1]===v),lk=v=>{if(k==='ap_in'&&v!=='v'&&v!=='x')return 'يتبع سلاسل الاعتماد';if(v==='v'||!any)return '';const L=acts(v);if(!L.length)return '';if((v==='a'||v==='r')&&L.every(a=>{const x=wfOfApi(a);return x&&wfFull(x)})){const s=stepsOf(wfOfApi(L[0]),DES.id);return 'تحدده سلسلة الاعتماد: '+(s.length?s.join(' و'):'ليس فيها')}return L.some(lvAllow)?'':'لا يملكه مستوى الدور'};
   const row=(v,l,sub)=>lk(v)?`<div class="chk dzlk${sub?' dzsub':''}">${svg('lock',14)} ${l} <span class="dzbt">(${esc(lk(v))})</span></div>`:`<label class="chk${sub?' dzsub':''}"><input type="checkbox" data-dzv="${v}"${S.has(v)?' checked':''}${v==='r'&&!S.has('a')?' disabled':''}> ${l}${names(v)}</label>`;
   const editSel=(has('c')&&(!any||ti.edit))?`<label class="chk dzsub">تعديل سجل قائم: <select data-dze${S.has('c')?'':' disabled'}><option value="all"${eo==='all'?' selected':''}>أي سجل</option><option value="own"${eo==='own'?' selected':''}>ما أدخلته أنا فقط</option><option value="none"${eo==='none'?' selected':''}>ممنوع</option></select></label>`:'';
   return `<details class="dzs" data-p="v"><summary>${svg('check',16)} أفعال الشاشة: ${esc(ct[1])}</summary><div>`
