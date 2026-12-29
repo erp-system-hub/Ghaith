@@ -313,8 +313,8 @@ document.addEventListener('click',e=>{if(mOpen&&(e.target.closest('#side button[
 /* ---------- شريط الحالة في المستندات ---------- */
 const sbar=window.sbar=(flow,cur,bad)=>`<div class="sbar">${flow.map((s,i)=>`<span class="${s===cur?'on':i<flow.indexOf(cur)?'dn':''}">${s}</span>`).join('')}${bad?`<span class="bad">${esc(bad)}</span>`:''}</div>`;
 const wrapView=(name,key,flow,badSt)=>{const o=A[name];if(!o)return;A[name]=i=>{o(i);const x=(D[key]||[]).find(r=>r.id==i);if(!x)return;const bad=badSt.includes(x.st)?x.st:'';
-  const flow2=flow.includes(x.st)||bad?flow:flow.concat([x.st]);$('#mb').insertAdjacentHTML('afterbegin',sbar(flow2,x.st,bad))}};
-wrapView('vpr','pr',['جديد','معتمد','محوّل'],['مرفوض']);
+  const flow2=flow.includes(x.st)||bad?flow:key==='pr'?flow.slice(0,-1).concat([x.st]):flow.concat([x.st]);$('#mb').insertAdjacentHTML('afterbegin',sbar(flow2,x.st,bad))}};
+wrapView('vpr','pr',['جديد','معتمد','محوّل'],['مرفوض','مغلق']);
 wrapView('vpo','po',['مسودة','معتمد','مستلم جزئيًا','مستلم','مدفوع'],['ملغي','مرفوض']);
 
 /* ---------- سجل النقاش (Chatter) ---------- */

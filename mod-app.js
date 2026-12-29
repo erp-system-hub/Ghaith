@@ -20,7 +20,7 @@ const todos=()=>{const t=T0(),L=[],me=D.user.username,ad=is('admin'),add=(k,m,v,
   const po=D.po||[],docs=(D.inv&&D.inv.docs)||[],X=D.sup2||{};
   add('er','ap','ap_in',N(()=>D.ap.n),'بانتظار اعتمادك','مستندات في دورك ضمن سلاسل الاعتماد','ap');
   if(ad||is('approver')){add('wn','proc','p_pr',N(()=>D.pr.filter(p=>p.st==='جديد'&&wfOk('PR',p.id,true)).length),'طلبات شراء تنتظر الاعتماد','','proc');add('wn','proc','p_po',N(()=>po.filter(p=>p.st==='مسودة'&&wfOk('PO',p.id,true)).length),'أوامر توريد تنتظر الاعتماد','','proc')}
-  if(ad||is('procurement'))add('in','proc','p_pr',N(()=>D.pr.filter(p=>p.st==='معتمد').length),'طلبات معتمدة لم تتحول لأمر توريد','','proc');
+  if(ad||is('procurement'))add('in','proc','p_pr',N(()=>D.pr.filter(p=>p.st==='معتمد').length),'طلبات معتمدة بانتظار التنفيذ','','proc');
   add('er','proc','p_po',N(()=>po.filter(p=>['معتمد','مستلم جزئيًا'].includes(p.st)&&p.dd&&p.dd<t).length),'توريدات متأخرة عن موعدها','تجاوزت تاريخ التسليم ولم تُستلم كاملة','truck');
   add('wn','inv','i_plan',N(()=>X.reorder.length),'أصناف وصلت لحد إعادة الطلب','يمكن تحويلها لطلب شراء بضغطة','inv');
   add('er','inv','i_lot',N(()=>X.lots.exp),'تشغيلات منتهية الصلاحية','لها رصيد في المخازن','warn');
@@ -68,7 +68,7 @@ window.homeView=()=>{const h=new Date().getHours(),u=D.user,ks=avMods(),L=D.__co
   if(D.inv&&D.inv.cost&&can('inv','i_stock'))k.push(['قيمة المخزون',kfmt(D.inv.stock.reduce((a,x)=>a+(x.v||0),0)),'','i_stock']);
   if(D.mfg&&can('mfg','m_mo'))k.push(['أوامر إنتاج تحت التشغيل',D.mfg.orders.filter(x=>x.st==='قيد التنفيذ').length,'','m_mo']);
   if(D.ben&&D.ben.list&&can('ben','b_ben'))k.push(['المستفيدون',kfmt(D.ben.list.length),'','b_ben']);
-  if(!k.length&&D.pr&&can('proc','p_pr'))k.push(['إجمالي طلباتي',D.pr.length,'','p_pr'],['معتمدة',D.pr.filter(p=>['معتمد','محوّل'].includes(p.st)).length,'gd','p_pr'],['بانتظار الاعتماد',D.pr.filter(p=>p.st==='جديد').length,'wn','p_pr']);
+  if(!k.length&&D.pr&&can('proc','p_pr'))k.push(['إجمالي طلباتي',D.pr.length,'','p_pr'],['معتمدة',D.pr.filter(p=>['معتمد','محوّل','منصرف'].includes(p.st)).length,'gd','p_pr'],['بانتظار الاعتماد',D.pr.filter(p=>p.st==='جديد').length,'wn','p_pr']);
   const V2M={c:'acc',d:'don',i:'inv',m:'mfg',b:'ben',p:'proc'};
   const cards=k.length?`<div class="cards">${k.slice(0,6).map(c=>`<div class="card ${c[2]}" data-a="jump" data-i="${V2M[c[3][0]]}|${c[3]}" role="button" tabindex="0"><small>${c[0]}</small><h2>${c[1]}</h2></div>`).join('')}</div>`:'';
   const tl_=`<div class="box"><h3>يحتاج متابعتك</h3>${L.length?`<div class="tl">${L.slice(0,9).map(x=>`<a data-a="jump" data-i="${x.m}|${x.v}"><span class="dt ${x.k}">${svg(x.ic,18)}</span><span class="gx"><b>${x.l}</b>${x.s?`<small>${x.s}</small>`:''}</span><span class="nn">${x.n}</span></a>`).join('')}</div>`:'<div class="empty"><b>لا شيء معلّق</b>كل ما يخصك مكتمل الآن.</div>'}</div>`;
