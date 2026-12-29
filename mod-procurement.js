@@ -216,7 +216,7 @@ return cardsH(cd)+
 
 /* ---------- طلبات الشراء ---------- */
 V.p_pr=()=>{const me=D.user.username;return head('طلبات الشراء','npr','+ طلب شراء جديد')+`<div class="box">${tbl(['الرقم','التاريخ','مطلوب قبل','الطالب','الجهة','المشروع','التقدير (ج.م)'].concat(BON()?['بند الموازنة']:[],['الأولوية','الحالة','إجراءات']),D.pr.map(x=>{const own=x.by==me;let b=btn('vpr',x.id,'عرض','o')+btn('ppr',x.id,'طباعة','g')+btn('pprx',x.id,'Excel','g');
-if(x.st=='جديد'&&wfOk('PR',x.id,is('admin','approver')&&(!own||is('admin'))))b+=btn('ok',x.id,!BON()?'اعتماد':D.ap&&D.ap.at&&D.ap.at[x.id]&&D.ap.at[x.id][0]==='المصرح'?'مراجعة وتمرير':'توجيه واعتماد')+btn('rj',x.id,'رفض','r');
+if(x.st=='جديد'&&wfOk('PR',x.id,is('admin','approver')&&(!own||is('admin'))))b+=btn('ok',x.id,!BON()?'اعتماد':D.ap&&D.ap.at&&D.ap.at[x.id]&&(D.ap.at[x.id][2]===0||D.ap.at[x.id][0]==='المصرح')?'مراجعة وتمرير':'توجيه واعتماد')+btn('rj',x.id,'رفض','r');
 if((own||is('admin'))&&['جديد','مرفوض'].includes(x.st))b+=btn('npr',x.id,x.st=='مرفوض'?'تعديل وإعادة إرسال':'تعديل','o');
 b+=prActs(x).join('');
 b+=btn('cpr',x.id,'نسخ','o');
