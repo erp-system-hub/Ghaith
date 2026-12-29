@@ -57,14 +57,14 @@ const needEmp=id=>{const a=AC().accounts.find(q=>q.id==id);return !!a&&EMPR.some
 const eopt=s=>'<option value="">— الموظف —</option>'+(D.emps||[]).filter(e=>e.st==='نشط'||e.id==s).map(e=>`<option value="${esc(e.id)}"${e.id==s?' selected':''}>${esc(e.code+' · '+e.name)}</option>`).join('');
 const empN=id=>{const e=(D.emps||[]).find(q=>q.id==id);return e?e.code+' · '+e.name:''};
 /* الأبعاد التحليلية للأسطر (مركز تكلفة / موظف / مورد): تظهر فقط ما رُبط منها في إعدادات قيود اليومية (الأبعاد الإلزامية) وما استُخدم فعلًا في قيد يُعدَّل */
-const JDM=[['cc','مركز التكلفة'],['emp','الموظف'],['sup','المورد']];
+const JDM=[['dept','الإدارة'],['cc','مركز التكلفة'],['emp','الموظف'],['sup','المورد']];
 const JREQ=()=>String((D.settings||{}).jeReq||'').split(',').filter(Boolean);
 const JALL=[['proj','المشروع']].concat(JDM);
 let JLS=null,JLT=0,JS=[];
 const jlLoad=async()=>{if(JLS&&Date.now()-JLT<60000)return;JLT=Date.now();try{JLS=await api('jeDims')}catch(e){JLS=JLS||{}}};
-const jsMust=()=>{JS=JDM.map(d=>d[0]).filter(k=>JREQ().includes(k)||JS.includes(k))};
-const dopt=(k,cur)=>'<option value="">— بدون —</option>'+((JLS&&JLS[k])||[]).map(x=>`<option value="${esc(x.id)}"${x.id==cur?' selected':''}>${esc(x.name)}</option>`).join('');
-const dname=(k,id)=>{if(!id)return '';const x=((JLS&&JLS[k])||[]).find(q=>q.id==id);if(x)return x.name;if(k==='cc'){const c=(D.cc||[]).find(q=>q.id==id);if(c)return c.code+' · '+c.name}if(k==='emp')return empN(id)||'؟';return '؟'};
+const jsMust=()=>{JS=JDM.map(d=>d[0]).filter(k=>JREQ().includes(k)||JS.includes(k)||(k==='dept'&&(D.bud||{}).byDept))}; // عمود الإدارة يظهر ما دامت لإدارة موازنة
+const dopt=(k,cur)=>'<option value="">— بدون —</option>'+(k==='dept'?DP().filter(x=>x.active||x.code===cur).map(x=>({id:x.code,name:x.name})):(JLS&&JLS[k])||[]).map(x=>`<option value="${esc(x.id)}"${x.id==cur?' selected':''}>${esc(x.name)}</option>`).join('');
+const dname=(k,id)=>{if(!id)return '';if(k==='dept')return dpl(id);const x=((JLS&&JLS[k])||[]).find(q=>q.id==id);if(x)return x.name;if(k==='cc'){const c=(D.cc||[]).find(q=>q.id==id);if(c)return c.code+' · '+c.name}if(k==='emp')return empN(id)||'؟';return '؟'};
 /* «الطرف» المكوَّد الذي يتبع الحساب: مورد (الموردون) | عميل (العملاء) | أصل ثابت (الأصول الثابتة) | خزينة/بنك (مربوط بالحساب في مديول الخزينة والبنوك) | موظف (العهد/السلف/الرواتب) */
 const pkind=id=>{const a=accO(id);if(!a.id)return '';if(sysHas(a,'AP'))return 'sup';if(sysHas(a,'AR'))return 'cust';if(sysHas(a,'FA'))return 'asset';if(a.cash)return 'bank';if(EMPR.some(k=>sysHas(a,k)))return 'emp';return ''};
 const PKL={sup:'المورد',cust:'العميل',asset:'الأصل الثابت',bank:'الخزينة / البنك',emp:'الموظف'};

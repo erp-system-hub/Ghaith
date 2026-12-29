@@ -45,6 +45,8 @@ V.i_iss=()=>{
   if(S.sub==='typ'&&mgr())return typView();
   return logView()};
 
+/* مساعدات عينية اعتمدها المنفذ وتنتظر الصرف من مخازن المستخدم */
+const aidQ=()=>{const L=D.aidWh||[];return L.length?`<div class="box"><h3>مساعدات معتمدة بانتظار الصرف (${L.length})</h3>${tbl(['الرقم','تاريخ الصرف','المستفيدون','المكان','المخزن','الأصناف للحصة','أعدّه','إجراءات'],L.map(a=>[`<b>${esc(a.no)}</b>`,esc(a.date)+(a.date>today()?' <small class="mu">لم يحن</small>':''),a.n,esc(a.place)||'—',esc(a.wh),esc(a.items),esc(a.byName),(a.isB?btn('abv',a.id,'عرض','o')+btn('abp',a.id,'كشف التوزيع','o'):'')+btn(a.isB?'abx':'api',a.id,'صرف','g')]))}</div>`:''};
 /* ============ سجل الصرف ============ */
 const logView=()=>{
   const T=load();
@@ -53,7 +55,7 @@ const logView=()=>{
   const im=inkMap(),docs=IV().docs.filter(x=>x.type==='ISS');
   const live=docs.filter(x=>x.st==='مرحّل');
   const cnt=k=>live.filter(x=>k==='ink'?im[x.id]:k==='req'?(!im[x.id]&&x.refId):(!im[x.id]&&!x.refId)).length;
-  return top()
+  return top()+aidQ()
    +`<div class="cards"><div class="card"><div class="mu">إجمالي المستندات</div><b>${live.length}</b></div><div class="card"><div class="mu">مقابل طلبات</div><b>${cnt('req')}</b></div><div class="card"><div class="mu">صرف مباشر</div><b>${cnt('dir')}</b></div><div class="card"><div class="mu">مربوط بحساب / مساعدات</div><b>${cnt('ink')}</b></div></div>`
    +`<div class="box">${tbl(['الرقم','التاريخ','نوع الصرف','المخزن','الجهة / المستفيد','المشروع','المبادرة / الحدث','القيمة','الحالة',''],docs.map(x=>{const k=im[x.id];
      return [esc(x.no),esc(x.date),esc(kindLbl(x,k)),esc(whName(x.wh)),esc(k&&k.benName?k.benName:dpl(x.party)||'—'),esc((k?k.projName:pjl(x.proj))||'—'),esc(k?[k.cmpName,k.eventName].filter(Boolean).join(' / ')||'—':'—'),docVal(x),badge(x.st,x.st==='مرحّل'),

@@ -120,12 +120,16 @@ V.m_mo=()=>{const c=seeC(),L=MF().orders.filter(x=>(!ST.fs||x.st===ST.fs)&&inT(m
     btn('vmo',x.id,'تفاصيل','o')+(canW()&&x.st==='معتمد'?btn('mis',x.id,'صرف الخامات','g'):'')+(canW()&&x.st==='قيد التنفيذ'?btn('mfn',x.id,'تسجيل الإنتاج','g'):'')+(canW()?btn('cmo',x.id,'نسخ','o'):'')+(['مسودة','مرفوض'].includes(x.st)&&canW()&&(isM()||x.by===D.user.username)?btn('nmo',x.id,x.st==='مرفوض'?'تعديل وإعادة إرسال':'تعديل','o'):'')+(x.st==='مسودة'&&wfOk('MO',x.id,isM()&&(x.by!==D.user.username||D.user.role==='admin'))?btn('apm',x.id,'اعتماد','g')+btn('rjm',x.id,'رفض','r'):'')])}))}</div>`};
 window.mfs=v=>{ST.fs=v;render()};
 A.cmo=i=>A.nmo('',i);
+/* المنتج المربوط بمشروع: تُقصر قائمة المشروع في أمر الإنتاج على مشروعه (أو فروعه)، والوحيد يُختار تلقائيًا */
+window.bomPj=(b,p)=>{if(!p||p.tagName!=='SELECT')return;const q=b&&b.proj?pjf(b.proj):null,L=q?pjLeaves(q).filter(x=>!x.out):null,k=L?L.map(x=>x.code).join():'*';if(p.dataset.bp===k)return;const v=p.value;p.dataset.bp=k;
+  p.innerHTML=L?(L.length===1?'':'<option value="">— اختر الفرع —</option>')+L.map(x=>`<option value="${esc(x.code)}">${esc(x.code+' · '+pjPath(x))}</option>`).join(''):'<option value="">— بدون مشروع —</option>'+optH(pjOpts(v),v);
+  p.value=L?(L.length===1?L[0].code:L.some(x=>x.code===v)?v:''):v;p.dispatchEvent(new Event('change',{bubbles:true}))};
 A.nmo=(i,cp)=>{const lw=MF().orders[0]||{},x=i?Object.assign({},moO(i)):cp?{...moO(cp),start:today(),due:'',lot:'',exp:''}:{start:today(),whSrc:lw.whSrc,whDst:lw.whDst};
   if(!MF().boms.filter(b=>b.active).length){toast('أضف منتجًا بمكوناته أولًا من «المنتجات وبطاقة التكلفة»',1);return}
   mdl(i?'تعديل '+x.no:cp?'أمر إنتاج (نسخة من '+x.no+')':'أمر إنتاج جديد',sel('المنتج','bom',[['','— اختر —']].concat(MF().boms.filter(b=>b.active||b.id==x.bom).sort((a,b)=>usedT().indexOf(a.type)-usedT().indexOf(b.type)).map(b=>[b.id,(usedT().length>1?b.type+' · ':'')+b.name+(itO(b.item).name&&itO(b.item).name!==b.name?' ← '+itO(b.item).name:'')+' ('+uB(b)+')'])),x.bom||'','full fl2')+`<div class="moq">${fld('الكمية المطلوبة','plan',x.plan||'','number')}</div>`+fld('تاريخ الإنتاج','start',x.start||'','date')+psl('المشروع (تُحمَّل عليه التكلفة)',x.proj||'')+fld('تاريخ التسليم المخطط','due',x.due||'','date')
    +sel('مخزن الخامات','whSrc',whOpts(),x.whSrc||'')+sel('مخزن المنتج التام','whDst',whOpts(),x.whDst||'')+sel('الأولوية','prio',[['عادي','عادي'],['عاجل','عاجل'],['عاجل جدًا','عاجل جدًا']],x.prio||'عادي')+fld('المسؤول عن التنفيذ','resp',x.resp||'')+(window.moEv?moEv(x.event):'')+fld('عدد المستفيدين المستهدف','ben',x.ben||'','number')+fld('رقم تشغيلة المنتج (اختياري)','lot',x.lot||'')+fld('صلاحية المنتج حتى (تلقائي من مدة الصلاحية)','exp',x.exp||'','date')+'<div class="full" id="mox"></div>'+fld('ملاحظات','note',x.note,'ta','full'),
   ()=>run('saveMO',{...rd(),id:i||undefined,ver:i?x.ver:undefined},'تم حفظ أمر الإنتاج كمسودة').then(r=>r!==false),'حفظ الأمر');
-  MOX={k:'',q:null};$('#m [name=bom]').addEventListener('change',()=>{const b=bomO($('#m [name=bom]').value),p=$('#m [name=proj]');if(b.proj&&p&&!p.value){p.value=b.proj;p.dispatchEvent(new Event('change',{bubbles:true}))}moxUp()});
+  MOX={k:'',q:null};$('#m [name=bom]').addEventListener('change',()=>{const b=bomO($('#m [name=bom]').value),p=$('#m [name=proj]');bomPj(b,p);moxUp()});bomPj(bomO(x.bom),$('#m [name=proj]'));
   ['plan','whSrc','start'].forEach(k=>{const e=$('#m [name='+k+']');if(e)e.addEventListener(k==='plan'?'input':'change',moxUp)});moxUp()};
 // الخامات المطلوبة مقابل الرصيد الصالح في المخزن المختار أثناء تعبئة الأمر
 let MOX={};
