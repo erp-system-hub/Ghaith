@@ -77,9 +77,9 @@ const askNote=(title,L,dec)=>new Promise(res=>{const need=dec!=='ok',one=L.lengt
   if(need&&!TCH())d.querySelector('#wan').focus();
   d.querySelector('[data-ok]').onclick=()=>{const t=d.querySelector('#wan').value.trim();if(need&&!t){toast(dec==='ret'?'اكتب المطلوب تعديله':'اكتب سبب الرفض',1);return}v=t;d.close()}});
 // طلب الشراء والموازنة مفعّلة: الاعتماد من نافذة التوجيه (البند والمخزني/المصروف/الأصل)
-const toRoute=x=>x&&x.kind==='PR'&&A.prok;
-const okT=x=>!toRoute(x)?'اعتماد':x.fin===false?'مراجعة وتمرير':'توجيه واعتماد';
-const act1=async(i,dec)=>{const x=pick(i);if(!x)return;if(dec==='ok'&&toRoute(x))return A.prok(x.doc);const n=await askNote(dec==='ok'?'اعتماد المستند':dec==='ret'?'إعادة للتعديل':'رفض المستند',[x],dec);if(n!==null)return decide([x],dec,n)};
+const toRoute=x=>x&&(x.kind==='PR'?A.prok:/^CU[IAS]$/.test(x.kind)?A.cuok:null); // العهد النقدية: المراجعة والصرف والتوجيه من نافذتها
+const okT=x=>!toRoute(x)?'اعتماد':x.fin===false?'مراجعة وتمرير':x.kind==='PR'?'توجيه واعتماد':'مراجعة واعتماد';
+const act1=async(i,dec)=>{const x=pick(i);if(!x)return;if(dec==='ok'&&toRoute(x))return toRoute(x)(x.doc);const n=await askNote(dec==='ok'?'اعتماد المستند':dec==='ret'?'إعادة للتعديل':'رفض المستند',[x],dec);if(n!==null)return decide([x],dec,n)};
 A.api1=i=>act1(i,'ok');A.apr1=i=>act1(i,'no');A.apt1=i=>act1(i,'ret');
 A.apbk=async dec=>{let L=[...ST.sel].map(pick).filter(Boolean);if(!L.length)return;const n0=L.length;if(dec==='no')L=L.filter(x=>x.rej);if(dec==='ret')L=L.filter(x=>x.ret);
   if(!L.length){toast('المحدد لا يقبل هذا الإجراء',1);return}if(L.length<n0)toast((n0-L.length)+' من المحدد لا يقبل هذا الإجراء وسيُترك كما هو');
@@ -108,7 +108,7 @@ A.wad=async i=>{const x=pick(i),[k,id]=String(i).split('|'),kd=KD(k),c=x&&canDo(
     if(q&&o)q.innerHTML=(x?'':`<div class="wa-kv"><div class="w"><small>العملية</small><b>${esc(j.desc)}</b></div>${j.amount?`<div><small>المبلغ</small><b>${f(j.amount)} <small>ج.م</small></b></div>`:''}<div><small>قدّمها</small><b>${esc(j.by)}</b></div>${infH(o.info)}</div>${effH(o.eff)}`)+(j.open?'':`<div class="nt"><span>${st(j.st)} ${esc(o.res?'صدر المستند '+o.res:o.reason||'')}</span></div>`)+(o.can?`<p><button type="button" class="b s o" data-a="opx" data-i="${esc(id)}">سحب العملية</button></p>`:'');
     if(w)w.innerHTML=((j.files||[]).length?`<div class="wa-lg wa-fi">${j.files.map(x=>`<div>${esc(x.name)} <small>${esc(x.by||'')}</small> <button type="button" class="b s o" data-a="attGet" data-i="${esc(x.id)}">تنزيل</button></div>`).join('')}</div>`:'')+(tline(j)||'<p class="mu">يُعتمد هذا المستند بخطوة واحدة، ولا قرارات مسجلة عليه بعد.</p>')}catch(e){const w=d.querySelector('.wa-tw');if(w)w.innerHTML='<p class="mu">'+esc(e.message)+'</p>'}};
 /* داخل صفحة عرض المستند نفسه */
-const VW={vpr:'PR',vpo:'PO',vje:'JE',vdn:'DON',apv:'AID',vmo:'MO',vrn:'PAY',vsi:'SINV',vpi:'PINV',vd:i=>{const x=((D.inv&&D.inv.docs)||[]).find(r=>r.id==i);return x&&['REQ','CNT','TRF'].includes(x.type)?x.type:''}};
+const VW={vpr:'PR',vpo:'PO',vje:'JE',vdn:'DON',apv:'AID',vmo:'MO',vrn:'PAY',vsi:'SINV',vpi:'PINV',vcu:i=>window.cuKind?cuKind(i):'',vd:i=>{const x=((D.inv&&D.inv.docs)||[]).find(r=>r.id==i);return x&&['REQ','CNT','TRF'].includes(x.type)?x.type:''}};
 const hookV=()=>Object.keys(VW).forEach(a=>{const o=A[a];if(!o||o.__wf)return;A[a]=function(i){const r=o.apply(this,arguments);Promise.resolve(r).then(async()=>{const k=typeof VW[a]==='function'?VW[a](i):VW[a];if(!k||!dlg.open||!D.ap)return;const at=$('#mb .att'),h0=$('#mt').textContent;
    try{const j=await api('wfDoc',{kind:k,doc:String(i)});if(!dlg.open||$('#mt').textContent!==h0||$('#mb .wa-in'))return;const H=tline(j);if(!H)return;const e=document.createElement('div');e.className='full wa-in';e.innerHTML='<h4>'+svg('ap',16)+' مسار الاعتماد</h4>'+H;if(at&&at.isConnected)at.before(e);else $('#mb').append(e)}catch(x){}}).catch(()=>{});return r};A[a].__wf=1});
 setTimeout(hookV,0);addEventListener('load',hookV);MODS_P.then(hookV).catch(()=>{});

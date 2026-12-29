@@ -3,7 +3,7 @@
    ===================================================================== */
 (()=>{
 /* ---------- الإشعارات ---------- */
-const NT={pr:['proc','p_pr'],po:['proc','p_po'],rfq:['proc','p_rfq'],ct:['proc','p_ct'],req:['inv','i_req'],grn:['inv','i_grn'],lot:['inv','i_lot'],plan:['inv','i_plan'],je:['acc','c_je'],dpn:['acc','c_dpn'],don:['don','d_don'],budget:['bud','c_bud'],budrev:['bud','bg_rev'],aid:['ben','b_aid'],pay:['hr','h_pay'],lv:['hr','h_lv'],emp:['hr','h_emp'],mo:['mfg','m_mo'],qc:['mfg','m_qc'],wf:['ap','ap_in'],deleg:['ap','ap_dl']};
+const NT={pr:['proc','p_pr'],po:['proc','p_po'],rfq:['proc','p_rfq'],ct:['proc','p_ct'],req:['inv','i_req'],grn:['inv','i_grn'],lot:['inv','i_lot'],plan:['inv','i_plan'],je:['acc','c_je'],dpn:['acc','c_dpn'],cui:['acc','c_cui'],cua:['acc','c_cua'],cus:['acc','c_cus'],cur:['acc','c_cur'],don:['don','d_don'],budget:['bud','c_bud'],budrev:['bud','bg_rev'],aid:['ben','b_aid'],pay:['hr','h_pay'],lv:['hr','h_lv'],emp:['hr','h_emp'],mo:['mfg','m_mo'],qc:['mfg','m_qc'],wf:['ap','ap_in'],deleg:['ap','ap_dl']};
 const ntOk=n=>{const t=NT[n.kind];return t&&MODS[t[0]]&&MODS[t[0]].has()&&canGo(t[0],t[1])?t:null};
 const ago=t=>{const m=Math.max(0,(Date.now()-new Date(t))/6e4);return m<1?'الآن':m<60?'منذ '+Math.round(m)+' د':m<1440?'منذ '+Math.round(m/60)+' س':m<10080?'منذ '+Math.round(m/1440)+' يوم':new Date(t).toLocaleDateString('en-GB')};
 /* لوحة الإشعارات: الضغط ينقلك لشاشة المستند فورًا، والتعليم كمقروء يتم في الخلفية */
