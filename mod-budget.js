@@ -104,15 +104,17 @@ V.c_bud=()=>{const T=ld('docs'),ttl='الموازنات';
     if(canW('c_bud'))b+=btn('bdcp',x.id,'نسخ','o');
     if(canW('bg_rev')&&x.st==='معتمد')b+=btn('rvn',x.id,'مناقلة/تعديل','o');
     if(isMgr()&&canV('a','c_bud')&&x.st==='معتمد')b+=btn('bdcl',x.id,'إقفال','o');
-    if(isMgr()&&canV('a','c_bud')&&x.st==='مغلق')b+=btn('bdro',x.id,'إعادة فتح','o');
+    if(isMgr()&&canV('a','c_bud')&&['مغلق','ملغي'].includes(x.st))b+=btn('bdro',x.id,'إعادة فتح',x.st==='ملغي'?'g':'o');
+    if(isMgr()&&canW('c_bud')&&x.st==='ملغي')b+=btn('bde',x.id,'تعديل','o');
     if(isMgr()&&canV('d','c_bud')&&['معتمد','مغلق'].includes(x.st))b+=btn('bdcx',x.id,'إلغاء','r');
-    if(canW('c_bud')&&['مسودة','مرفوض'].includes(x.st)&&own)b+=btn('bddel',x.id,'حذف','r');
+    if(canW('c_bud')&&['مسودة','مرفوض'].includes(x.st)&&own&&!x.apAt)b+=btn('bddel',x.id,'حذف','r');
+    if(D.user.role==='admin'&&(x.apAt||['معتمد','مغلق','ملغي'].includes(x.st)))b+=btn('bddx',x.id,'حذف','r');
     return b};
-  const rows=L.map(x=>[`<b>${esc(x.no)}</b>`,esc(x.name)+badTx(x),esc(x.projCode?x.projCode+' · '+x.projName:x.projName),esc(x.from)+'<br>'+esc(x.to),f(x.tot.don),f(x.tot.exp),f(x.tot.ast),x.pct?pbar(x.pct.exp,'exp'):'—',bd(x.st)+(x.pendRev?`<br><small class="mu">${x.pendRev} مناقلة/تعديل معلّق</small>`:'')+(x.st==='مرفوض'&&x.reason?`<br><small class="mu">${esc(x.reason)}</small>`:''),acts(x)]);
+  const rows=L.map(x=>[`<b>${esc(x.no)}</b>`,esc(x.name)+badTx(x),esc(x.projCode?x.projCode+' · '+x.projName:x.projName),esc(x.from)+'<br>'+esc(x.to),f(x.tot.don),f(x.tot.exp),f(x.tot.ast),x.pct?pbar(x.pct.exp,'exp'):'—',bd(x.st)+(x.pendRev?`<br><small class="mu">${x.pendRev} مناقلة/تعديل معلّق</small>`:'')+(['مرفوض','ملغي'].includes(x.st)&&x.reason?`<br><small class="mu">${esc(x.reason)}</small>`:''),acts(x)]);
   const pjs=whoL(T,{all:'كل الجهات',gen:1});
   return head(ttl,canW('c_bud')?'bde':'','+ موازنة جديدة',`<select onchange="bgF('st',this.value)"><option value="">كل الحالات</option>${['مسودة','معتمد','مغلق','مرفوض','ملغي'].map(s=>`<option${ST.st===s?' selected':''}>${s}</option>`).join('')}</select><select onchange="bgF('pj',this.value)">${pjs.map(p=>`<option value="${esc(p[0])}"${ST.pj===p[0]?' selected':''}>${esc(p[1])}</option>`).join('')}</select>`)
    +`<div class="box">${tbl(['الرقم','الموازنة','المشروع','الفترة','تبرعات','مصروفات','أصول','استهلاك المصروفات','الحالة',''],rows)}</div>`
-   +`<p class="mu">الدورة: إعداد مسودة ← إرسال للاعتماد ← اعتماد (حسب سلسلة الاعتماد إن فُعِّلت) ← مناقلات وتعديلات معتمدة ← إقفال. الموازنة المعتمدة لا تُعدَّل مباشرة حفاظًا على الأصل؛ والمبالغ المعروضة هنا هي المعدّلة (الأصل ± التعديلات). لا يعتمد المُعِدّ موازنته بنفسه.</p>`};
+   +`<p class="mu">الدورة: إعداد مسودة ← إرسال للاعتماد ← اعتماد (حسب سلسلة الاعتماد إن فُعِّلت) ← مناقلات وتعديلات معتمدة ← إقفال. الموازنة المعتمدة لا تُعدَّل مباشرة حفاظًا على الأصل؛ والمبالغ المعروضة هنا هي المعدّلة (الأصل ± التعديلات). لا يعتمد المُعِدّ موازنته بنفسه. والموازنة الملغاة يمكن إعادة فتحها كما كانت، أو تعديلها فتعود مسودة وتُعتمد من جديد. ويحذف مدير النظام أي موازنة ليست عليها حركات.</p>`};
 window.bgF=(k,v)=>{ST[k]=v;rr()};
 /* ---------- الموازنة: العرض التفصيلي ---------- */
 // توزيع الفعلي على فروع المشروع الرئيسي
@@ -142,9 +144,15 @@ A.bdsub=async i=>{const x=dfind(i);if(!x)return;if(!await ask('إرسال الم
 A.bdap=async i=>{const x=dfind(i);if(!x)return;if(!await ask('اعتماد الموازنة '+x.no+'؟\nبعد الاعتماد لا تُعدَّل مباشرة؛ التغيير يكون بمناقلات وتعديلات معتمدة، وتبدأ الرقابة (إن كانت مفعّلة) على أساسها.'))return;mut('approveBudget',{id:i,ver:x.ver},'تم اعتماد الموازنة')};
 A.bdrj=i=>{const x=dfind(i);if(!x)return;mdl('رفض الموازنة '+x.no,fld('سبب الرفض','reason','','ta','full'),()=>{const r=rd().reason.trim();if(!r){toast('اكتب سبب الرفض',1);return false}return mut('rejectBudget',{id:i,ver:x.ver,reason:r},'تم الرفض')},'رفض')};
 A.bdcl=async i=>{const x=dfind(i);if(!x)return;if(!await ask('إقفال الموازنة '+x.no+'؟ تتوقف الرقابة عليها وتبقى للتقارير (يمكن إعادة فتحها).'))return;mut('closeBudget',{id:i,ver:x.ver},'تم الإقفال')};
-A.bdro=i=>{const x=dfind(i);if(!x)return;mut('reopenBudget',{id:i,ver:x.ver},'أُعيد فتح الموازنة')};
+A.bdro=async i=>{const x=dfind(i);if(!x)return;if(x.st==='ملغي'&&!await ask('إعادة فتح الموازنة الملغاة '+x.no+'؟\nتعود «معتمد» بنفس أرقامها وتسري على الحركات من جديد.'+(x.reason?'\nسبب إلغائها كان: '+x.reason:''),{ok:'إعادة فتح'}))return;mut('reopenBudget',{id:i,ver:x.ver},'أُعيد فتح الموازنة')};
 A.bdcx=i=>{const x=dfind(i);if(!x)return;mdl('إلغاء الموازنة '+x.no,fld('سبب الإلغاء','reason','','ta','full'),()=>{const r=rd().reason.trim();if(!r){toast('اكتب سبب الإلغاء',1);return false}return mut('cancelBudget',{id:i,ver:x.ver,reason:r},'تم الإلغاء')},'إلغاء الموازنة')};
 A.bddel=async i=>{const x=dfind(i);if(!x)return;if(!await ask('حذف مسودة الموازنة '+x.no+' نهائيًا؟'))return;mut('delBudDoc',{id:i},'تم الحذف')};
+// حذف موازنة معتمدة أو مغلقة أو ملغاة (مدير النظام): يُفحص ما سُجّل عليها أولًا
+A.bddx=async i=>{const x=dfind(i);if(!x)return;let j;try{toast('جارٍ فحص الحركات…');j=await api('budDoc',{id:i})}catch(e){toast(e.message,1);return}
+  const z=j.del;if(!z)return;
+  if(z.used){sheet('لا يمكن حذف الموازنة '+esc(x.no),`<p>${esc(z.txt)}.</p><p class="mu">تُحذف الموازنة التي لم يُسجَّل على بنودها شيء. ${!['معتمد','مغلق'].includes(x.st)?'هذه الموازنة غير سارية، ولا تؤثر على أي عملية وهي باقية هنا.':'يمكنك إلغاؤها أو إقفالها، فتتوقف الرقابة عليها وتبقى أرقامها محفوظة.'}</p>`,{cls:'mini',foot:'<button type="button" class="b" data-sw>عرض الموازنة وحركاتها</button><button type="button" class="b o" data-shx>رجوع</button>'}).querySelector('[data-sw]').onclick=e=>{e.target.closest('dialog').close();A.bdv(i)};return}
+  if(!await ask('حذف الموازنة '+x.no+' «'+x.name+'» نهائيًا؟\nلا توجد حركات على بنودها.'+(z.revs?'\nسيُحذف معها '+z.revs+' مناقلة/تعديل.':'')+(z.out?'\nللجهة حركات خارج بنود هذه الموازنة، ولن تتأثر.':'')+(x.st==='معتمد'?'\nالموازنة معتمدة، وبعد حذفها تصبح الجهة بلا موازنة من '+x.from+' إلى '+x.to+'.':'')+'\nلا يمكن التراجع عن الحذف.',{ok:'حذف نهائي',bad:true}))return;
+  mut('delBudDoc',{id:i,ver:j.doc.ver},'تم حذف الموازنة')};
 A.bdcp=i=>{const x=dfind(i);if(!x)return;const r=fyRange(x.to>today()?x.to:today()),nx=(()=>{const d=new Date(x.to+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+1);return d.toISOString().slice(0,10)})();
   const per=fyRange(nx);
   mdl('نسخ الموازنة '+x.no,fld('اسم الموازنة الجديدة','name',x.name+' (نسخة)','text','full')+sel('الجهة','proj',whoL(ST.docs||{projects:[]},{gen:1}),x.dept?x.key:x.root||x.proj||'GEN')+fld('نسبة الزيادة / النقص على المبالغ %','pct',0,'number')+fld('من','from',per[0],'date')+fld('إلى','to',per[1],'date')
@@ -214,11 +222,12 @@ const blank=l=>!l.id&&l.dist!=='manual'&&String(l.amount)==='';
 const payLines=()=>E.lines.filter(l=>!blank(l)).map(l=>({id:l.id,kind:l.kind,item:l.item,cat:l.cat,dk:l.dk,rest:!!l.rest,amount:amt(l),dist:l.dist,ph:l.dist==='manual'?l.ph.map(x=>+x||0):[],note:l.note}));
 A.bde=async i=>{if(!canW('c_bud'))return;try{
   await fresh('form');const L=await fresh('docs');
-  if(i){const j=await api('budDoc',{id:i}),x=j.doc;E={id:x.id,ver:x.ver,name:x.name,proj:x.key||x.proj||'GEN',from:x.from,to:x.to,note:x.note||'',amend:0,
-    lines:j.ev.lines.map(l=>mkLine(l.kind,{id:l.id,item:l.item,name:l.name,cat:l.cat,dk:l.dk,rest:l.rest,amount:l.amount,dist:l.dist,ph:(l.ph||[]).slice(),note:l.note}))}}
+  if(i){const j=await api('budDoc',{id:i}),x=j.doc;E={id:x.id,ver:x.ver,name:x.name,proj:x.key||x.proj||'GEN',from:x.from,to:x.to,note:x.note||'',amend:0,back:x.st==='ملغي'?{reason:x.reason||'',revs:j.revs.filter(r=>r.st==='معتمد').length}:null,
+    lines:j.ev.lines.map(l=>{const o=mkLine(l.kind,{id:l.id,item:l.item,name:l.name,cat:l.cat,dk:l.dk,rest:l.rest,amount:l.amount,dist:l.dist,ph:(l.ph||[]).slice(),note:l.note});
+      if(x.st==='ملغي'&&l.rev!==l.amount){o.amount=l.rev;const s=phSum(o);if(o.dist==='manual'&&s>0){o.ph=o.ph.map(v=>r2(v*l.rev/s));const n=o.ph.length-1;o.ph[n]=r2(o.ph[n]+l.rev-phSum(o))}}return o})}}
   else{const r=fyRange(today());E={id:'',ver:0,name:'',proj:'',from:r[0],to:r[1],note:'',amend:0,lines:[]}}
   const pj=[['','— اختر المشروع أو الإدارة —']].concat(whoL(L,{gen:L.canGen}));
-  mdl(E.id?'تعديل الموازنة':'موازنة جديدة',fld('اسم الموازنة (مثال: موازنة مشروع ... 2027)','name',E.name,'text','full')+sel('الجهة: مشروع رئيسي (بكل فروعه) أو إدارة','proj',pj,E.proj)+fld('بداية الفترة','from',E.from,'date')+fld('نهاية الفترة','to',E.to,'date')+fld('ملاحظات','note',E.note,'ta','full')
+  mdl(E.back?'تعديل الموازنة الملغاة':E.id?'تعديل الموازنة':'موازنة جديدة',(E.back?`<div class="full nt w"><span>بعد الحفظ تعود الموازنة مسودة وتحتاج اعتمادًا من جديد.${E.back.revs?' المبالغ المعروضة تشمل '+E.back.revs+' مناقلة/تعديل سبق اعتمادها.':''}${E.back.reason?' سبب الإلغاء كان: '+esc(E.back.reason):''}</span></div>`:'')+fld('اسم الموازنة (مثال: موازنة مشروع ... 2027)','name',E.name,'text','full')+sel('الجهة: مشروع رئيسي (بكل فروعه) أو إدارة','proj',pj,E.proj)+fld('بداية الفترة','from',E.from,'date')+fld('نهاية الفترة','to',E.to,'date')+fld('ملاحظات','note',E.note,'ta','full')
    +`<div class="full" id="bdr"></div><div class="full bdform" id="bdl">${edLines()}</div><div class="full" id="bdt">${bdTotHtml()}</div>`
    +`<div class="full mu"><small>أسماء البنود وحساباتها من «بنود الموازنة»، وأي تعديل هناك يظهر هنا مباشرة حتى إقفال الموازنة.</small></div>`,
    async()=>{const h=rd(),L=payLines(),n=E.lines.length-L.length;if(L.some(l=>l.kind!=='don'&&!l.item&&!l.rest&&!l.id)){toast('اختر البند المكوّد لكل سطر له مبلغ',1);return false}
@@ -238,7 +247,7 @@ V.bg_rev=()=>{const T=ld('revs'),ttl='المناقلات والتعديلات';
     return b};
   const rows=L.map(x=>[`<b>${esc(x.no)}</b>`,esc(x.docNo)+'<br><small class="mu">'+esc(x.docName)+'</small>',esc(x.kind),esc(x.date),esc(x.reason),esc(x.lines.map(l=>l.name+' ('+(l.delta>0?'+':'')+f(l.delta)+')').join('، ')),bd(x.st)+(x.rjReason?`<br><small class="mu">${esc(x.rjReason)}</small>`:''),acts(x)]);
   const nb=canW('bg_rev')?`<button class="b g" data-a="rvn" data-i="T:">+ مناقلة</button><button class="b g" data-a="rvn" data-i="A:">+ تعديل</button>`:'';
-  return head(ttl,'','',`<select onchange="bgF('rst',this.value)"><option value="">كل الحالات</option>${['مسودة','معتمد','مرفوض','ملغي'].map(s=>`<option${ST.rst===s?' selected':''}>${s}</option>`).join('')}</select>${nb}`)
+  return head(ttl,'','',`<select onchange="bgF('rst',this.value)"><option value="">كل الحالات</option>${['مسودة','معتمد','مرفوض','ملغي','مدمج'].map(s=>`<option${ST.rst===s?' selected':''}>${s}</option>`).join('')}</select>${nb}`)
    +`<div class="box">${tbl(['الرقم','الموازنة','النوع','التاريخ','السبب','البنود (التغيير)','الحالة',''],rows)}</div>
    <p class="mu"><b>المناقلة</b> تنقل مبلغًا بين بنود من نفس النوع (المجموع صفر) دون تغيير إجمالي الموازنة. <b>التعديل</b> يزيد أو ينقص بنودًا أو يضيف بندًا جديدًا. لا تتغير الأرقام إلا بعد الاعتماد، وتُحفظ الموازنة الأصلية للمقارنة. لا يُخفَّض بند مصروف/أصل عن المستهلك والمحجوز فيه.</p>`};
 A.rvv=i=>{const x=rfind(i);if(!x)return;mdl(x.kind+' موازنة '+x.no,`<div class="db">${kv('الموازنة',x.docNo+' — '+x.docName)}${kv('النوع',x.kind)}${kv('التاريخ',x.date)}<div><label>الحالة</label><div>${bd(x.st)}</div></div>${kv('أعدّه',x.byName)}${kv('آخر إجراء',x.actBy||'—')}<div class="full"><label>السبب</label><div>${esc(x.reason)}</div></div>${x.rjReason?`<div class="full"><label>سبب الرفض/الإلغاء</label><div>${esc(x.rjReason)}</div></div>`:''}</div>`
