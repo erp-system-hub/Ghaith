@@ -32,6 +32,8 @@ const todos=()=>{const t=T0(),L=[],me=D.user.username,ad=is('admin'),add=(k,m,v,
   add('wn','mfg','m_mo',N(()=>D.mfg.orders.filter(x=>x.st==='مسودة'&&wfOk('MO',x.id,true)).length),'أوامر إنتاج تنتظر الاعتماد','','mfg');
   add('er','mfg','m_mo',N(()=>D.mfg.orders.filter(x=>['معتمد','قيد التنفيذ'].includes(x.st)&&x.due&&x.due<t).length),'أوامر إنتاج متأخرة','','mfg');
   add('wn','acc','c_je',N(()=>D.acc.je.filter(j=>j.st==='مسودة'&&wfOk('JE',j.id,true)).length),'قيود بانتظار الترحيل','','acc');
+  add('in','acc','c_ap',N(()=>(D.acc.prx||[]).length),'مصروفات معتمدة بانتظار الصرف','','acc');
+  if(is('finance')&&!can('acc','c_ap'))add('in','proc','p_pr',N(()=>(D.acc.prx||[]).length),'مصروفات معتمدة بانتظار الصرف','','proc');
   add('in','acc','c_dpn',N(()=>D.acc.donPend.pend.length),'تبرعات تنتظر تأكيد التحصيل','','don');
   add('wn','don','d_don',N(()=>D.don.donations.filter(x=>x.st==='مسودة'&&wfOk('DON',x.id,true)).length),'تبرعات بحالة مسودة','','don');
   add('er','don','d_plg',N(()=>D.don.pledges.filter(x=>x.st==='قائم'&&x.due&&x.due<t).length),'التزامات تبرع متأخرة','','don');

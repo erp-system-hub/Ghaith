@@ -66,9 +66,9 @@ const canSpend=()=>!!(D.acc&&(D.acc.payAccts||[]).length);
 try{STC['منصرف']='ok'}catch(e){}
 {const e=document.createElement('style');e.textContent=`.pq-a{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.pq-a .b{min-width:130px}
 .prl{border:1px solid var(--l);border-radius:14px;background:var(--c);margin-bottom:10px;padding:12px 14px}.prl.no{border-color:color-mix(in srgb,var(--wn) 55%,transparent)}
-.prl-h{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;margin-bottom:10px}.prl-h b{font-size:15px}.prl-h strong{margin-inline-start:auto}
+.prl-h{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.prl.off .prl-h{margin-bottom:0}.prl-h b{font-size:15px}.prl-h strong{margin-inline-start:auto}
 .prl-b{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px 14px;align-items:start}.prl-b label{display:block}.prl-b .seg{display:flex;width:100%}.prl-b .seg button{flex:1;padding:0 8px}
-.prl .hint2{grid-column:1/-1;font-size:12.5px;color:var(--wn)}.bneg{color:var(--er);font-weight:700}`;document.head.appendChild(e)}
+.prl .hint2{grid-column:1/-1;font-size:12.5px;color:var(--wn);display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}.prl.off{background:none;border-style:dashed}.prl-s{font-size:12px;color:var(--in);background:var(--inb);border-radius:99px;padding:1px 10px}.bneg{color:var(--er);font-weight:700}`;document.head.appendChild(e)}
 // ملخص الأثر على البنود: المتاح، هذا الطلب، ما يتبقى
 const impact=(F,amt,o={})=>{const ks=Object.keys(amt).filter(k=>k&&amt[k]>0.004),oth=amt['']||0;if(!ks.length&&!oth)return '';
   const rows=ks.map(k=>{const l=F.lines.find(z=>z.bi===k),a=l&&l.avail!=null?l.avail:null,v=r2(amt[k]),z=a==null?null:r2(a-v);
@@ -104,7 +104,8 @@ dlg.addEventListener('change',e=>{if(Q&&$('#pq')&&e.target&&(e.target.name==='pr
 const qConfirm=(o,it)=>new Promise(res=>{let v=false;const a=qAmt(),ov=overs(Q.F,a),t=r2(it.reduce((s,x)=>s+L(x),0));
   const d=sheet('تأكيد طلب الشراء',`<p><b>${esc(pjl(o.proj)||'الإدارة العامة / دون مشروع')}</b> — ${it.length} سطر بإجمالي <b>${f(t)}</b></p>${impact(Q.F,a)}${ov.length?`<div class="nt e"><span>يتجاوز المتاح في: ${ov.map(l=>esc(l.name)).join('، ')}. ${Q.F.ctl==='block'?'لن يُعتمد نهائيًا قبل تعديل الموازنة.':'سيظهر التجاوز للمعتمد.'}</span></div>`:''}<p class="mu">بعد التأكيد ينتقل الطلب لصاحب الخطوة التالية في سلسلة الاعتماد. يُحجز المبلغ من الموازنة عند الاعتماد النهائي.</p>`,{foot:'<button type="button" class="b" data-ok>تأكيد وإرسال</button><button type="button" class="b o" data-shx>رجوع للتعديل</button>',onClose:()=>res(v)});
   d.querySelector('[data-ok]').onclick=()=>{v=true;d.close()}});
-const nprB=(i,x,title)=>{Q={id:i||'',ver:x.ver,k:null,F:{lines:[],its:{},has:true},L:x.items.map(z=>({t:z.it?'stk':z.bi?'bud':'oth',it:z.it||'',bi:z.it?'':z.bi||'',d:z.d,u:z.u,q:z.q,p:z.p}))};
+const nprB=(i,x,title)=>{if(!i&&!x.items.length){const m=D.pr.find(p=>p.by===D.user.username)||{};x={...x,proj:x.proj||m.proj||'',dept:x.dept||m.dept||''}} // نفس مشروع وجهة آخر طلب له
+  Q={id:i||'',ver:x.ver,k:null,F:{lines:[],its:{},has:true},L:x.items.map(z=>({t:z.it?'stk':z.bi?'bud':'oth',it:z.it||'',bi:z.it?'':z.bi||'',d:z.d,u:z.u,q:z.q,p:z.p}))};
   mdl(title,psl('المشروع / البرنامج',x.proj,'','— الإدارة العامة / دون مشروع —')+dsl('الجهة / القسم الطالب',x.dept)+fld('التاريخ','date',x.date,'date')+fld('مطلوب قبل','need',x.need||'','date')+sel('الأولوية','prio',priO,x.prio||'عادي')+`<div class="full" id="pq">${qBody()}</div><div class="full" id="pqz"></div>`+fld('ملاحظات','note',x.note,'ta','full'),
    async()=>{const o=rd(),it=Q.L.filter(l=>l.d.trim()||l.it||l.bi||+l.p).map(l=>({it:l.t==='stk'?l.it:'',bi:l.t==='bud'?l.bi:'',d:l.d.trim(),u:l.u.trim(),q:+l.q||0,p:+l.p||0,t:l.t}));
     if(!(o.dept||'').trim()){toast('اختر الجهة الطالبة',1);return false}if(!it.length){toast('أضف سطرًا واحدًا على الأقل',1);return false}
@@ -115,8 +116,12 @@ let T9=null;
 const rtB=k=>T9.j.form.lines.find(l=>l.bi===k),rtC=id=>(T9.j.cat||[]).find(c=>c.id===id);
 const rtSet=l=>{const b=rtB(l.bi);if(b){if(b.kind==='ast')l.rt='ast';else if(l.rt==='ast')l.rt='';if(b.accs.length===1)l.ba=b.accs[0][0];else if(!b.accs.some(a=>a[0]===l.ba))l.ba=''}
   const c=rtC(l.it);if(c&&c.t!==l.rt)l.it='';if(l.rt==='exp')l.nw=null};
-const rtMiss=l=>!l.rt?'حدد التوجيه':T9.j.form.has&&!l.bi?'اختر بند الموازنة':l.rt==='exp'?(((rtB(l.bi)||{}).accs||[]).length>1&&!l.ba?'اختر الحساب':''):!l.it&&!(l.nw&&l.nw.name.trim())?'اختر الصنف أو أنشئ صنفًا جديدًا':'';
-const rtLine=(l,i)=>{const x=T9.j.lines[i],F=T9.j.form,b=rtB(l.bi),c=rtC(l.it),cat=(T9.j.cat||[]).filter(z=>z.t===l.rt),m=rtMiss(l),byCat=l.rt==='ast'&&F.doc&&F.doc.byCat;
+const rtMiss=l=>l.no||l.lk?'':!l.rt?'حدد التوجيه':T9.j.form.has&&!l.bi?'اختر بند الموازنة':l.rt==='exp'?(((rtB(l.bi)||{}).accs||[]).length>1&&!l.ba?'اختر الحساب':''):!l.it&&!(l.nw&&l.nw.name.trim())?'اختر الصنف أو أنشئ صنفًا جديدًا':'';
+const rtHead=(x,i,extra='',end='')=>`<div class="prl-h"><b>${i+1}. ${esc(x.d)}</b><span class="mu">${q3(x.q)} ${esc(x.u)} × ${f(x.p)}</span>${extra}<strong>${f(x.amt)}</strong>${end}</div>`;
+const rtLine=(l,i)=>{const x=T9.j.lines[i],F=T9.j.form;
+  if(l.lk)return `<div class="prl off">${rtHead(x,i)}<span class="mu">${esc([x.rtN,x.biN,x.st].filter(Boolean).join(' · '))}</span></div>`;
+  if(l.no)return `<div class="prl off">${rtHead(x,i,'<span class="mu">مستبعد، لن يُحجز له شيء</span>',`<button type="button" class="b s o" onclick="rtNo(${i},0)">إرجاع</button>`)}</div>`;
+  const b=rtB(l.bi),c=rtC(l.it),cat=(T9.j.cat||[]).filter(z=>z.t===l.rt),m=rtMiss(l),byCat=l.rt==='ast'&&F.doc&&F.doc.byCat;
   const bis=bOpts(F,l.bi,z=>!l.rt||(z.kind==='ast')===(l.rt==='ast'));
   const acc=(t)=>b&&b.accs.length>1?`<div><label>${t}</label><select onchange="rtI(${i},'ba',this.value)"><option value="">— اختر الحساب —</option>${b.accs.map(a=>`<option value="${esc(a[0])}"${a[0]===l.ba?' selected':''}>${esc(a[1])}</option>`).join('')}</select></div>`:b&&b.accs.length?`<div><label>${t}</label><div class="kvv">${esc(b.accs[0][1])}</div></div>`:'';
   const near=cat.filter(z=>l.bi&&z.bi===l.bi),rest=cat.filter(z=>!near.includes(z)),io=z=>`<option value="${esc(z.id)}"${z.id===l.it?' selected':''}>${esc(z.code)} · ${esc(z.name)}${l.rt==='stk'?' — الرصيد '+q3(z.q):''}</option>`;
@@ -126,13 +131,14 @@ const rtLine=(l,i)=>{const x=T9.j.lines[i],F=T9.j.form,b=rtB(l.bi),c=rtC(l.it),c
     if(l.nw)r+=`<div><label>اسم الصنف الجديد</label><input value="${esc(l.nw.name)}" maxlength="150" oninput="rtN(${i},'name',this.value)"></div><div><label>الوحدة</label><input value="${esc(l.nw.unit)}" list="dl_units" oninput="rtN(${i},'unit',this.value)"></div>`+(byCat&&b?`<div><label>فئة الأصل</label><select onchange="rtN(${i},'cat',this.value)">${optH(b.acats.map(z=>[z,z==='__none'?'بدون فئة':z]),l.nw.cat||b.acats[0])}</select></div>`:`<div><label>التصنيف (اختياري)</label><input value="${esc(l.nw.cat)}" oninput="rtN(${i},'cat',this.value)"></div>`)+(l.rt==='ast'?`<div><label>العمر الإنتاجي (شهر)</label><input type="number" min="1" value="${esc(l.nw.life)}" oninput="rtN(${i},'life',this.value)"></div>`:'');
     if(!byCat&&(l.nw||(c&&!c.own)))r+=acc(l.rt==='ast'?'حساب الأصل':'حساب الصرف من المخزن');
     if(c&&l.bi&&c.bi&&c.bi!==l.bi&&(c.own||byCat))r+=`<div class="hint2">الصنف «${esc(c.name)}» محمّل على بند «${esc((rtB(c.bi)||{}).name||'؟')}» لا على البند المختار. <button type="button" class="b s o" onclick="rtI(${i},'bi','${esc(c.bi)}')">استخدم بنده</button></div>`}
-  return `<div class="prl${m?' no':''}" data-l="${i}"><div class="prl-h"><b>${i+1}. ${esc(x.d)}</b><span class="mu">${q3(x.q)} ${esc(x.u)} × ${f(x.p)}</span>${x.bi||x.it?'':st('أخرى','nu')}<strong>${f(x.amt)}</strong></div>
+  return `<div class="prl${m?' no':''}" data-l="${i}">${rtHead(x,i,(x.bi||x.it?'':st('أخرى','nu'))+(l.why?`<span class="prl-s">مقترح ${esc(l.why)}</span>`:''),!T9.fix&&T9.L.length>1?`<button type="button" class="b s o" title="اعتمد باقي الطلب بدون هذا السطر" onclick="rtNo(${i},1)">استبعاد</button>`:'')}
    <div class="prl-b"><div><label>التوجيه</label><div class="seg">${Object.keys(RT).map(k=>`<button type="button" class="${l.rt===k?'on':''}" onclick="rtI(${i},'rt','${k}')">${RT[k]}</button>`).join('')}</div></div>
    <div><label>بند الموازنة</label><select onchange="rtI(${i},'bi',this.value)"><option value="">— اختر البند —</option>${bis}</select></div>${r}${m?`<div class="hint2">${m}</div>`:''}</div></div>`};
-const rtAmt=()=>{const m={};T9.L.forEach((l,i)=>{const v=T9.j.lines[i].amt;if(v>0)m[l.bi||'']=r2((m[l.bi||'']||0)+v)});return m};
-const rtBody=()=>{const a=rtAmt(),F=T9.j.form,ov=overs(F,a),nl=T9.L.length,left=T9.L.filter(rtMiss).length;
-  return noDoc(F)+`<h4 style="margin:0 0 6px">الأثر على الموازنة ${F.doc?`<small class="mu">${esc(F.doc.no)} · ${esc(F.doc.name)}</small>`:''}</h4>${impact(F,a,{oth:'أسطر بلا بند بعد'})}`
-   +(ov.length?`<div class="nt e"><span>${svg('warn',18)}</span><span>أكبر من المتاح في: ${ov.map(l=>esc(l.name)).join('، ')}. ${F.ctl==='block'?'سيُرفض الاعتماد النهائي حتى تُعدَّل الموازنة أو يُختار بند آخر.':'يمر الاعتماد مع تسجيل تنبيه بالتجاوز.'}</span></div>`:'')
+window.rtNo=(i,v)=>{T9.L[i].no=v;rtRe()};
+const rtAmt=()=>{const m={};T9.L.forEach((l,i)=>{const v=T9.j.lines[i].amt;if(v>0&&!l.no&&!l.lk)m[l.bi||'']=r2((m[l.bi||'']||0)+v)});return m};
+const rtBody=()=>{const a=rtAmt(),F=T9.j.form,ov=T9.fix?[]:overs(F,a),nl=T9.L.length,left=T9.L.filter(rtMiss).length,rv=D.user.role==='admin'||['manager','officer'].includes(D.user.bud);
+  return noDoc(F)+(T9.fix?'':`<h4 style="margin:0 0 6px">الأثر على الموازنة ${F.doc?`<small class="mu">${esc(F.doc.no)} · ${esc(F.doc.name)}</small>`:''}</h4>${impact(F,a,{oth:'أسطر بلا بند بعد'})}`)
+   +(ov.length?`<div class="nt e"><span>${svg('warn',18)}</span><span>أكبر من المتاح في: ${ov.map(l=>esc(l.name)).join('، ')}. ${F.ctl==='block'?`لن يُقبل الاعتماد النهائي بهذا الشكل: ${nl>1?'استبعد السطر، أو ':''}اختر بندًا آخر، أو ${rv?'انقل إليه مبلغًا من بند آخر':'اطلب مناقلة إليه'}.`:'يمر الاعتماد مع تسجيل تنبيه بالتجاوز.'}</span>${rv&&F.doc?`<button type="button" class="b s o" data-a="rvn" data-i="T:${esc(F.doc.id)}">مناقلة</button>`:''}</div>`:'')
    +`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0 8px"><h4 style="margin:0;flex:1">توجيه الأسطر ${left?`<small style="color:var(--wn)">${left} من ${nl} يحتاج استكمالًا</small>`:`<small class="mu">مكتمل</small>`}</h4>${nl>1&&T9.L[0].rt&&T9.L.some(l=>!l.rt)?`<button type="button" class="b s o" onclick="rtAll()">طبّق توجيه السطر الأول على الباقي</button>`:''}</div>
    <datalist id="dl_units">${listOf('l_units').map(u=>`<option value="${esc(u)}">`).join('')}</datalist>${T9.L.map(rtLine).join('')}`};
 const rtRe=()=>{const e=$('#rtb');if(e&&T9)e.innerHTML=rtBody()};
@@ -140,22 +146,28 @@ const newIt=i=>({name:T9.j.lines[i].d,unit:T9.j.lines[i].u||'',cat:'',life:60});
 window.rtN=(i,k,v)=>{const l=T9.L[i];if(l.nw)l.nw[k]=k==='life'?+v||0:v};
 window.rtI=(i,k,v)=>{const l=T9.L[i];
   if(k==='it'){l.nw=v==='+'?newIt(i):null;l.it=v==='+'?'':v;const c=rtC(l.it);if(c&&!l.bi&&c.bi)l.bi=c.bi}
-  else if(k==='rt'){l.rt=v;const b=rtB(l.bi);if(b&&(b.kind==='ast')!==(v==='ast')){l.bi='';l.ba=''}const c=rtC(l.it);if(c&&c.t!==v)l.it='';if(v!=='exp'&&!l.it&&!l.nw){const n=nz(T9.j.lines[i].d),z=(T9.j.cat||[]).find(q=>q.t===v&&nz(q.name)===n);if(z)l.it=z.id}}
-  else l[k]=v;
+  else if(k==='rt'){l.why='';l.rt=v;const b=rtB(l.bi);if(b&&(b.kind==='ast')!==(v==='ast')){l.bi='';l.ba=''}const c=rtC(l.it);if(c&&c.t!==v)l.it='';if(v!=='exp'&&!l.it&&!l.nw){const n=nz(T9.j.lines[i].d),z=(T9.j.cat||[]).find(q=>q.t===v&&nz(q.name)===n);if(z)l.it=z.id}}
+  else{l[k]=v;if(k==='bi')l.why=''}
   rtSet(l);rtRe()};
-window.rtAll=()=>{const a=T9.L[0];T9.L.forEach((l,i)=>{if(!i)return;if(!l.rt)l.rt=a.rt;if(l.rt!==a.rt)return;if(!l.bi)l.bi=a.bi;if(!l.ba&&l.bi===a.bi)l.ba=a.ba;if(a.nw&&!l.it&&!l.nw)l.nw=Object.assign(newIt(i),{cat:a.nw.cat,life:a.nw.life});rtSet(l)});rtRe()};
-A.prok=async i=>{let j;try{toast('جارٍ التحميل…');j=await api('prInfo',{id:i,full:1})}catch(e){toast(e.message,1);return}
-  if(!j.step.can){toast('هذه الخطوة ليست لك أو سبق تنفيذها',1);return}
-  T9={j,L:j.lines.map(x=>{const l={rt:x.rt||'',bi:x.bi||'',ba:x.ba||'',it:x.it||'',nw:x.nw||null};return l})};T9.L.forEach(l=>{const c=rtC(l.it);if(!l.rt&&c)l.rt=c.t;rtSet(l)});
+window.rtAll=()=>{const a=T9.L[0];T9.L.forEach((l,i)=>{if(!i||l.no||l.lk)return;if(!l.rt)l.rt=a.rt;if(l.rt!==a.rt)return;if(!l.bi)l.bi=a.bi;if(!l.ba&&l.bi===a.bi)l.ba=a.ba;if(a.nw&&!l.it&&!l.nw)l.nw=Object.assign(newIt(i),{cat:a.nw.cat,life:a.nw.life});rtSet(l)});rtRe()};
+A.prok=async(i,fix)=>{let j;fix=fix===1;try{toast('جارٍ التحميل…');j=await api('prInfo',{id:i,full:1})}catch(e){toast(e.message,1);return}
+  if(fix?!j.fix:!j.step.can){toast('هذه الخطوة ليست لك أو سبق تنفيذها',1);return}
+  // السطر غير الموجَّه يبدأ بالاقتراح (آخر طلب مماثل، أو الصنف، أو نوع البند) ويغيّره المعتمد إن لزم
+  T9={j,fix,L:j.lines.map(x=>{const g=!x.rt&&x.sg||{};return {rt:x.rt||g.rt||'',bi:x.bi||g.bi||'',ba:x.ba||g.ba||'',it:x.it||g.it||'',nw:x.nw||null,why:g.why||'',no:x.xc&&!fix?1:0,lk:fix&&(x.done||x.spent>0)?1:0}})};T9.L.forEach(rtSet);
   const p=j.pr,fin=j.step.final;
-  mdl((fin?'توجيه واعتماد ':'تأكيد بنود ')+p.no,kv('الطالب',p.byName)+kv('المشروع',p.projName||'الإدارة العامة / دون مشروع')+kv('الجهة',dpl(p.dept))+kv('مطلوب قبل',p.need)+(p.note?`<div class="full"><label>ملاحظات الطالب</label><div>${esc(p.note)}</div></div>`:'')+`<div class="full" id="rtb">${rtBody()}</div>`+(fin?'':'<div class="full mu">موافقتك تنقل الطلب للخطوة التالية بما حددته هنا. التوجيه اختياري في هذه الخطوة، ويستكمله المنفذ.</div>'),
-   async()=>{if(fin){const n=T9.L.findIndex(rtMiss);if(n>=0){toast('السطر '+(n+1)+' «'+j.lines[n].d+'»: '+rtMiss(T9.L[n]),1);const e=$('#rtb .prl[data-l="'+n+'"]');if(e)e.scrollIntoView({block:'center'});return false}}
-    const r=await run('decidePR',{id:i,ver:p.ver,decision:'معتمد',route:T9.L.map((l,n)=>({i:n,rt:l.rt,bi:l.bi,ba:l.ba,it:l.nw?'':l.it,nw:l.nw||undefined}))},'تم اعتماد الطلب');if(r&&r.bud)toast('✓ '+r.bud);return r},fin?'اعتماد وحجز المبلغ':'تأكيد وتمرير')};
+  mdl((fix?'تعديل توجيه ':fin?'توجيه واعتماد ':'مراجعة بنود ')+p.no,kv('الطالب',p.byName)+kv('المشروع',p.projName||'الإدارة العامة / دون مشروع')+kv('الجهة',dpl(p.dept))+kv('مطلوب قبل',p.need)+(p.note?`<div class="full"><label>ملاحظات الطالب</label><div>${esc(p.note)}</div></div>`:'')+`<div class="full" id="rtb">${rtBody()}</div>`+(fix?(j.lines.some(l=>l.rt)?fld('سبب التعديل (إلزامي)','reason','','ta','full'):''):fin?'':'<div class="full mu">موافقتك تنقل الطلب للخطوة التالية بما حددته هنا. التوجيه اختياري في هذه الخطوة، ويستكمله المنفذ.</div>'),
+   async()=>{if(fin||fix){const n=T9.L.findIndex(rtMiss);if(n>=0){toast('السطر '+(n+1)+' «'+j.lines[n].d+'»: '+rtMiss(T9.L[n]),1);const e=$('#rtb .prl[data-l="'+n+'"]');if(e)e.scrollIntoView({block:'center'});return false}}
+    const route=T9.L.map((l,n)=>({i:n,no:l.no?1:0,rt:l.rt,bi:l.bi,ba:l.ba,it:l.nw?'':l.it,nw:l.nw||undefined})).filter((z,n)=>!T9.L[n].lk);
+    if(fix){const rs=((rd().reason)||'').trim();if($('#m [name=reason]')&&rs.length<3){toast('اكتب سبب التعديل',1);return false}return run('reroutePR',{id:i,ver:p.ver,reason:rs,route},'تم تعديل التوجيه')}
+    const r=await run('decidePR',{id:i,ver:p.ver,decision:'معتمد',route},'تم اعتماد الطلب');if(r&&r.bud)toast('✓ '+r.bud);return r},fix?'حفظ التوجيه':fin?'اعتماد وحجز المبلغ':'تأكيد وتمرير')};
+A.prfx=i=>A.prok(i,1);
 /* ---------- متابعة الطلب بعد الاعتماد ---------- */
 const prBox=async i=>{const e0=$('#prb');if(!e0)return;try{const j=await api('prInfo',{id:i}),e=$('#prb');if(!e||e!==e0)return;const p=j.pr,a={};j.rows.forEach(r=>a[r.bi]=r.amount);if(j.none)a['']=j.none;const ap=['معتمد','محوّل','منصرف','مغلق'].includes(p.st);
-  const act=[];if(p.st==='جديد'&&j.on&&j.step.can)act.push(btn('prok',p.id,j.step.final?'توجيه واعتماد':'تأكيد البنود'));
+  const act=[];if(p.st==='جديد'&&j.on&&j.step.can)act.push(btn('prok',p.id,j.step.final?'توجيه واعتماد':'مراجعة وتمرير'));
   if(p.st==='معتمد')act.push(...prActs(ver('pr',i)));
-  e.innerHTML=(ap?`<h4>التنفيذ</h4>${tbl(['السطر','بند الموازنة','التوجيه','الحساب / الصنف','المعتمد','صُرف مباشرة','الحالة'],j.lines.map(l=>[esc(l.d),esc(l.biN||'—'),l.rtN?st(l.rtN,'nu'):'—',esc(l.itN||l.baN||'—'),f(l.amt),l.spent?f(l.spent):'—',esc(l.st||'—')]))}`:j.on?`<h4>الأثر على الموازنة ${j.form.doc?`<small class="mu">${esc(j.form.doc.no)}</small>`:''}</h4>${noDoc(j.form)}${impact(j.form,a)}`:'')
+  if(j.fix&&j.lines.some(l=>!l.done&&!l.spent))act.push(btn('prfx',p.id,j.lines.some(l=>l.rt)?'تعديل التوجيه':'توجيه الأسطر','o'));
+  const T1=k=>r2(j.lines.reduce((s,l)=>s+(k==='amt'&&l.xc?0:l[k]),0)),t0=$('#prt');if(ap&&t0)t0.hidden=true;
+  e.innerHTML=(ap?`${tbl(['م','البيان','الكمية','السعر','المعتمد','بند الموازنة','التوجيه','صُرف مباشرة','الحالة'],j.lines.map((l,n)=>[n+1,esc(l.d)+(l.itN||l.baN?`<br><small class="mu">${esc(l.itN||l.baN)}</small>`:''),q3(l.q)+' '+esc(l.u),f(l.p),l.xc?`<s class="mu">${f(l.amt)}</s>`:f(l.amt),esc(l.biN||'—'),l.rtN&&!l.xc?st(l.rtN,'nu'):'—',l.spent?f(l.spent):'—',esc(l.st||'—')]).concat([['','<b>الإجمالي</b>','','',`<b>${f(T1('amt'))}</b>`,'','',T1('spent')?`<b>${f(T1('spent'))}</b>`:'—','']]))}`:j.on?`<h4>الأثر على الموازنة ${j.form.doc?`<small class="mu">${esc(j.form.doc.no)}</small>`:''}</h4>${noDoc(j.form)}${impact(j.form,a)}`:'')
    +(j.pays.length?`<h4>سندات الصرف</h4>${tbl(['السند','التاريخ','المبلغ','البيان','بواسطة','الحالة',''],j.pays.map(x=>[esc(x.no),esc(x.date),f(x.amount),esc(x.memo),esc(x.by||''),st(x.st),x.st==='مرحّل'&&D.user.mods.acc&&['admin','manager'].includes(D.user.role==='admin'?'admin':D.user.acc)?btn('prun',x.id+'|'+x.no,'عكس','r'):'']))}`:'')
    +(act.length?`<div class="pq-a">${act.join('')}</div>`:'')}catch(x){const e=$('#prb');if(e)e.innerHTML='<p class="mu">'+esc(x.message)+'</p>'}};
 const prActs=x=>{if(!x||x.st!=='معتمد')return [];const b=[];if(is('admin','procurement')){b.push(btn('cv',x.id,'أمر توريد','g'));if(A.nrfq)b.push(btn('rfpr',x.id,'طلب عروض أسعار','o'))}
@@ -175,6 +187,9 @@ A.spr=async i=>{let j;try{j=await api('prInfo',{id:i})}catch(e){toast(e.message,
 A.clpr=i=>{const x=ver('pr',i);mdl('إقفال باقي '+x.no,'<div class="full mu">الأسطر التي لم تُنفَّذ تُقفل ويعود مبلغها المحجوز إلى بندها. ما صدر له أمر توريد أو صُرف يبقى كما هو.</div>'+fld('سبب الإقفال (إلزامي)','reason','','ta','full'),async()=>{const r=rd().reason.trim();if(!r){toast('اكتب سبب الإقفال',1);return false}const j=await run('closePR',{id:i,ver:x.ver,reason:r},'أُقفل الباقي');if(j&&j.free>0)toast('عاد '+f(j.free)+' إلى الموازنة');return j},'إقفال')};
 A.prun=s=>{const [id,no]=String(s).split('|');mdl('عكس سند الصرف '+no,'<div class="full mu">يُنشأ قيد عكسي ويعود المبلغ محجوزًا على الطلب.</div>'+fld('سبب العكس (إلزامي)','reason','','ta','full'),()=>{const r=rd().reason.trim();if(!r){toast('اكتب السبب',1);return false}return run('unspendPR',{id,reason:r},'تم عكس السند')},'عكس السند')};
 
+// عند من يقف الطلب الجديد الآن في سلسلة الاعتماد
+const atN=x=>{const a=BON()&&x.st==='جديد'&&D.ap&&D.ap.at&&D.ap.at[x.id];return a?`<br><small class="mu">عند ${esc(a[0]+(a[1].length?': '+a[1].join('، '):''))}</small>`:''};
+
 /* ---------- لوحة التحكم ---------- */
 V.p_dash=()=>{const me=D.user.username,all=is('admin','approver','procurement','finance'),po=D.po.filter(p=>p.st!='ملغي'),by={};po.forEach(p=>by[p.sup]=(by[p.sup]||0)+T(p));
 const e=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,6),mx=e[0]?e[0][1]:1,n=(l,s)=>l.filter(x=>x.st==s).length;
@@ -190,14 +205,14 @@ return cardsH(cd)+
 
 /* ---------- طلبات الشراء ---------- */
 V.p_pr=()=>{const me=D.user.username;return head('طلبات الشراء','npr','+ طلب شراء جديد')+`<div class="box">${tbl(['الرقم','التاريخ','مطلوب قبل','الطالب','الجهة','المشروع','التقدير (ج.م)'].concat(BON()?['بند الموازنة']:[],['الأولوية','الحالة','إجراءات']),D.pr.map(x=>{const own=x.by==me;let b=btn('vpr',x.id,'عرض','o')+btn('ppr',x.id,'طباعة','g')+btn('pprx',x.id,'Excel','g');
-if(x.st=='جديد'&&wfOk('PR',x.id,is('admin','approver')&&(!own||is('admin'))))b+=btn('ok',x.id,BON()?'توجيه واعتماد':'اعتماد')+btn('rj',x.id,'رفض','r');
+if(x.st=='جديد'&&wfOk('PR',x.id,is('admin','approver')&&(!own||is('admin'))))b+=btn('ok',x.id,!BON()?'اعتماد':D.ap&&D.ap.at&&D.ap.at[x.id]&&D.ap.at[x.id][0]==='المصرح'?'مراجعة وتمرير':'توجيه واعتماد')+btn('rj',x.id,'رفض','r');
 if((own||is('admin'))&&['جديد','مرفوض'].includes(x.st))b+=btn('npr',x.id,x.st=='مرفوض'?'تعديل وإعادة إرسال':'تعديل','o');
 b+=prActs(x).join('');
 b+=btn('cpr',x.id,'نسخ','o');
 if(!['محوّل','منصرف'].includes(x.st)&&(is('admin')||(own&&x.st=='جديد')))b+=btn('dpr',x.id,'حذف','r');
 const lt=x.need&&x.need<today()&&['جديد','معتمد'].includes(x.st);
-return[x.no,x.date,x.need?`<span${lt?' style="color:var(--er);font-weight:700"':''}>${esc(x.need)}</span>`:'—',esc(x.byName),esc(dpl(x.dept)),esc(pjl(x.proj)),f(sum(x.items))].concat(BON()?[esc([...new Set(x.items.map(z=>biN(z.bi)||'أخرى'))].join('، '))]:[],[x.prio&&x.prio!=='عادي'?st(x.prio):'عادي',st(x.st)+(x.st=='مرفوض'&&x.reason?`<br><small class="mu">${esc(x.reason)}</small>`:''),b])}))}</div>`};
-A.vpr=i=>{const x=ver('pr',i);mdl('طلب شراء '+x.no,kv('الرقم',x.no)+kv('الحالة',x.st)+kv('الطالب',x.byName)+kv('التاريخ',x.date)+kv('الجهة',dpl(x.dept))+kv('المشروع',pjl(x.proj))+kv('الأولوية',x.prio||'عادي')+kv('مطلوب قبل',x.need)+(x.reason?kv('سبب الرفض',x.reason):'')+(x.actBy?kv('آخر إجراء بواسطة',x.actBy):'')+itemsView(x.items)+(BON()||routed(x)?'<div class="full" id="prb"><p class="mu">جارٍ تحميل موقف الموازنة…</p></div>':'')+attBox('PR',x.id)+(x.note?`<div class="full"><label>ملاحظات</label>${esc(x.note)}</div>`:'')+`<div class="full">${btn('ppr',x.id,'طباعة','g')} ${btn('pprx',x.id,'Excel','g')}</div>`,null);prBox(i)};
+return[x.no,x.date,x.need?`<span${lt?' style="color:var(--er);font-weight:700"':''}>${esc(x.need)}</span>`:'—',esc(x.byName),esc(dpl(x.dept)),esc(pjl(x.proj)),f(sum(x.items))].concat(BON()?[esc([...new Set(x.items.map(z=>biN(z.bi)||'أخرى'))].join('، '))]:[],[x.prio&&x.prio!=='عادي'?st(x.prio):'عادي',st(x.st)+atN(x)+(x.st=='مرفوض'&&x.reason?`<br><small class="mu">${esc(x.reason)}</small>`:''),b])}))}</div>`};
+A.vpr=i=>{const x=ver('pr',i);mdl('طلب شراء '+x.no,kv('الرقم',x.no)+kv('الحالة',x.st)+kv('الطالب',x.byName)+kv('التاريخ',x.date)+kv('الجهة',dpl(x.dept))+kv('المشروع',pjl(x.proj))+kv('الأولوية',x.prio||'عادي')+kv('مطلوب قبل',x.need)+(x.reason?kv('سبب الرفض',x.reason):'')+(x.actBy?kv('آخر إجراء بواسطة',x.actBy):'')+'<div class="full" id="prt">'+itemsView(x.items)+'</div>'+(BON()||routed(x)?'<div class="full" id="prb"><p class="mu">جارٍ تحميل موقف الموازنة…</p></div>':'')+attBox('PR',x.id)+(x.note?`<div class="full"><label>ملاحظات</label>${esc(x.note)}</div>`:'')+`<div class="full">${btn('ppr',x.id,'طباعة','g')} ${btn('pprx',x.id,'Excel','g')}</div>`,null);prBox(i)};
 A.cpr=i=>A.npr('',i);
 A.rfpr=i=>{A.jump&&A.jump('proc|p_rfq');A.nrfq();const e=$('#m [name=prId]');if(e){e.value=i;e.dispatchEvent(new Event('change',{bubbles:true}))}};
 A.npr=(i,cp)=>{const src=cp?ver('pr',cp):null,x=i?ver('pr',i):src?{items:src.items,dept:src.dept,proj:src.proj,note:src.note,prio:src.prio,date:today()}:{items:[],dept:D.user.dept||'',date:today()};if(BON())return nprB(i,x,i?'تعديل طلب شراء '+x.no:cp?'طلب شراء (نسخة من '+src.no+')':'طلب شراء جديد');mdl(i?'تعديل طلب شراء '+x.no:cp?'طلب شراء (نسخة من '+src.no+')':'طلب شراء جديد',dsl('الجهة / القسم الطالب',x.dept)+psl('المشروع / البرنامج',x.proj)+fld('التاريخ','date',x.date,'date')+fld('مطلوب قبل','need',x.need||'','date')+sel('الأولوية','prio',priO,x.prio||'عادي')+ped(x.items)+fld('ملاحظات','note',x.note,'ta','full'),()=>{const o=rd(),it=pgi();if(!o.dept.trim()||!it.length){toast('أدخل الجهة الطالبة وبندًا واحدًا على الأقل',1);return false}if(it.some(z=>z.q<=0)){toast('الكمية يجب أن تكون أكبر من صفر',1);return false}return run('savePR',{...o,items:it,id:i||undefined,ver:x.ver},'تم حفظ الطلب')})};
@@ -236,7 +251,7 @@ A.cls=i=>{const p=ver('po',i);mdl('إغلاق استلام '+p.no,`<div class="f
 A.dpo=async i=>{if(await ask('تأكيد حذف أمر التوريد نهائيًا؟'))run('delPO',{id:i},'تم الحذف')};
 A.npo=(i,prId,cp,ix)=>{const from=prId?ver('pr',prId):null,src=cp?ver('po',cp):null,act=D.sup.filter(z=>z.st!=='موقوف');if(!act.length){toast('أضف مورّدًا أولًا',1);return}
 const guess=from?(from.items.map(z=>((D.inv&&D.inv.items)||[]).find(k=>k.id==z.it)).find(z=>z&&z.sup)||{}).sup||(from.items.map(z=>lastP(z.it)).find(z=>z&&z.s)||{}).s||'':'';
-const x=i?ver('po',i):src?{...src,items:src.items.map(({pl,ba,rt,...z})=>z),date:today(),dd:'',prno:'',no:''}:{items:from?from.items.map((z,n)=>({...z,pl:n})).filter(z=>!ix||ix.includes(z.pl)):[],date:today(),vat:S().vat,pay:S().poPay||'تحويل بنكي',term:S().poTerm||'',note:S().poNote||'',proj:from?from.proj:'',prno:from?from.no:'',sup:guess,dd:from&&from.need?from.need:''};
+const x=i?ver('po',i):src?{...src,items:src.items.map(({pl,ba,rt,...z})=>z),date:today(),dd:'',prno:'',no:''}:{items:from?from.items.map((z,n)=>({...z,pl:n})).filter(z=>ix?ix.includes(z.pl):!z.cl):[],date:today(),vat:S().vat,pay:S().poPay||'تحويل بنكي',term:S().poTerm||'',note:S().poNote||'',proj:from?from.proj:'',prno:from?from.no:'',sup:guess,dd:from&&from.need?from.need:''};
 const all=i&&!act.some(z=>z.id==x.sup)?act.concat(D.sup.filter(z=>z.id==x.sup)):act;
 mdl(i?'تعديل أمر توريد '+x.no:src?'أمر توريد (نسخة من '+src.no+')':'أمر توريد جديد',sec('المورد والشروط')+sel('المورد','sup',[['','— اختر المورد —']].concat(all.map(z=>[z.id,(z.code?z.code+' · ':'')+z.name])),x.sup||'','full f1')+fld('التاريخ','date',x.date,'date')+fld('تاريخ التسليم','dd',x.dd,'date')+fld('موقع التسليم','loc',x.loc)+psl('المشروع / البرنامج',x.proj)+fld('رقم طلب الشراء','prno',x.prno)+fld('طريقة الدفع','pay',x.pay)+fld('مدة السداد','term',x.term)+fld('الضريبة %','vat',x.vat,'number')+sec('البنود')+ped(x.items,1)+fld('ملاحظات','note',x.note,'ta','full'),()=>{const o=rd(),it=pgi();if(!o.sup){toast('اختر المورد',1);return false}if(!it.length||it.some(z=>z.q<=0)){toast('أضف بندًا واحدًا على الأقل بكمية أكبر من صفر',1);return false}if(it.some(z=>!(z.p>0))){toast('أدخل سعرًا أكبر من صفر لكل بند',1);return false}return run('savePO',{...o,items:it,id:i||undefined,ver:i?x.ver:undefined,prId:from?from.id:undefined},'تم حفظ أمر التوريد')});
 useList('pay','l_pay');useList('term','l_terms');useList('loc','l_loc',((D.inv&&D.inv.wh)||[]).map(w=>w.name));
