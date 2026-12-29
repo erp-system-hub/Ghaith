@@ -111,12 +111,13 @@ A.psix=i=>{const x=sfind(i);if(x)docOut(siHtml(x,true),'فاتورة مبيعا�
 /* ---- لوحة التحكم ---- */
 V.s_dash=()=>{
   if(!SL().linked)return noLink('لوحة المبيعات');
-  const t=today(),ym=t.slice(0,7),inv=SL().sinv.filter(x=>!['مسودة','ملغي'].includes(x.st));
+  const t=today(),ym=t.slice(0,7),NI=SL().nsi?SL().sinv.concat(SL().nsi):SL().sinv,inv=NI.filter(x=>!['مسودة','ملغي'].includes(x.st));
   const mon=inv.filter(x=>x.date.slice(0,7)===ym).reduce((s,x)=>s+x.sub,0),open=inv.filter(x=>x.st!=='مقبوض'),due=open.reduce((s,x)=>s+x.total-x.paid,0);
   const late=open.filter(x=>x.due&&x.due<t).reduce((s,x)=>s+x.total-x.paid,0);
-  const col=SL().rcts.filter(r=>r.st==='مرحّل'&&r.date.slice(0,7)===ym).reduce((s,r)=>s+r.amount,0);
-  const top=SL().custs.filter(c=>c.bal>0.004).sort((a,b)=>b.bal-a.bal).slice(0,6),mx=top[0]?top[0].bal:1;
-  const cards=[['مبيعات الشهر (قبل الضريبة)',f(mon)],['المحصّل هذا الشهر',f(col)],['مستحق على العملاء',f(due)],['متأخر عن الاستحقاق',f(late)],['مسودات',SL().sinv.filter(x=>x.st==='مسودة').length]];
+  const col=SL().rcts.concat(SL().nrc||[]).filter(r=>r.st==='مرحّل'&&r.date.slice(0,7)===ym).reduce((s,r)=>s+r.amount,0);
+  const cb={};if(SL().nsi)open.forEach(x=>cb[x.custName]=(cb[x.custName]||0)+x.total-x.paid);
+  const top=(SL().nsi?Object.entries(cb).map(([name,bal])=>({name,bal})):SL().custs).filter(c=>c.bal>0.004).sort((a,b)=>b.bal-a.bal).slice(0,6),mx=top[0]?top[0].bal:1;
+  const cards=[['مبيعات الشهر (قبل الضريبة)',f(mon)],['المحصّل هذا الشهر',f(col)],['مستحق على العملاء',f(due)],['متأخر عن الاستحقاق',f(late)],['مسودات',NI.filter(x=>x.st==='مسودة').length]];
   return head('لوحة المبيعات')+cardsH(cards)+(()=>{const M=lastMonths(6),V=M.map(m=>inv.filter(x=>x.date.startsWith(m[0])).reduce((s,x)=>s+x.sub,0));return CH.grid([[2,CH.box({t:'cols',title:'المبيعات شهريًا',kpi:kfmt(V.reduce((a,b)=>a+b,0)),ku:'ج.م قبل الضريبة في 6 أشهر',x:M.map(m=>m[1]),s:[{n:'ج.م',v:V}],go:'sal|s_inv'})],[1,CH.box(CH.top(top.map(c=>[c.name,c.bal]),{title:'أكبر المستحقات على العملاء',u:'ج.م',go:'sal|s_cus',none:'لا مستحقات'}))]])})()
    +`<div class="box"><h3>آخر الفواتير</h3>${tbl(['الرقم','التاريخ','العميل','الصافي','الحالة'],SL().sinv.slice(0,8).map(x=>[esc(x.no),esc(x.date),esc(x.custName),f(x.total),bd(x.st)]))}</div>`};
 

@@ -59,6 +59,11 @@ const months=n=>{const d=new Date(),o=[];for(let i=n-1;i>=0;i--){const x=new Dat
 window.lastMonths=months;
 const colChart=(L)=>{const mx=Math.max(1,...L.map(x=>x[1]));return `<div class="gch">${L.map(x=>`<div title="${esc(x[0])}: ${f(x[1])} ج.م"><b>${x[1]?kfmt(x[1]):''}</b><i style="height:${Math.max(3,x[1]/mx*140)}px"></i>${esc(x[0])}</div>`).join('')}</div>`};
 if(!window.CH)window.colChart=colChart; // الرسوم التفاعلية في mod-charts.js
+/* على أي مشروعات أو إدارات تُحسب الأرقام التي يراها هذا المستخدم */
+window.numTag=()=>{const u=D.user,s=u&&u.scope;if(!s||u.role==='admin')return '';const P=(s.projs||[]).map(c=>((D.projects||[]).find(p=>p.code===c)||{}).name).filter(Boolean),dn=c=>((D.depts||[]).find(d=>d.code===c)||{name:c}).name,G=[...new Set((s.depts||[]).concat(s.own&&u.dept?[u.dept]:[]))].map(dn),L=P.map(n=>'مشروع '+n).concat(G.map(n=>'إدارة '+n));
+  return L.length?`<div class="sctag">${svg('shield',15)}<span>الأرقام والنتائج على: <b>${esc(L.slice(0,4).join('، '))}</b>${L.length>4?' و'+(L.length-4)+' أخرى':''}</span></div>`:s.mine?`<div class="sctag">${svg('shield',15)}<span>الأرقام والنتائج على ما سجّلته أنت</span></div>`:''};
+{const e=document.createElement('style');e.textContent='.sctag{display:flex;align-items:center;gap:8px;color:var(--m);font-size:13px;margin:0 0 12px}.sctag svg{flex:none}.sctag b{color:var(--t);font-weight:600}';document.head.appendChild(e)}
+{const o=window.render;window.render=function(){o.apply(this,arguments);if(!D.user||D.__core||UX.home||!/(_dash|_rep|_an|_drep)$|^i_stock$/.test(view))return;const v=document.getElementById('v'),h=numTag();if(!v||!h||v.querySelector('.sctag'))return;const t=v.querySelector(':scope>.tb');t?t.insertAdjacentHTML('afterend',h):v.insertAdjacentHTML('afterbegin',h)}}
 window.homeView=()=>{const h=new Date().getHours(),u=D.user,ks=avMods(),L=D.__core?[]:todos(),q=quick();
   const hi=`<div class="hi"><canvas aria-hidden="true"></canvas><div><h1>${h<12?'صباح الخير':'مساء الخير'}، ${esc(u.name)}</h1><p>${new Date().toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}${u.profName?' — '+esc(u.profName):''}</p></div>${D.__core?'':`<div class="qa">${q.map((x,i)=>`<button class="b ${i?'o':''}" data-a="qk" data-i="${x[0]}|${x[1]}|${x[2]}">${svg('plus',16)}${x[3]}</button>`).join('')}</div>`}</div>`;
   const apps=`<div class="apps">${ks.map(k=>{const n=D.__core?0:UX.pending(k);return `<button class="app" data-a="mod" data-i="${k}"><i>${svg(k,21)}</i><b>${esc(UX.title(k))}</b>${n?`<em>${n}</em>`:''}</button>`}).join('')}</div>`;
@@ -78,8 +83,8 @@ window.homeView=()=>{const h=new Date().getHours(),u=D.user,ks=avMods(),L=D.__co
   let r='';
   if(D.inv&&D.inv.docs&&can('inv','i_dash'))r=`<div class="box"><h3>آخر حركات المخازن</h3>${tbl(['المستند','التاريخ','الحالة'],D.inv.docs.slice(0,7).map(x=>[x.no,x.date,st(x.st)]))}</div>`;
   else if(D.pr&&can('proc','p_pr'))r=`<div class="box"><h3>آخر طلبات الشراء</h3>${tbl(['الرقم','التاريخ','الحالة'],D.pr.slice(0,7).map(x=>[x.no,x.date,st(x.st)]))}</div>`;
-  const HB=window.homeBoard?homeBoard(tl_,r):null; // المؤشرات والرسوم: mod-charts.js
-  return hi+(HB?`<div class="cards" id="hmk">${HB.kpi||cards.replace(/^<div class="cards">|<\/div>$/g,'')}</div>`:cards)+apps+(HB?HB.board:`<div class="g2">${tl_}${r}</div>`)};
+  const tag=numTag(),HB=window.homeBoard?homeBoard(tl_,r):null; // المؤشرات والرسوم: mod-charts.js
+  return hi+(HB?`<div class="cards" id="hmk">${HB.kpi||cards.replace(/^<div class="cards">|<\/div>$/g,'')}</div>`:cards)+apps+tag+(HB?HB.board:`<div class="g2">${tl_}${r}</div>`)};
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.card[data-a]')){e.preventDefault();e.target.click()}});
 
 /* ---------- النماذج: عنوان في سطر واحد (والشرح في علامة ؟) وعرض موحّد للحقول ---------- */

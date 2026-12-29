@@ -135,7 +135,8 @@ const recIx=()=>{const k=(typeof lastApply!=='undefined'?lastApply:0)+'|'+(D.v||
 const apiBlocked=(a,el,dnOf,design)=>{const m=AM()[a];if(!m)return null;
   if(!design&&window.wfApi){const w=wfApi(a,el);if(w!==null)return w}   // مستند له سلسلة اعتماد: السلسلة هي المرجع لا صلاحيات الدور
   if(!design&&((D.user.ui||{}).denyApi||[]).includes(m[0]+'|'+a))return true; // زر أُخفي في شاشته: يختفي أينما ظهر، والخادم يرفضه
-  const dn=dnOf(m[0]),v=m[1];
+  const dn=dnOf(m[0]);if(!design&&window.wfAskAct&&wfAskAct(a,el))return dn.includes('x')&&dn.includes('ro'); // مُسمّى «الطالب» لهذه العملية
+  const v=m[1];
   if(dn.includes(v)||(v==='r'&&dn.includes('a')))return true;
   if(v==='c'&&m[2]&&el&&el.dataset.i){            // إجراء حفظ ومعه id لسجل موجود في بيانات الشاشة = تعديل (المعرّف المبدئي مثل d:متبرع أو p:التزام إنشاء جديد)
     const ix=recIx(),id=String(el.dataset.i);
@@ -185,7 +186,7 @@ const mxCell=(m,k,v,S,ti)=>{const no=t=>`<td class="mxn" title="${esc(t)}">—</
   if(v==='a'||v==='r'){const ks=[...new Set(acts.map(wfOfApi).filter(x=>x&&wfRu(x).length))];
     if(ks.length&&!off){const s=[...new Set(ks.flatMap(x=>stepsOf(x,DES.id)))],all=acts.every(a=>{const x=wfOfApi(a);return x&&wfFull(x)});
       const b=`<button type="button" class="mxw${s.length?' on':''}" data-mxg title="يحدده: الاعتمادات ← سلاسل الاعتماد">${s.length?esc(s.join(' و')):'ليس في السلسلة'}</button>`;if(all)return `<td>${b}</td>`;tag=b}}
-  if(v==='c'){const mk=(D.ap&&D.ap.mk)||{},ks=[...new Set(acts.map(a=>mk[a]).filter(x=>x&&wfRu(x).length))];if(ks.length&&!off){const bad=ks.filter(x=>!reqOf(x,DES.id));
+  if(v==='c'||v==='a'||v==='d'){const mk=(D.ap&&D.ap.mk)||{},ks=[...new Set(acts.map(a=>mk[a]).filter(x=>x&&wfRu(x).length))];if(ks.length&&!off){const bad=ks.filter(x=>!reqOf(x,DES.id));
       if(bad.length){const b='<button type="button" class="mxw" data-mxg title="خطوة «الطالب» في سلسلة الاعتماد لا تشمل هذا الدور">ليس «الطالب»</button>';if(acts.every(a=>mk[a]&&bad.includes(mk[a])))return `<td>${b}</td>`;tag=b}}}
   if(off)return no('المديول بدون وصول');
   if(!acts.some(lvAllow))return `<td>${tag||`<span class="mxl" title="مستوى «${esc(lvl)}» لا يملك هذا الفعل. ارفع المستوى${v==='a'||v==='r'?' أو أضف الدور في سلسلة الاعتماد':''}">${svg('lock',13)}</span>`}</td>`;

@@ -95,10 +95,10 @@ window.ikReq=()=>{const id=($('#m [name=reqId]')||{}).value,r=IV().docs.find(z=>
 
 A.nis=async()=>{
   try{S.T=await api('listInk');S.ts=Date.now()}catch(e){toast(e.message,1);return}
-  const T=S.T,canIssue=['admin','manager','storekeeper'].includes(IV().role),reqs=canIssue?reqsOpen():[],canDir=mgr();
-  const types=[];if(reqs.length)types.push(['req','صرف مقابل طلب صرف معتمد']);if(canDir)types.push(['dir','صرف مباشر لجهة / مستلم']);
-  if(canDir)T.types.forEach(t=>types.push(['k:'+t.id,t.name+(t.aid?' (مساعدة لمستفيد)':'')]));
-  if(!types.length){toast('لا يوجد طلب صرف معتمد، والصرف المباشر لمدير المخازن',1);return}
+  const T=S.T,canIssue=['admin','manager','storekeeper'].includes(IV().role),reqs=canIssue?reqsOpen():[],W=(o,b)=>(mgr()||(window.wfAsk&&wfAsk(o)))&&!((D.ap||{}).make||[]).includes(o),canDir=W('oISS'),canInk=W('oINK'),wt=o=>(D.ap&&((D.ap.ask||[]).includes(o)||(D.ap.full||[]).includes(o)))?' — يُرسل للاعتماد':'';
+  const types=[];if(reqs.length)types.push(['req','صرف مقابل طلب صرف معتمد']);if(canDir)types.push(['dir','صرف مباشر لجهة / مستلم'+wt('oISS')]);
+  if(canInk)T.types.forEach(t=>types.push(['k:'+t.id,t.name+(t.aid?' (مساعدة لمستفيد)':'')+wt('oINK')]));
+  if(!types.length){toast('لا يوجد طلب صرف معتمد، والصرف المباشر لمدير المخازن أو لمن حُدّد «الطالب» في سلسلة اعتماده',1);return}
   mdl('صرف جديد',
    sel('نوع الصرف','type',types,types[0][0],'full')
    +sel('المخزن','wh',T.whs.map(w=>[w.id,w.name]),(T.whs[0]||{}).id||'')+fld('التاريخ','date',today(),'date')

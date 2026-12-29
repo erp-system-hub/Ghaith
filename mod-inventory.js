@@ -83,7 +83,7 @@ V.i_dash=()=>{const r=roleOf(),d=IV().docs,n=(t,s)=>d.filter(x=>x.type==t&&x.st=
     return `<div class="cards">${[['إجمالي طلباتي',m.length],['قيد الاعتماد',m.filter(x=>x.st=='جديد').length],['جاهزة / قيد الصرف',m.filter(x=>['معتمد','مصروف جزئيًا'].includes(x.st)).length],['تم صرفها',m.filter(x=>x.st=='مصروف').length]].map(c=>`<div class="card"><small>${c[0]}</small><h2>${c[1]}</h2></div>`).join('')}</div><div class="box"><h3>آخر طلباتي</h3>${tbl(['الرقم','التاريخ','الجهة','الحالة'],m.slice(0,6).map(x=>[x.no,x.date,esc(x.party),st(x.st)]))}</div>`}
   const val=IV().stock.reduce((s,x)=>s+(x.v||0),0),low=lowItems();
   const cd=[['أصناف نشطة',IV().items.filter(i=>i.active).length],['أصناف تحت الحد الأدنى',low.length,low.length?'al':'','i_plan']];
-  if(IV().cost)cd.push(['قيمة المخزون (ج.م)',f(val)]);
+  if(IV().cost)cd.push([IV().pv?'قيمة مخزون مشروعاتك (ج.م)':'قيمة المخزون (ج.م)',f(val)]);
   if(isM())cd.push(['طلبات صرف بانتظار الاعتماد',n('REQ','جديد')],['جرد بانتظار الاعتماد',n('CNT','مقدم')]);
   const X=D.sup2||{reorder:[],lots:{}};
   cd.push(['طلبات جاهزة للصرف',n('REQ','معتمد')+n('REQ','مصروف جزئيًا'),'','i_req'],['أوامر توريد بانتظار الاستلام',IV().pos.length,'','i_grn'],['تحويلات في الطريق',n('TRF','مرسل'),'','i_trf'],['تشغيلات منتهية / قاربت',(X.lots.exp||0)+' / '+(X.lots.soon||0),X.lots.exp?'al':X.lots.soon?'wn':'','i_lot']);
@@ -95,11 +95,11 @@ V.i_dash=()=>{const r=roleOf(),d=IV().docs,n=(t,s)=>d.filter(x=>x.type==t&&x.st=
 
 /* ---------- الأرصدة ---------- */
 let swf='';
-V.i_stock=()=>{const cost=IV().cost,X=(D.sup2&&D.sup2.x)||{},h=['الكود','الصنف','الوحدة','الرصيد','المحجوز','المتاح','تحت التوريد','الحد الأدنى','الحالة'];if(cost)h.push('متوسط التكلفة','القيمة');h.push('');
+V.i_stock=()=>{const cost=IV().cost,X=(D.sup2&&D.sup2.x)||{},h=['الكود','الصنف','الوحدة','الرصيد','المحجوز','المتاح','تحت التوريد','الحد الأدنى','الحالة'];const pv=IV().pv;if(pv)h.splice(4,0,'رصيد مشروعاتك');if(cost)h.push('متوسط التكلفة',pv?'قيمة رصيد مشروعاتك':'القيمة');h.push('');
   const wopt='<option value="">كل المخازن</option>'+IV().wh.map(w=>`<option value="${esc(w.id)}"${w.id==swf?' selected':''}>${esc(w.name)}</option>`).join('');
-  const rows=IV().items.filter(i=>ityp(i)==='مخزني'&&(i.active||stk(swf,i.id))).map(i=>{const q=stk(swf,i.id);let v=0;IV().stock.forEach(s=>{if(s.item==i.id&&(!swf||s.wh==swf))v+=s.v||0});
+  const rows=IV().items.filter(i=>ityp(i)==='مخزني'&&(i.active||stk(swf,i.id))).map(i=>{const q=stk(swf,i.id);let v=0,pq=0;IV().stock.forEach(s=>{if(s.item==i.id&&(!swf||s.wh==swf)){v+=s.v||0;pq+=s.pq||0}});
     const low=i.min>0&&q<=i.min,z=(!swf&&X[i.id])||{},r=[esc(i.code),`<b>${esc(i.name)}</b>${i.bin?`<br><small class="mu">${esc(i.bin)}</small>`:''}`,esc(i.unit),`<b>${q3(q)}</b>`,z.r?q3(z.r):'—',swf?'—':q3(q-(z.r||0)),z.o?q3(z.o):'—',q3(i.min),q<=0?st('نفد'):low?st('تحت الحد'):st('متوفر')];
-    if(cost)r.push(q>0?f(v/q):'—',f(v));r.push(btn('card',i.id,'كشف حساب','o'));return r});
+    if(pv)r.splice(4,0,pq?q3(pq):'—');if(cost)r.push((pv?pq:q)>0?f(v/(pv?pq:q)):'—',f(v));r.push(btn('card',i.id,'كشف حساب','o'));return r});
   return head('أرصدة المخازن','',' ',`<select class="sel-sm" onchange="swf_(this.value)">${wopt}</select><button class="b o" data-a="card" data-i="">كشف حساب صنف</button>`)+`<div class="box">${tbl(h,rows)}</div>`};
 window.swf_=v=>{swf=v;render()};
 /* ---------- بطاقة الصنف = كشف حساب الصنف ----------
@@ -180,16 +180,16 @@ A.rrj=i=>mdl('رفض طلب الصرف '+vdoc(i).no,fld('سبب الرفض (إل
 A.rcn=async i=>{if(await ask('تأكيد إلغاء طلب الصرف؟'))run('cancelReq',{id:i,ver:vdoc(i).ver},'تم إلغاء الطلب')};
 
 /* ---------- الصرف (ISS) ---------- */
-V.i_iss=()=>head('أذون الصرف',isM()?'diss':'','+ صرف مباشر',isM()?`<button class="b o" data-a="dscr" data-i="">إعدام مخزون</button>`:'')+`<div class="box">${tbl(['الرقم','التاريخ','المخزن','الطلب','المستلم / الجهة','الحالة','إجراءات'],docs('ISS').map(x=>[x.no,x.date,esc(whn(x.wh)),esc(x.refNo),esc(x.party),st(x.st),btn('vd',x.id,'عرض','o')+btn('pd',x.id,'طباعة','g')+btn('pdx',x.id,'Excel','g')+rvBtn(x)]))}</div>`;
+V.i_iss=()=>head('أذون الصرف',isM()||(ro()&&window.wfAsk&&wfAsk('oISS'))?'diss':'','+ صرف مباشر',isM()?`<button class="b o" data-a="dscr" data-i="">إعدام مخزون</button>`:'')+`<div class="box">${tbl(['الرقم','التاريخ','المخزن','الطلب','المستلم / الجهة','الحالة','إجراءات'],docs('ISS').map(x=>[x.no,x.date,esc(whn(x.wh)),esc(x.refNo),esc(x.party),st(x.st),btn('vd',x.id,'عرض','o')+btn('pd',x.id,'طباعة','g')+btn('pdx',x.id,'Excel','g')+rvBtn(x)]))}</div>`;
 const whSel=(v)=>sel('المخزن','wh',actWh().filter(w=>iis('admin','manager')||is('admin')||(D.user.wh||[]).includes('*')||(D.user.wh||[]).includes(w.id)).map(w=>[w.id,w.name]),v);
 A.iss=i=>{const r=vdoc(i),rem=r.items.map((x,n)=>({item:x.item,rem:Math.round((x.q-((r.iss||[])[n]||0))*1000)/1000})).filter(x=>x.rem>0);
   mdl('صرف على الطلب '+r.no,`<div class="full mu">الجهة: ${esc(dpl(r.party))} — يتم تحديد الكمية المصروفة لكل صنف (الافتراضي = المتبقي من الطلب).</div>`+whSel()+fld('التاريخ','date',today(),'date')+fld('المستلم (اختياري)','party',dpl(r.party))+
   `<div class="full" style="overflow-x:auto"><table id="le" data-mode="iss"><thead><tr><th>الصنف</th><th>الوحدة</th><th>المتبقي بالطلب</th><th>الكمية المصروفة</th></tr></thead><tbody>${rem.map(x=>`<tr data-i="${esc(x.item)}"><td>${esc(iname(x.item))}<input class="li" type="hidden" value="${esc(x.item)}"><div class="sub av"></div></td><td class="un">${esc(unit(x.item))}</td><td>${q3(x.rem)}</td><td><input class="lq" type="number" min="0" step="any" value="${x.rem}" style="width:90px"></td></tr>`).join('')}</tbody></table></div>`+fld('ملاحظات','note','','ta','full'),()=>{const o=rd(),it=$$('#le tbody tr').map(t=>({item:t.dataset.i,q:+t.querySelector('.lq').value||0})).filter(x=>x.q>0);
     if(!o.wh){toast('اختر المخزن',1);return false}if(!it.length){toast('أدخل كمية لصنف واحد على الأقل',1);return false}
     return run('postIssue',{reqId:i,wh:o.wh,date:o.date,party:o.party,note:o.note,items:it},'تم ترحيل إذن الصرف')},'ترحيل الصرف')};
-A.diss=()=>mdl('صرف مباشر بدون طلب (مدير المخازن)',`<div class="full mu">استثناء: يتطلب المستلم وسبب الصرف.</div>`+whSel()+fld('التاريخ','date',today(),'date')+fld('المستلم / الجهة','party')+psl('المشروع','')+led('q',[])+fld('سبب الصرف المباشر (إلزامي)','note','','ta','full'),()=>{const o=rd(),it=lget();
+A.diss=()=>mdl('صرف مباشر بدون طلب',`<div class="full mu">${((D.ap||{}).ask||[]).includes('oISS')?'يُرسل للاعتماد، ولا يخرج من المخزن إلا بعد موافقة أصحاب السلسلة. ':''}يتطلب المستلم وسبب الصرف.</div>`+whSel()+fld('التاريخ','date',today(),'date')+fld('المستلم / الجهة','party')+psl('المشروع','')+led('q',[])+fld('سبب الصرف المباشر (إلزامي)','note','','ta','full'),()=>{const o=rd(),it=lget();
   if(!o.wh||!o.party.trim()||!o.note.trim()){toast('اختر المخزن واكتب المستلم وسبب الصرف',1);return false}if(!it.length||it.some(z=>!z.item||!(+z.q>0))){toast('أضف أصنافًا بكميات أكبر من صفر',1);return false}
-  return run('postIssue',{...o,items:it.map(z=>({item:z.item,q:+z.q}))},'تم ترحيل إذن الصرف')},'ترحيل الصرف');
+  return run('postIssue',{...o,items:it.map(z=>({item:z.item,q:+z.q}))},'تم ترحيل إذن الصرف')},((D.ap||{}).ask||[]).includes('oISS')?'إرسال للاعتماد':'ترحيل الصرف');
 
 A.dscr=()=>mdl('إعدام مخزون (تالف / منتهي الصلاحية)',`<div class="full nt w">يخرج من المخزون بقيمته ويُحمَّل على «فروقات المخزون»، ويُسمح فيه بصرف المنتهي (يُسحب المنتهي أولًا). أرفق محضر الإعدام بعد الحفظ من «عرض».</div>`+whSel()+fld('التاريخ','date',today(),'date')+fld('لجنة / جهة الإعدام','party','لجنة الإعدام')+led('q',[])+fld('السبب (إلزامي)','note','','ta','full'),()=>{const o=rd(),it=lget();
   if(!o.wh||!o.party.trim()||!o.note.trim()){toast('اختر المخزن واكتب الجهة والسبب',1);return false}if(!it.length||it.some(z=>!z.item||!(+z.q>0))){toast('أضف أصنافًا بكميات أكبر من صفر',1);return false}
