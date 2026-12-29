@@ -44,7 +44,7 @@ window.todoList=todos;
 
 /* ---------- إجراءات سريعة ---------- */
 const QKW={p_pr:'PR',i_req:'REQ',d_don:'DON',b_aid:'AID',m_mo:'MO',c_je:'JE',h_lv:'LV'};
-const quick=n=>[['proc','p_pr','npr','طلب شراء'],['inv','i_req','nreq','طلب صرف'],['don','d_don','ndn','تسجيل تبرع'],['ben','b_aid','nad2','مساعدة'],['inv','i_grn','ngrn','استلام مخزني'],['mfg','m_mo','nmo','أمر إنتاج'],['acc','c_je','nje','قيد يومية'],['hr','h_lv','nlv','طلب إجازة']]
+const quick=n=>[['don','d_don','ndn','تسجيل تبرع'],['proc','p_pr','npr','طلب شراء'],['inv','i_req','nreq','طلب صرف'],['ben','b_aid','nad2','مساعدة'],['inv','i_grn','ngrn','استلام مخزني'],['mfg','m_mo','nmo','أمر إنتاج'],['acc','c_je','nje','قيد يومية'],['hr','h_lv','nlv','طلب إجازة']]
   .filter(q=>can(q[0],q[1])&&(!QKW[q[1]]||wfMake(QKW[q[1]]))&&typeof A[q[2]]==='function'&&tl(q[1])!=='r'&&canV('c',q[1])&&!(q[0]==='inv'&&iis('viewer')&&!is('admin'))).slice(0,n||5);
 window.quickActs=()=>quick(9);
 A.qk=i=>pgThen(()=>{const [m,v,a]=i.split('|');A.jump(m+'|'+v);A[a]('')},i.split('|').slice(0,2).join('|'));

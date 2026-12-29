@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <script>if(window.top!==window.self){document.documentElement.style.display='none';try{window.top.location=window.self.location}catch(e){}}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<title>نظام غيث المتكامل - مؤسسة غيث للتنمية المجتمعية</title>
+<title>مؤسسة غيث للتنمية المجتمعية</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="shortcut icon" href="favicon.ico">
@@ -16,6 +16,7 @@
 <script>try{var __i=localStorage.getItem('gh_icon');if(__i){document.querySelectorAll('link[rel~=icon]').forEach(function(l){l.remove()});var __l=document.createElement('link');__l.rel='icon';__l.href=__i;document.head.appendChild(__l)}}catch(e){}</script>
 <meta name="apple-mobile-web-app-title" content="غيث">
 <meta name="application-name" content="غيث">
+<meta name="application-title" content="">
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link rel="preload" href="fonts/data-ar-400.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/head-ar.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="app.css" as="style">
@@ -161,6 +162,22 @@ const BR={K:'gh_brand',F0:['org','tag','p','a','logo','loginImg'],F:['org','tag'
   keep(fn){const u=$('#lu'),p=$('#lp'),a=document.activeElement,g=$('#lgs'),s=u&&{u:u.value,p:p?p.value:'',f:a&&a.id,m:g?[g.textContent,g.className]:null};fn();
     if(!s)return;const u2=$('#lu'),p2=$('#lp');if(u2)u2.value=s.u;if(p2)p2.value=s.p;const g2=$('#lgs');if(g2&&s.m){g2.textContent=s.m[0];g2.className=s.m[1]}const f=s.f&&$('#'+s.f);if(f&&f.focus)f.focus()}
 };
+/* عنوان تابة المتصفح: «المديول المفتوح - اسم المؤسسة». اسم المديول من MODS واسم المؤسسة من الإعدادات، فيتغيّران تلقائيًا مع أي تعديل أو مديول جديد.
+   في شاشة الدخول (وقبل وصول الاسم من الخادم) يظهر اسم المؤسسة وحده.
+   والسيستم المثبّت كتطبيق: اسمه هو اسم المؤسسة (app)، ونافذته على الكمبيوتر «اسم المؤسسة - المديول» لأن المتصفح يكتب اسم التطبيق أولًا ثم محتوى application-title */
+const TAB={def:D.settings.org,org:document.title,link:document.querySelector('link[rel=manifest]'),icon:'',key:'',
+  name(){const o=String(S().org||'').trim();return o&&o!==TAB.def?o:TAB.org},
+  set(){const n=TAB.name(),m=!D.user?'':window.UX&&UX.home?'الرئيسية':avMods().includes(mod)?MODS[mod].title:'',t=m?m+' - '+n:n,a=document.querySelector('meta[name=application-title]');
+    if(document.title!==t)document.title=t;if(a&&a.content!==m)a.content=m;TAB.app()},
+  /* بيانات التطبيق المثبّت: بشعار المؤسسة إن وُجد (بعد أن يجهّزه setIcon)، وإلا فملف manifest.webmanifest كما هو مع تغيير الاسم فقط */
+  async app(){const l=TAB.link,lg=S().logo||'';if(!l||(lg&&TAB.icon!==lg))return;
+    const name=TAB.name(),p=S().p||'#1b6b4a',key=[name,lg,p].join('|');if(key===TAB.key)return;TAB.key=key;
+    try{const base=TAB.base=TAB.base||l.href,page=location.href.split('#')[0];let f;
+      if(lg){const src=new URL(lg,page).href;f={short_name:'غيث',lang:'ar',dir:'rtl',start_url:page,display:'standalone',background_color:'#f1f4f2',theme_color:p,icons:[{src,sizes:'192x192',purpose:'any'},{src,sizes:'512x512',purpose:'any'}]}}
+      else{const r=await fetch(base);if(!r.ok)return;f=await r.json();const abs=u=>new URL(u,base).href;   // الروابط النسبية في الملف تُحسب من مكانه الأصلي
+        f.start_url=f.start_url?abs(f.start_url):page;if(f.scope)f.scope=abs(f.scope);if(f.id)f.id=new URL(f.id,new URL(f.start_url).origin).href;
+        [f,...(f.shortcuts||[])].forEach(x=>(x.icons||[]).forEach(i=>{i.src=abs(i.src)}));(f.shortcuts||[]).forEach(x=>{x.url=abs(x.url)});(f.screenshots||[]).forEach(i=>{i.src=abs(i.src)})}
+      if(key!==TAB.key)return;f.name=name;l.href=URL.createObjectURL(new Blob([JSON.stringify(f)],{type:'application/manifest+json'}))}catch(e){}}};
 /* إخفاء الحركات المعكوسة عند طباعة/تصدير كشوف الحسابات (تفضيل محفوظ في المتصفح) */
 window.HR={on(){try{return localStorage.getItem('gh_hidrev')==='1'}catch(e){return false}},set(v){try{localStorage.setItem('gh_hidrev',v?'1':'0')}catch(e){}},
  box(){return `<label class="chk" style="font-weight:400"><input type="checkbox" data-hr="1"${HR.on()?' checked':''}> إخفاء الحركات المعكوسة عند الطباعة والتصدير</label>`},
@@ -565,7 +582,7 @@ const printFoot=()=>{const c=S(),j=a=>a.filter(Boolean).map(esc).join(' &nbsp;|&
 /* ---------- الدخول والخروج ---------- */
 function setIcon(u){try{document.querySelectorAll('link[rel~=icon],link[rel=apple-touch-icon]').forEach(l=>l.remove());
   ['icon','apple-touch-icon'].forEach(r=>{const l=document.createElement('link');l.rel=r;l.href=u;document.head.appendChild(l)});
-  const m=document.querySelector('link[rel=manifest]');if(m){const a=new URL(u,location.href).href,mf={name:'نظام غيث المتكامل',short_name:'غيث',lang:'ar',dir:'rtl',start_url:location.href.split('#')[0],display:'standalone',background_color:'#f1f4f2',theme_color:S().p||'#1b6b4a',icons:[{src:a,sizes:'192x192',purpose:'any'},{src:a,sizes:'512x512',purpose:'any'}]};m.href=URL.createObjectURL(new Blob([JSON.stringify(mf)],{type:'application/manifest+json'}))}
+  TAB.icon=u;TAB.app();
   localStorage.setItem('gh_icon',u)}catch(e){}}
 const inkOn=h=>{const m=/^#?([0-9a-f]{6})$/i.exec(String(h||'').trim());if(!m)return'#fff';const v=[0,2,4].map(i=>parseInt(m[1].slice(i,i+2),16)/255).map(c=>c<=.03928?c/12.92:((c+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2]>.32?'#0c1a14':'#fff'};
 /* شكل النظام من الإعدادات ← المظهر: كل اختيار سمة على <html> تقرأها app.css، فلا يتغير أي منطق */
@@ -589,7 +606,7 @@ function lgShell(c,kn,inner){const bg=c.lgBg||'auto',pic=kn&&c.loginImg&&(bg==='
   <p class="ltg">${kn&&lgOn(c,'lgTag')?esc(c.lgSub||c.tag||''):''}</p><div class="lg">${at&&logo?`<div class="lgi">${logo}</div>`:''}${inner}${kn&&c.lgNote?`<p class="lgn">${esc(c.lgNote)}</p>`:''}</div>
   <div class="lnt2" ${lgOn(c,'lgNet')?'':'hidden '}role="status"></div></div>`}
 const lgPic=(root,u)=>{const ai=root.querySelector('.lai');if(!ai||!u)return;const im=new Image();im.onload=()=>{if(!ai.isConnected&&!document.querySelector('.lwo'))return;ai.style.backgroundImage=`url(${JSON.stringify(u)})`;ai.classList.add('in')};im.src=u};
-function loginFrame(inner){$('header').hidden=true;applyTheme();const c=S();
+function loginFrame(inner){$('header').hidden=true;applyTheme();TAB.set();const c=S();
   $('#v').innerHTML=lgShell(c,BR.ok,inner);$('#v .lnt2').id='lnet';
   if(window.FX)try{FX.login($('#v .lx'))}catch(e){}lnetPaint();lgPic($('#v'),c.loginImg)}
 const lgForm=c=>`<h1>${esc(c.lgTitle||'تسجيل الدخول')}</h1><form id="lfm" novalidate><label for="lu">اسم المستخدم</label><input id="lu" dir="ltr" autocomplete="username" autocapitalize="off" spellcheck="false"><label for="lp">كلمة المرور</label><div class="pwf"><input id="lp" type="password" dir="ltr" autocomplete="current-password"><button type="button" class="pwe" id="lpe" aria-label="إظهار كلمة المرور" title="إظهار / إخفاء كلمة المرور">${EYE}</button></div><button class="b" id="lb" type="submit"><span>${esc(c.lgBtn||'دخول')}</span></button></form><div class="lgs" id="lgs" role="status"></div>${lgOn(c,'lgFg')?'<p class="lk"><a href="#" id="lfg">نسيت كلمة المرور؟</a></p>':''}`;
@@ -665,7 +682,7 @@ function render(){
   if(!D.user){VH='';return loginView()}
   if(window.FX&&$('#v .lx'))try{FX.leave()}catch(e){}
   OWN.enter();applyTheme();const c=S();$('header').hidden=false;
-  const nav=ensureNav();
+  const nav=ensureNav();TAB.set();
   const ico=(k,n)=>typeof svg==='function'?svg(k,n||18):'';
   $('#hb').innerHTML=(c.logo?`<img src="${esc(c.logo)}" alt="">`:'')+`<b>${esc(c.org)}</b><span id="netp" class="netp" hidden role="status"></span><button class="b h ib" data-a="xl" title="تصدير الشاشة الحالية إلى Excel">${ico('xls')}<span>Excel</span></button><button class="b h ib" data-a="ref" title="تحديث البيانات" aria-label="تحديث">${ico('ref')}</button><button class="b h ib" data-a="bell" title="الإشعارات" aria-label="الإشعارات">${ico('bell',19)}${D.unread?`<b class="bn">${D.unread>99?'99+':D.unread}</b>`:''}</button><button class="b h pv" data-a="prof" title="الملف الشخصي" aria-haspopup="true"><span class="pn">${esc(D.user.name)}</span><span class="av">${avIn(D.user)}</span></button>`;NET.paint();
   const ks=avMods();
