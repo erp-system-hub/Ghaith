@@ -83,11 +83,11 @@ let DDc={n:0,tot:0},DDcm={};
 const dcnt=()=>{const el=$('#dstat');if(!el)return;const N=DN(),ps=DD.ps||100,a=DDc.n?(DD.pg||0)*ps+1:0,b=Math.min(DDc.n,((DD.pg||0)+1)*ps);
   el.textContent='المطابق '+DDc.n+' من '+N.donors.length+(a?' — معروض '+a+'–'+b:'')+(N.donorsTotal>N.donors.length?' (إجمالي المتبرعين '+N.donorsTotal+' — جاري تحميل الباقي…)':'')};
 const dkey=(x,cm)=>{if(x._s===undefined)x._s=nz([x.code,x.name,x.type,x.phone,x.email,x.city,x.ownerName||x.owner,x.n,x.total,x.last,x.active?'نشط':'موقوف'].join(' '));return x._s};
-const dtr=(x,CM,OD)=>{const cm=CM[x.id],cs=cm?(cm.s||'ok'):'none';return `<tr data-t="${esc(x.type)}" data-o="${esc(x.owner||'')}" data-d="${esc(x.owner?(OD[x.owner]||''):'')}" data-c="${cs}">${isM()?`<td><input type="checkbox" class="dsel" value="${esc(x.id)}"></td>`:''}<td><b>${esc(x.code)}</b></td><td>${esc(x.name)}${x.dnc?' <span class="st" title="لا يُتواصل معه">لا تتصل</span>':''}</td><td>${esc(x.type)}</td><td>${esc(x.phone)}</td><td>${esc(x.email)}</td><td>${esc(x.city)}</td><td>${x.owner?esc(x.ownerName||x.owner):'<span class="mu">—</span>'}</td><td>${x.n}</td><td>${f(x.total)}</td><td>${esc(x.last)||'—'}</td><td>${lastCell(cm)}</td><td>${nextCell(cm)}</td><td>${x.pledged?f(x.pledged):'—'}</td><td>${st(x.active?'نشط':'موقوف')}</td><td>${btn('dst',x.id,'كشف حساب','o')+(canW()?btn('ndn','d:'+x.id,'+ تبرع','g')+btn('ncm',x.id,'+ تواصل','o')+(canEd(x)?btn('nd',x.id,'تعديل','o'):''):'')+(isM()?btn('dd',x.id,'حذف','r'):'')}</td></tr>`};
+const dtr=(x,CM,OD)=>{const cm=cmOf(x,CM),cs=cm?(cm.s||'ok'):'none';return `<tr data-t="${esc(x.type)}" data-o="${esc(x.owner||'')}" data-d="${esc(x.owner?(OD[x.owner]||''):'')}" data-c="${cs}">${isM()?`<td><input type="checkbox" class="dsel" value="${esc(x.id)}"></td>`:''}<td><b>${esc(x.code)}</b></td><td>${esc(x.name)}${x.dnc?' <span class="st" title="لا يُتواصل معه">لا تتصل</span>':''}</td><td>${esc(x.type)}</td><td>${esc(x.phone)}</td><td>${esc(x.email)}</td><td>${esc(x.city)}</td><td>${x.owner?esc(x.ownerName||x.owner):'<span class="mu">—</span>'}</td><td>${x.n}</td><td>${f(x.total)}</td><td>${esc(x.last)||'—'}</td><td>${lastCell(cm)}</td><td>${nextCell(cm)}</td><td>${x.pledged?f(x.pledged):'—'}</td><td>${st(x.active?'نشط':'موقوف')}</td><td>${btn('dst',x.id,'كشف حساب','o')+(canW()?btn('ndn','d:'+x.id,'+ تبرع','g')+btn('ncm',x.id,'+ تواصل','o')+(canEd(x)?btn('nd',x.id,'تعديل','o'):''):'')+(isM()?btn('dd',x.id,'حذف','r'):'')}</td></tr>`};
 // قيمة كل عمود كما تظهر في الجدول: للبحث داخل العمود وترتيبه على كل المتبرعين لا على الصفحة المعروضة (COL)
 const dmyD=x=>x?String(x).slice(0,10).replace(/^(\d{4})-(\d\d)-(\d\d)$/,'$3/$2/$1'):'';
 const dcol=CM=>({'الكود':x=>x.code,'الاسم':x=>x.name+(x.dnc?' لا تتصل':''),'النوع':x=>x.type,'الهاتف':x=>x.phone,'البريد':x=>x.email,'المدينة':x=>x.city,'المسؤول':x=>x.owner?x.ownerName||x.owner:'','عدد التبرعات':x=>x.n,'إجمالي التبرعات':x=>f(x.total),'آخر تبرع':x=>dmyD(x.last),
-  'آخر تواصل':x=>{const o=CM[x.id];return o&&o.last?dmyD(o.last.date)+' '+(o.last.channel||'')+(o.last.outcome?' — '+o.last.outcome:''):'لم يُتواصل'},'التواصل القادم':x=>{const o=CM[x.id];return o&&o.next?(o.s==='late'?'متأخر ':'')+dmyD(o.next)+(o.s==='today'?' اليوم':''):''},'التزامات قائمة':x=>x.pledged?f(x.pledged):'','الحالة':x=>x.active?'نشط':'موقوف'});
+  'آخر تواصل':x=>{const o=cmOf(x,CM);return o&&o.last?dmyD(o.last.date)+' '+lastTxt(o.last):'لم يُتواصل'},'التواصل القادم':x=>{const o=CM[x.id];return o&&o.next?(o.s==='late'?'متأخر ':'')+dmyD(o.next)+(o.s==='today'?' اليوم':''):''},'التزامات قائمة':x=>x.pledged?f(x.pledged):'','الحالة':x=>x.active?'نشط':'موقوف'});
 // يبني الصفحة الحالية من القائمة المصفّاة
 const dfill=()=>{const tb=$('#dtb');if(!tb||view!=='d_donors')return;dsave();
   const N=DN(),q=nz(DD.q),t=DD.t,o=DD.o,dp=DD.dp,c=DD.c,me=(D.user||{}).username,cgs=N.comms.length+':'+N.comms.reduce((a,z)=>a+(+z.ver||1),0),CM=(DDcm.a===N.comms&&DDcm.g===cgs)?DDcm.m:(DDcm={a:N.comms,g:cgs,m:commMap()}).m,OD=odMap();
@@ -95,8 +95,8 @@ const dfill=()=>{const tb=$('#dtb');if(!tb||view!=='d_donors')return;dsave();
     if(t&&x.type!==t)return false;
     const ro=x.owner||'';if(o&&!(o==='me'?ro===me:(o==='none'?!ro:ro===o.slice(2))))return false;
     if(dp&&(ro?(OD[ro]||''):'')!==(dp==='__none'?'':dp))return false;
-    const cm=CM[x.id],rc=cm?(cm.s||'ok'):'none';
-    if(c){if(c==='done'){if(!(cm&&cm.last))return false}else if(c.startsWith('o:')){if(!(cm&&cm.last&&cm.last.outcome===c.slice(2)))return false}else if(!(c==='soon'?(rc==='soon'||rc==='today'||rc==='late'):rc===c))return false}
+    const cm=cmOf(x,CM),rc=cm?(cm.s||'ok'):'none';
+    if(c){if(c==='solo'){if(!(cm&&cm.last&&cm.last.solo))return false}else if(c==='done'){if(!(cm&&cm.last))return false}else if(c.startsWith('o:')){if(!(cm&&cm.last&&cm.last.outcome===c.slice(2)))return false}else if(!(c==='soon'?(rc==='soon'||rc==='today'||rc==='late'):rc===c))return false}
     if(q){if(dkey(x).includes(q))return true;if(!cm)return false;return nz([cm.last?cm.last.date+' '+(cm.last.channel||'')+' '+(cm.last.outcome||''):'',cm.next||''].join(' ')).includes(q)}
     return true});
   const G=dcol(CM),F=Object.entries(DD.cf).filter(([k])=>G[k]).map(([k,v])=>[G[k],COL.hit(v)]);if(F.length)L=L.filter(x=>F.every(([g,m])=>m(g(x))));
@@ -139,13 +139,18 @@ A.ddm=async()=>{const ids=$$('#v .dsel:checked').map(c=>c.value);if(!ids.length)
   if(!await ask('حذف '+ids.length+' متبرع نهائيًا؟\nالمتبرعون الذين عليهم تبرعات أو التزامات أو تواصل لن يُحذفوا.'))return;
   try{const j=await api('delDonors',{ids});await load(1);toast('تم حذف '+j.n+' متبرع'+(j.skipped?' — تخطّينا '+j.skipped+' عليهم حركات':''))}catch(e){toast(e.message,1)}};
 const canEd=x=>isM()||!x.owner||x.owner===(D.user||{}).username;
+/* تبرع بدون تواصل (x.solo من الخادم = تاريخه): حالة تواصل نتيجتها «تبرع». آخر تواصل = الأحدث بينه وبين آخر تواصل مسجل */
+window.soloTxt=e=>e.amount===''||e.amount==null?'تبرع بدون تواصل':`تبرع ${e.kind||''} بقيمة ${f(e.amount)} ج.م`+(e.n>1?` (${e.n} تبرعات)`:'');
+const NOCM={last:null,next:'',s:''};
+const cmOf=(x,CM)=>{const o=CM[x.id];return x.solo&&(!o||!o.last||x.solo>o.last.date)?{...(o||NOCM),last:{date:x.solo,channel:'',outcome:'تبرع',solo:1},prev:o&&o.last}:o};
+const lastTxt=l=>[l.channel,l.outcome].filter(Boolean).join(' — ');
 /* آخر تواصل / التواصل القادم لكل متبرع (من سجل التواصل) */
 const commMap=()=>{const m={},t=today();DN().comms.forEach(c=>{const o=m[c.donor]=m[c.donor]||{last:null,next:''};
   if(!o.last||c.date>o.last.date)o.last=c;if(c.fst==='مفتوحة'&&c.next&&(!o.next||c.next<o.next))o.next=c.next});
   Object.values(m).forEach(o=>{o.s=o.next?(o.next<t?'late':(o.next===t?'today':'soon')):''});return m};
-const lastCell=o=>o&&o.last?`<b>${esc(o.last.date)}</b><div class="mu" style="font-size:11px">${esc(o.last.channel||'')}${o.last.outcome?' — '+esc(o.last.outcome):''}</div>`:'<span class="mu">لم يُتواصل</span>';
+const lastCell=o=>o&&o.last?`<b>${esc(o.last.date)}</b><div class="mu" style="font-size:11px">${o.last.solo?st('تبرع','ok'):esc(lastTxt(o.last))}</div>${o.prev?`<div class="mu" style="font-size:11px" title="آخر تواصل مسجل قبل التبرع">قبله: ${esc(o.prev.date)} ${esc(o.prev.outcome||o.prev.channel||'')}</div>`:''}`:'<span class="mu">لم يُتواصل</span>';
 const nextCell=o=>!o||!o.next?'<span class="mu">—</span>':(o.s==='late'?`<span class="st" style="background:var(--erb);color:var(--er)">متأخر ${esc(o.next)}</span>`:(o.s==='today'?`<span class="st" style="background:var(--wnb);color:var(--wn)">اليوم</span>`:esc(o.next)));
-const cmSel=()=>`<select id="dcf" onchange="dflt()" style="width:auto"><option value="">كل حالات التواصل</option><option value="done">سبق التواصل معه (أي حركة)</option><optgroup label="نتيجة آخر تواصل">${OUTCOMES.map(o=>`<option value="o:${esc(o)}">${esc(o)}</option>`).join('')}</optgroup><optgroup label="المتابعة"><option value="late">متابعة متأخرة</option><option value="today">متابعة اليوم</option><option value="soon">لديه متابعة مفتوحة</option></optgroup><option value="none">لم يُتواصل معه أبدًا</option></select>`;
+const cmSel=()=>`<select id="dcf" onchange="dflt()" style="width:auto"><option value="">كل حالات التواصل</option><option value="done">سبق التواصل معه (أي حركة)</option><optgroup label="نتيجة آخر تواصل">${OUTCOMES.map(o=>`<option value="o:${esc(o)}">${esc(o)}</option>`).join('')}<option value="solo">تبرع بدون تواصل</option></optgroup><optgroup label="المتابعة"><option value="late">متابعة متأخرة</option><option value="today">متابعة اليوم</option><option value="soon">لديه متابعة مفتوحة</option></optgroup><option value="none">لم يُتواصل معه ولم يتبرع</option></select>`;
 V.d_donors=()=>{queueMicrotask(()=>{if(view!=='d_donors')return;const set=(id,v)=>{const e=$(id);if(e&&v)e.value=v};set('#dtf',DD.t);set('#dof',DD.o);set('#ddf',DD.dp);set('#dcf',DD.c);
     const qi=$('#v .tb input');if(qi){qi.placeholder='بحث في كل المتبرعين: اسم / كود / هاتف / بريد / مسؤول';qi.style.width='300px';if(DD.q)qi.value=DD.q;if(DD.focus){qi.focus();try{qi.setSelectionRange(qi.value.length,qi.value.length)}catch(e){}DD.focus=false}}
     dfill();dsLoadAll()});
@@ -413,15 +418,17 @@ A.npl=i=>{const x=i?Object.assign({},DN().pledges.find(z=>z.id==i)):{date:today(
 A.cpl=i=>{const x=DN().pledges.find(z=>z.id==i);mdl('شطب الالتزام '+x.no,fld('سبب الشطب','reason','','ta','full'),()=>run('cancelPledge',{id:i,ver:x.ver,reason:rd().reason},'تم شطب الالتزام').then(r=>r!==false),'شطب')};
 
 /* ---------- التواصل والمتابعة ---------- */
-V.d_com=()=>{const me=D.user.username,all=DN().comms,users={};
+const soloRows=()=>(DN().solo||[]).map(e=>({solo:1,donor:e.donor,date:e.date,channel:'بدون تواصل',outcome:'تبرع',subject:soloTxt(e),notes:e.n>1?'':e.no||'',next:'',fst:'',by:e.by,byName:e.byName,at:e.at}));
+V.d_com=()=>{const me=D.user.username,sl=soloRows(),all=sl.length?DN().comms.concat(sl).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:String(a.at)<String(b.at)?1:-1):DN().comms,users={};
   all.forEach(c=>{if(c.by)users[c.by]=c.byName||c.by});
   if(CF.user&&!users[CF.user])CF.user='';
-  const stOk=c=>!CF.st||(CF.st.startsWith('o:')?c.outcome===CF.st.slice(2):(CF.st==='__none'?!c.fst:c.fst===CF.st));
+  const stOk=c=>!CF.st||(CF.st==='__solo'?c.solo:CF.st==='__log'?!c.solo:CF.st.startsWith('o:')?c.outcome===CF.st.slice(2):(CF.st==='__none'?!c.fst:c.fst===CF.st));
   const L=all.filter(c=>stOk(c)&&(!CF.user||c.by===CF.user));
   const so=(cur,v,l)=>`<option value="${esc(v)}"${cur===v?' selected':''}>${esc(l||v)}</option>`;
-  const sf=`<select id="cmsf" onchange="cmst()" style="width:auto" title="حالة التواصل">${so(CF.st,'','كل الحالات')}<optgroup label="حسب نتيجة التواصل">${OUTCOMES.map(o=>so(CF.st,'o:'+o,o)).join('')}</optgroup><optgroup label="حسب المتابعة">${so(CF.st,'مفتوحة','متابعة مفتوحة')}${so(CF.st,'تمت','متابعة تمت')}${so(CF.st,'__none','بدون متابعة')}</optgroup></select>`
+  const sf=`<select id="cmsf" onchange="cmst()" style="width:auto" title="حالة التواصل">${so(CF.st,'','كل الحالات')}${so(CF.st,'__log','تواصل مسجل فقط')}${so(CF.st,'__solo','تبرع بدون تواصل')}<optgroup label="حسب نتيجة التواصل">${OUTCOMES.map(o=>so(CF.st,'o:'+o,o)).join('')}</optgroup><optgroup label="حسب المتابعة">${so(CF.st,'مفتوحة','متابعة مفتوحة')}${so(CF.st,'تمت','متابعة تمت')}${so(CF.st,'__none','بدون متابعة')}</optgroup></select>`
    +`<select id="cmuf" onchange="cmst()" style="width:auto" title="المستخدم الذي سجّل التواصل">${so(CF.user,'','كل المستخدمين')}${Object.keys(users).sort((a,b)=>users[a].localeCompare(users[b],'ar')).map(k=>so(CF.user,k,users[k])).join('')}</select>`;
-  return head('التواصل والمتابعة',canW()?'ncm':'','+ تسجيل تواصل',sf)+`<div class="box">${tbl(['التاريخ','المتبرع','الوسيلة','النتيجة','الموضوع','ملاحظات','موعد المتابعة','حالتها','سجّله','إجراءات'],L.map(c=>{const late=c.fst==='مفتوحة'&&c.next&&c.next<today();
+  return head('التواصل والمتابعة',canW()?'ncm':'','+ تسجيل تواصل',sf)+((DN().soloN||0)>sl.length&&sl.length?`<div class="nt w">يُعرض هنا أحدث ${sl.length} من ${DN().soloN} تبرع بدون تواصل؛ وكلها في «تقارير التواصل والمتابعة».</div>`:'')+`<div class="box">${tbl(['التاريخ','المتبرع','الوسيلة','النتيجة','الموضوع','ملاحظات','موعد المتابعة','حالتها','سجّله','إجراءات'],L.map(c=>{const late=c.fst==='مفتوحة'&&c.next&&c.next<today();
+    if(c.solo)return [esc(c.date),esc(donorN(c.donor)),`<span class="mu">${c.channel}</span>`,st('تبرع','ok'),esc(c.subject),esc(c.notes)||'—','—','—',esc(c.byName),canW()?btn('ncm',c.donor,'تسجيل تواصل','g'):''];
     return [esc(c.date),esc(donorN(c.donor)),esc(c.channel),esc(c.outcome),esc(c.subject),esc(c.notes),esc(c.next)||'—',st(c.fst||'—')+(late?' <span class="st" style="background:var(--erb)">متأخرة</span>':''),esc(c.byName),
       (c.fst==='مفتوحة'&&canW()?btn('dcm',c.id,'تمت المتابعة','g'):'')+(canW()&&(isM()||c.by===me)?btn('ncm','c:'+c.id,'تعديل','o')+btn('xcm',c.id,'حذف','r'):'')]}))}</div>`};
 window.cmst=()=>{const qi=$('#v input[placeholder="بحث..."]'),qv=qi?qi.value:'';CF.st=($('#cmsf')||{}).value||'';CF.user=($('#cmuf')||{}).value||'';render();
