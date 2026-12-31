@@ -36,7 +36,9 @@ const empt=t=>{if(t.dataset.allcols!==undefined)return;const n=t.tHead.rows[0].c
   for(let i=1;i<n;i++)if(R.every(r=>{const c=r.cells[i];return !c.querySelector('input,select,button,img,svg,a')&&/^[—\-–]?$/.test(clean(c.textContent))})&&clean(t.tHead.rows[0].cells[i].textContent)){t.tHead.rows[0].cells[i].classList.add('ec');[...t.tBodies[0].rows].forEach(r=>r.cells[i].classList.add('ec'))}};
 const cl=(t,k)=>{t.classList.toggle('d1',k===1||k===3);t.classList.toggle('d2',k===3)};
 const setL=(t,k)=>{if(t._lv===k)return;t._lv=k;cl(t,k);t.classList.toggle('rc',k===2);if(k===2)tag(t);const h=t.parentElement;if(h)h.classList.toggle('rch',k===2);sorter(t)};
-const need=(t,k)=>{const lv=t._lv;cl(t,k);t.classList.remove('rc');const w=t.style.width,m=t.style.minWidth;t.style.width='1px';t.style.minWidth='0';const r=t.offsetWidth;t.style.width=w;t.style.minWidth=m;cl(t,lv);t.classList.toggle('rc',lv===2);return r};
+// جدول طويل: يُقاس على أول 60 صفًا، فلا تُحسب مقاسات آلاف الصفوف 3 مرات مع كل رسم (والتأكد النهائي في fitT على الجدول كله)
+const BIG=t=>!!t.tBodies[0]&&t.tBodies[0].rows.length>90;
+const need=(t,k)=>{const lv=t._lv,big=BIG(t)&&!t.classList.contains('mz');if(big)t.classList.add('mz');cl(t,k);t.classList.remove('rc');const w=t.style.width,m=t.style.minWidth;t.style.width='1px';t.style.minWidth='0';const r=t.offsetWidth;t.style.width=w;t.style.minWidth=m;cl(t,lv);t.classList.toggle('rc',lv===2);if(big)t.classList.remove('mz');return r};
 const fitT=t=>{const h=t.parentElement;if(!h||!t.offsetParent&&!t.offsetWidth)return;const cw=inner(h);if(cw<40)return;
   if(t.classList.contains('lnt')){const lw=parseFloat(getComputedStyle(t).getPropertyValue('--lw'))||1000;setL(t,cw<Math.min(lw*.8,940)?2:cw<lw?1:0);return}
   if(!t.tHead||!t.tBodies[0]||t.closest('#ps,[data-nofit]')){return}
@@ -50,7 +52,7 @@ const hosts=()=>['#v','#mb'].map(s=>document.querySelector(s)).filter(Boolean);
 const forms=()=>hosts().forEach(r=>[...(r.id==='mb'?[r]:[]),...r.querySelectorAll('.db')].forEach(d=>{const w=d.clientWidth;if(!w)return;const c=String(w>=980?4:w>=700?3:w>=(r.id==='v'?290:430)?2:1);if(d.dataset.c!==c)d.dataset.c=c}));
 /* بطاقات الأرقام: الرقم الطويل يصغر مع كل مجموعته بدل أن ينكسر على سطرين */
 const nums=()=>hosts().forEach(r=>r.querySelectorAll('.cards').forEach(c=>{const n=Math.max(0,...[...c.querySelectorAll('.card>h2')].flatMap(h=>h.textContent.trim().split(/\s+/).map(w=>/\d/.test(w)?w.length:0)));if(n>6){if(c.style.getPropertyValue('--kn')!==String(n))c.style.setProperty('--kn',n)}else if(c.style.getPropertyValue('--kn'))c.style.removeProperty('--kn')}));
-const all=root=>{forms();nums();document.querySelectorAll('#v [data-fw],#mb [data-fw]').forEach(e=>{const v=e.clientWidth<680?'n':'w';if(e.dataset.fw!==v)e.dataset.fw=v});(root?[root]:hosts()).forEach(r=>r.querySelectorAll('table').forEach(t=>{try{fitT(t)}catch(e){}}));gt();stick()};
+const all=root=>{const B=(root?[root]:hosts()).flatMap(r=>[...r.querySelectorAll('table:not(.lnt)')]).filter(t=>t._w0===undefined&&BIG(t));B.forEach(t=>t.classList.add('mz'));forms();nums();document.querySelectorAll('#v [data-fw],#mb [data-fw]').forEach(e=>{const v=e.clientWidth<680?'n':'w';if(e.dataset.fw!==v)e.dataset.fw=v});(root?[root]:hosts()).forEach(r=>r.querySelectorAll('table').forEach(t=>{try{fitT(t)}catch(e){}}));B.forEach(t=>t.classList.remove('mz'));B.forEach(t=>{const h=t.parentElement;if(h&&t._lv!==2&&t.offsetWidth>inner(h)+1)try{fitT(t)}catch(e){}});gt();stick()};
 /* رأس الجدول يبقى ظاهرًا أثناء النزول في الجداول الطويلة */
 const stick=()=>document.querySelectorAll('#v .box').forEach(b=>{const t=b.querySelector(':scope > table');if(t)b.classList.toggle('fit',t._lv!==2&&t.rows.length>12&&b.scrollWidth<=b.clientWidth+1)});
 let q=0;const kick=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;all()})};

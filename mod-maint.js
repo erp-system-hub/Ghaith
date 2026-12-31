@@ -15,13 +15,13 @@ const clock=t=>new Date(t).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-
 
 /* ---------- الأنماط ---------- */
 const css=`
-#mnt{--bg1:#0b1226;--bg2:#131c3a;--tx:#e8ecf8;--mu:#9aa6c7;--card:rgba(255,255,255,.06);--bd:rgba(255,255,255,.12);--a1:#38bdf8;--a2:#6366f1;--ok:#22c55e;
+#mnt{--mp:var(--p,#1b6b4a);--bg1:color-mix(in oklab,var(--mp) 24%,#040d14);--bg2:color-mix(in oklab,var(--mp) 36%,#040d14);--tx:#eaf4f1;--mu:#a9c2ba;--card:rgba(255,255,255,.06);--bd:rgba(255,255,255,.12);--a1:color-mix(in oklab,var(--mp) 42%,#9dffcf);--a2:color-mix(in oklab,var(--mp) 78%,#7de0b4);--ok:#22c55e;
  position:fixed;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;overflow:auto;color:var(--tx);font-family:inherit;direction:rtl;
- background:radial-gradient(1200px 600px at 80% -10%,#1e2a5a 0%,transparent 60%),radial-gradient(900px 500px at 0% 110%,#0f3a52 0%,transparent 55%),linear-gradient(160deg,var(--bg1),var(--bg2));
+ background:radial-gradient(1200px 600px at 80% -10%,color-mix(in oklab,var(--mp) 55%,transparent) 0%,transparent 60%),radial-gradient(900px 500px at 0% 110%,color-mix(in oklab,var(--mp) 40%,transparent) 0%,transparent 55%),linear-gradient(160deg,var(--bg1),var(--bg2));
  display:flex;align-items:center;justify-content:center;z-index:2147483000}
 #mnt[hidden]{display:none}
-@media (prefers-color-scheme:light){#mnt{--bg1:#f4f7ff;--bg2:#e7eefc;--tx:#14213d;--mu:#55627f;--card:rgba(255,255,255,.75);--bd:rgba(20,33,61,.10);
- background:radial-gradient(1100px 560px at 85% -10%,#dbe6ff 0%,transparent 60%),radial-gradient(800px 460px at 0% 110%,#d3f1ff 0%,transparent 55%),linear-gradient(160deg,var(--bg1),var(--bg2))}}
+@media (prefers-color-scheme:light){#mnt{--bg1:#f6faf8;--bg2:color-mix(in srgb,var(--mp) 12%,#fff);--tx:#10241c;--mu:#51665d;--card:rgba(255,255,255,.75);--bd:color-mix(in srgb,var(--mp) 16%,transparent);--a1:color-mix(in oklab,var(--mp) 82%,#3fbf86);--a2:color-mix(in srgb,var(--mp) 88%,#000);
+ background:radial-gradient(1100px 560px at 85% -10%,color-mix(in srgb,var(--mp) 16%,transparent) 0%,transparent 60%),radial-gradient(800px 460px at 0% 110%,color-mix(in srgb,var(--mp) 12%,transparent) 0%,transparent 55%),linear-gradient(160deg,var(--bg1),var(--bg2))}}
 #mnt .blob{position:absolute;border-radius:50%;filter:blur(70px);opacity:.35;pointer-events:none;animation:mfloat 14s ease-in-out infinite}
 #mnt .b1{width:340px;height:340px;background:var(--a2);top:-90px;left:-60px}
 #mnt .b2{width:300px;height:300px;background:var(--a1);bottom:-80px;right:-40px;animation-delay:-6s}
@@ -53,7 +53,7 @@ const css=`
 #mnt .dot{width:8px;height:8px;border-radius:50%;background:var(--a1);animation:mpulse 1.6s ease-in-out infinite}
 #mnt .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 #mnt button{font:inherit;cursor:pointer;border-radius:12px;padding:10px 18px;border:1px solid var(--bd);background:var(--card);color:var(--tx);transition:transform .15s,box-shadow .15s}
-#mnt button.pri{border:0;color:#fff;background:linear-gradient(90deg,var(--a1),var(--a2));box-shadow:0 8px 22px rgba(99,102,241,.35)}
+#mnt button.pri{border:0;color:#fff;background:linear-gradient(90deg,var(--a1),var(--a2));box-shadow:0 8px 22px color-mix(in srgb,var(--mp) 35%,transparent)}
 #mnt button:hover{transform:translateY(-1px)}
 #mnt .lnk{margin-top:16px;font-size:12px}
 #mnt .lnk a{color:var(--mu);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
@@ -62,10 +62,9 @@ const css=`
 #mnt.done .dot{background:var(--ok)}
 @media (prefers-reduced-motion:reduce){#mnt *{animation:none!important}}
 #mntb{position:fixed;top:0;left:0;right:0;z-index:2147482000;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:9px 14px;direction:rtl;font-size:14px;
- color:#fff;background:linear-gradient(90deg,#f59e0b,#ef4444);box-shadow:0 4px 18px rgba(0,0,0,.25)}
-#mntb.adm{background:linear-gradient(90deg,#4f46e5,#0ea5e9)}
+ color:#eef8f4;background:color-mix(in oklab,var(--p,#1b6b4a) 40%,#040d14);border-bottom:2px solid var(--a,#d9a441);box-shadow:0 4px 18px rgba(0,0,0,.25)}
 #mntb[hidden]{display:none}
-#mntb svg{width:18px;height:18px;flex:none}
+#mntb svg{width:18px;height:18px;flex:none;color:var(--a,#d9a441)}
 #mntb b{font-variant-numeric:tabular-nums;direction:ltr;display:inline-block}
 #mntb button{font:inherit;cursor:pointer;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.16);color:#fff;border-radius:9px;padding:3px 12px}
 body.mntb{padding-top:var(--mntbh,44px)}
@@ -76,19 +75,19 @@ const st=document.createElement('style');st.textContent=css;document.head.append
 const gear=(cx,cy,r1,r2,n,hole)=>{let d='';const s=Math.PI*2/n;for(let i=0;i<n;i++){const a=i*s;[[r1,a-s*.3],[r2,a-s*.17],[r2,a+s*.17],[r1,a+s*.3]].forEach((q,j)=>{d+=(i+j?'L':'M')+(cx+q[0]*Math.cos(q[1])).toFixed(1)+' '+(cy+q[0]*Math.sin(q[1])).toFixed(1)})}
   return d+'Z M'+(cx-hole)+' '+cy+'a'+hole+' '+hole+' 0 1 0 '+2*hole+' 0a'+hole+' '+hole+' 0 1 0 '+(-2*hole)+' 0Z'};
 const ICON=`<svg class="ico" viewBox="0 0 200 200" aria-hidden="true"><defs>
- <linearGradient id="mg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#6366f1"/></linearGradient>
+ <linearGradient id="mg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--a1)"/><stop offset="1" style="stop-color:var(--a2)"/></linearGradient>
  <linearGradient id="mg2" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#22c55e"/><stop offset="1" stop-color="#14b8a6"/></linearGradient>
  <filter id="mgl" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="9"/></filter></defs>
  <circle class="glow" cx="100" cy="100" r="58" fill="url(#mg1)" opacity=".55" filter="url(#mgl)"/>
  <g class="spin2"><circle cx="100" cy="100" r="90" fill="none" stroke="url(#mg1)" stroke-width="2.2" stroke-dasharray="3 9" stroke-linecap="round" opacity=".8"/></g>
- <g class="orb"><circle cx="100" cy="10" r="5.5" fill="#38bdf8"/><circle cx="190" cy="100" r="3.5" fill="#6366f1"/><circle cx="46" cy="178" r="4" fill="#22c55e"/></g>
+ <g class="orb"><circle cx="100" cy="10" r="5.5" style="fill:var(--a1)"/><circle cx="190" cy="100" r="3.5" style="fill:var(--a2)"/><circle cx="46" cy="178" r="4" fill="#22c55e"/></g>
  <rect x="52" y="52" width="96" height="96" rx="30" fill="url(#mg1)"/>
  <rect x="52" y="52" width="96" height="96" rx="30" fill="none" stroke="rgba(255,255,255,.35)"/>
  <g class="spin"><path d="${gear(100,100,26,34,9,11)}" fill="#fff" fill-rule="evenodd"/></g>
  <g class="pulse"><circle cx="150" cy="150" r="19" fill="url(#mg2)" stroke="rgba(255,255,255,.55)" stroke-width="2"/>
  <path d="M150 159v-17m0 0l-7 7m7-7l7 7" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`;
 const SHIELD='<svg viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>';
-const HAND='<svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+const HAND='<svg viewBox="0 0 24 24" fill="none" style="stroke:var(--a1)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 const CHECK='<svg viewBox="0 0 120 120" style="width:120px;height:120px;margin:4px auto 6px;display:block"><circle cx="60" cy="60" r="46" fill="none" stroke="#22c55e" stroke-width="6" opacity=".25"/><circle cx="60" cy="60" r="46" fill="none" stroke="#22c55e" stroke-width="6" stroke-linecap="round" stroke-dasharray="290" stroke-dashoffset="290" style="animation:mdraw .8s ease forwards"/><path d="M38 61l16 16 29-33" fill="none" stroke="#22c55e" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="80" stroke-dashoffset="80" style="animation:mdraw .6s .5s ease forwards"/></svg><style>@keyframes mdraw{to{stroke-dashoffset:0}}</style>';
 
 /* ---------- الشاشة والشريط ---------- */

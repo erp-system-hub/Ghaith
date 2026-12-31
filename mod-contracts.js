@@ -12,9 +12,9 @@ const load=force=>{if(force){ST.T=null;ST.err=''}
 const rr=()=>{if(view==='p_ct')render()};
 const mut=async(a,d,msg)=>{const j=await run(a,d,msg);ST.T=null;rr();return j};
 // كل الموردين: من بيانات النظام الحية (تشمل الموردين المضافين بعد فتح العقود) + قائمة العقود، بدون تكرار
-const supAll=(T,cur)=>{const m=new Map();((D.sup||[]).concat((T||{}).sups||[])).forEach(s=>{if(s&&s.id&&!m.has(s.id))m.set(s.id,{id:s.id,name:s.name})});
+const supAll=LV.fn((T,cur)=>{const m=new Map();((D.sup||[]).concat((T||{}).sups||[])).forEach(s=>{if(s&&s.id&&!m.has(s.id))m.set(s.id,{id:s.id,name:s.name})});
   if(cur&&!m.has(cur)){const c=((T||{}).list||[]).find(z=>z.sup===cur);m.set(cur,{id:cur,name:(c&&c.supName)||'مورد محذوف'})}
-  return [...m.values()].sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar'))};
+  return [...m.values()].sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar'))});
 const find=i=>((ST.T||{}).list||[]).find(c=>c.id==i);
 const uName=n=>{const u=((ST.T||{}).users||[]).find(x=>x.username===n);return u?u.name:(n||'—')};
 const COL={'ساري':'#1e7a46','قارب على الانتهاء':'#c77a00','منتهي':'#b3261e','ملغي':'#777'};

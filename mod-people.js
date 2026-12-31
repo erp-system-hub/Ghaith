@@ -64,13 +64,11 @@ A.pslA=i=>{const r=HRD().runs.find(x=>x.id==i);if(!r||!r.lines.length)return;pri
 const ME=()=>D.me;
 MODS.me={title:'خدماتي',has:()=>!!D.me,nav:()=>[['me','خدماتي']]};
 if(!MOD_ORDER.includes('me'))MOD_ORDER.push('me');
-V.me=()=>{const m=ME();if(!m)return '<div class="box"><div class="empty">حسابك غير مربوط بسجل موظف بعد.</div></div>';const t=m.today,left=m.bal-m.used,late=m.att.filter(a=>a.l>0).length,ab=m.att.filter(a=>a.st==='غائب').length;
+V.me=()=>{const m=ME();if(!m)return '<div class="box"><div class="empty">حسابك غير مربوط بسجل موظف بعد.</div></div>';const left=m.bal-m.used,late=m.att.filter(a=>a.l>0).length,ab=m.att.filter(a=>a.st==='غائب').length;
   return head('خدماتي — '+m.emp.name,'mlv','+ طلب إجازة')+cardsH([['رصيد الإجازة السنوية المتبقي',left+' من '+m.bal],['أيام حضوري هذا الشهر',m.att.filter(a=>['حاضر','مأمورية'].includes(a.st)).length,'gd'],['مرات التأخير',late,late?'wn':''],['أيام الغياب',ab,ab?'al':'']])
-  +(m.punch?`<div class="box"><div class="rwb"><div><b>حضور اليوم</b><div class="mu">${t&&t.i?'الحضور '+esc(t.i)+(t.o?' — الانصراف '+esc(t.o):''):'لم تسجّل حضورك بعد'}</div></div>${t&&t.i&&t.o?st('مكتمل'):`<button class="b" data-a="pun">${t&&t.i?'تسجيل الانصراف':'تسجيل الحضور'}</button>`}</div></div>`:'')
   +`<div class="g2"><div class="box"><h3>إجازاتي</h3>${tbl(['الرقم','النوع','من','إلى','الأيام','الحالة',''],m.leaves.map(l=>[esc(l.no),esc(l.kind),l.from,l.to,l.days,st(l.st)+(l.st==='مرفوضة'&&l.reason?`<br><small class="mu">${esc(l.reason)}</small>`:''),l.st==='معلقة'?btn('mlx',l.id,'إلغاء','r'):'']))}</div>
    <div class="box"><h3>قسائم راتبي</h3>${m.pays.length?tbl(['الشهر','الصافي',''],m.pays.map((p,n)=>[esc(p.period),f(p.l.net),btn('mps',String(n),'القسيمة','o')])):'<div class="empty">لا توجد مسيرات معتمدة بعد.</div>'}</div></div>
    <div class="box"><h3>سجل حضوري هذا الشهر</h3>${tbl(['اليوم','الحالة','الحضور','الانصراف','الساعات','التأخير (د)'],[...m.att].sort((a,b)=>a.d<b.d?1:-1).map(a=>[a.d,st(a.st),esc(a.i)||'—',esc(a.o)||'—',a.h||'—',a.l||'—']))}</div>`};
-A.pun=()=>run('punch',{},'').then(r=>{if(r&&r.t)toast((r.out?'سُجّل انصرافك ':'سُجّل حضورك ')+r.t)});
 A.mlv=()=>mdl('طلب إجازة',sel('النوع','kind',ME().kinds.map(k=>[k,k]),'سنوية')+kv('الرصيد المتبقي',(ME().bal-ME().used)+' يوم')+fld('من','from',today(),'date')+fld('إلى','to',today(),'date')+fld('السبب','reason','','text','full'),()=>run('myLeave',rd(),'تم إرسال الطلب').then(r=>r!==false),'إرسال');
 A.mlx=async i=>{const l=ME().leaves.find(x=>x.id==i);if(await ask('إلغاء طلب الإجازة '+l.no+'؟'))run('myLeaveX',{id:i,ver:l.ver},'تم الإلغاء')};
 A.mps=n=>{const p=ME().pays[+n];printHtml(payslip(p.l,p,ME().emp.title))};

@@ -11,7 +11,7 @@ const KEYS={docs:'budList',revs:'budRevs',items:'budItems',cats:'donCats',dash:'
 const ST={docs:null,revs:null,items:null,cats:null,dash:null,form:null,sq:{},loading:{},err:{},after:null,q:'',st:'',pj:'',rq:'',rst:'',cur:null,
   rep:{mode:'an',asOf:today(),proj:'',doc:'',by:'proj',by2:'item',kind:'spend',dept:'',months:false,R:null,loading:0,err:''}};
 // جهات الموازنة في الفلاتر والنماذج: مشروعات رئيسية، وإدارات، والإدارة العامة
-const whoL=(T,o={})=>{const d=T.depts||[],L=[];if(o.all)L.push(['',o.all]);if(o.gen)L.push(['GEN','الإدارة العامة / دون مشروع']);if(T.projects.length)L.push({g:'المشروعات',o:T.projects.map(p=>[p.id,p.code+' · '+p.name])});if(d.length)L.push({g:'الإدارات',o:(o.all?[['DEPT','كل الإدارات']]:[]).concat(d.map(x=>[x.id,x.name]))});return L};
+const whoL=LV.fn((T,o={})=>{const d=T.depts||[],L=[];if(o.all)L.push(['',o.all]);if(o.gen)L.push(['GEN','الإدارة العامة / دون مشروع']);if(T.projects.length)L.push({g:'المشروعات',o:T.projects.map(p=>[p.id,p.code+' · '+p.name])});if(d.length)L.push({g:'الإدارات',o:(o.all?[['DEPT','كل الإدارات']]:[]).concat(d.map(x=>[x.id,x.name]))});return L});
 const whoIs=(x,v)=>!v||(v==='GEN'?x.key==='GEN':v==='DEPT'?!!x.dept:v.startsWith('D:')?x.key===v:(x.root||x.proj)===v);
 const grpO=(L,v)=>L.map(o=>o.o?`<optgroup label="${esc(o.g)}" data-g>${grpO(o.o,v)}</optgroup>`:`<option value="${esc(o[0])}"${o[0]===v?' selected':''}>${esc(o[1])}</option>`).join('');
 const role=()=>D.user.role==='admin'?'admin':D.user.bud;

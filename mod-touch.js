@@ -47,12 +47,13 @@ addEventListener('resize',()=>{if(pop&&!pop.close)popClose()});
 const titleOf=e=>{const w=e.closest('.ss,.rf,td,div'),l=w&&(w.querySelector(':scope>label')||(w.parentElement&&w.parentElement.querySelector(':scope>label')));let t=l?l.textContent:'';if(!t){const td=e.closest('td');t=td&&td.dataset.l||e.getAttribute('aria-label')||''}return t.replace(/[*؟]/g,'').trim()||'اختر'};
 const MAXR=150;
 window.ssTap=(sel,inp,pick)=>{if(!TCH()||sel.disabled)return false;
-  const all=[...sel.options].filter(o=>!o.disabled),find=all.length>8,cur=sel.selectedIndex;
+  let all=[...sel.options].filter(o=>!o.disabled),cur=sel.selectedIndex;const find=all.length>8;
   const list=q=>{const s=nz(q||''),bc=s&&window.itemByBar?itemByBar(String(q).trim()):null,L=all.filter(o=>!s||nz(o.textContent+' '+ssG(o)).includes(s)||(bc&&(o.value===bc.id||o.value==='i:'+bc.id)));
     return (L.slice(0,MAXR).map(o=>`<button type="button" class="pmi${o.index===cur?' on':''}" data-o="${o.index}"><span>${esc(o.textContent.trim())||'—'}${ssG(o)?`<small>${esc(ssG(o))}</small>`:''}</span>${o.index===cur?svg('ok',17):''}</button>`).join('')||'<div class="empty">لا توجد نتائج</div>')+(L.length>MAXR?`<div class="mu shn">يظهر أول ${MAXR} من ${L.length}. اكتب جزءًا من الاسم أو الكود للوصول أسرع.</div>`:'')};
   const d=sheet(esc(titleOf(inp)),`<div class="pml">${list('')}</div>`,{cls:'pmx',bar:find?'<div class="shq"><input type="search" placeholder="ابحث بالاسم أو الكود…" aria-label="بحث" enterkeyhint="search"></div>':''});
   const q=d.querySelector('.shq input'),box=d.querySelector('.pml');if(q)q.oninput=()=>{box.innerHTML=list(q.value);d.querySelector('.shb').scrollTop=0};
   const on=box.querySelector('.on');if(on)on.scrollIntoView({block:'center'});
+  const re=()=>{all=[...sel.options].filter(o=>!o.disabled);cur=sel.selectedIndex;box.innerHTML=list(q?q.value:'')};sel.addEventListener('lv',re);d.addEventListener('close',()=>sel.removeEventListener('lv',re)); // تكويد جديد والقائمة مفتوحة
   d.addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b)return;const i=+b.dataset.o;d.close();if(i!==sel.selectedIndex)pick(i)});return true};
 
 /* ---------- الاقتراحات أثناء الكتابة (datalist): قائمتها الأصلية لا تظهر في كثير من الهواتف ---------- */

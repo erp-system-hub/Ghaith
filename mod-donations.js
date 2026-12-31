@@ -9,7 +9,7 @@ const dr=()=>DN().role;
 const isM=()=>['admin','manager'].includes(dr());
 const canW=()=>['admin','manager','officer'].includes(dr());
 const apM=()=>isM()&&canDo('d_don','a','approveDonation'); // يعتمد التبرعات بلا سلسلة: مستوى مدير ولم يمنعه تصميم الدور
-const donorO=id=>DN().donors.find(x=>x.id==id)||{};
+let DIX=null;const donorO=id=>{const L=DN().donors;if(!DIX||DIX.L!==L||DIX.n!==L.length){DIX={L,n:L.length,m:new Map()};for(const x of L)DIX.m.set(String(x.id),x)}return DIX.m.get(String(id))||{}}; // فهرس بدل البحث في القائمة مع كل صف
 const donorN=id=>{const d=donorO(id);return d.code?d.code+' · '+d.name:'—'};
 const donorT=id=>donorO(id).type||'غير محدد';
 const cmpO=id=>DN().campaigns.find(x=>x.id==id)||{};

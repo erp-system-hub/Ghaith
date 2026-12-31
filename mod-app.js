@@ -10,7 +10,7 @@ const can=(m,v)=>{try{return avMods().includes(m)&&MODS[m].nav().some(n=>n[0]===
 window.canGo=can;
 
 /* قوائم الاختيار المركزية (الإعدادات ← القوائم): تُقترح أثناء الكتابة في الحقل مع السماح بقيمة جديدة */
-window.listOf=k=>String((S()||{})[k]||'').split('\n').map(x=>x.trim()).filter(Boolean);
+window.listOf=LV.fn(k=>String((S()||{})[k]||'').split('\n').map(x=>x.trim()).filter(Boolean));
 window.useList=(name,key,extra)=>{const e=document.querySelector('#mb [name="'+name+'"]');if(!e||e.tagName!=='INPUT')return;const id='dl_'+name;let d=document.getElementById(id);if(d)d.remove();
   const L=[...new Set(listOf(key).concat(extra||[]))].filter(Boolean);if(!L.length)return;d=document.createElement('datalist');d.id=id;d.innerHTML=L.map(x=>`<option value="${esc(x)}">`).join('');e.after(d);e.setAttribute('list',id);e.setAttribute('autocomplete','off')};
 
@@ -50,10 +50,10 @@ const todos=()=>{const t=T0(),L=[],me=D.user.username,ad=is('admin'),add=(k,m,v,
 window.todoList=todos;
 
 /* ---------- إجراءات سريعة ---------- */
-const QKW={p_pr:'PR',i_req:'REQ',d_don:'DON',b_aid:'AID',m_mo:'MO',c_je:'JE',h_lv:'LV',c_cui:'CUI'};
-const quick=n=>[['don','d_don','ndn','تسجيل تبرع'],['proc','p_pr','npr','طلب شراء'],['inv','i_req','nreq','طلب صرف'],['ben','b_aid','nad2','مساعدة'],['inv','i_grn','ngrn','استلام مخزني'],['mfg','m_mo','nmo','أمر إنتاج'],['acc','c_je','nje','قيد يومية'],['acc','c_cui','ncui','طلب صرف عهدة'],['hr','h_lv','nlv','طلب إجازة']]
-  .filter(q=>can(q[0],q[1])&&(!QKW[q[1]]||wfMake(QKW[q[1]]))&&typeof A[q[2]]==='function'&&tl(q[1])!=='r'&&canV('c',q[1])&&!(q[0]==='inv'&&iis('viewer')&&!is('admin'))).slice(0,n||5);
-window.quickActs=()=>quick(9);
+const QKW={p_pr:'PR',i_req:'REQ',d_don:'DON',b_aid:'AID',m_mo:'MO',c_je:'JE',h_lv:'LV',c_cui:'CUI',c_cus:'CUS'};
+const quick=n=>[['don','d_don','ndn','تسجيل تبرع'],['acc','c_cui','ncui','صرف عهدة'],['acc','c_cus','ncus','تسوية عهدة'],['proc','p_pr','npr','طلب شراء'],['inv','i_req','nreq','طلب صرف'],['ben','b_aid','nad2','مساعدة'],['inv','i_grn','ngrn','استلام مخزني'],['mfg','m_mo','nmo','أمر إنتاج'],['acc','c_je','nje','قيد يومية'],['hr','h_lv','nlv','طلب إجازة']]
+  .filter(q=>can(q[0],q[1])&&(!QKW[q[1]]||wfMake(QKW[q[1]]))&&typeof A[q[2]]==='function'&&tl(q[1])!=='r'&&canV('c',q[1])&&!(q[0]==='inv'&&iis('viewer')&&!is('admin'))).slice(0,n||7);
+window.quickActs=()=>quick(11);
 A.qk=i=>pgThen(()=>{const [m,v,a]=i.split('|');A.jump(m+'|'+v);A[a]('')},i.split('|').slice(0,2).join('|'));
 
 /* ---------- الرئيسية ---------- */

@@ -12,10 +12,10 @@ const cmp=(a,b)=>a.code<b.code?-1:a.code>b.code?1:0;
 const n0=n=>(+n||0).toLocaleString('en-US');
 /* ---------- الشجرة ---------- */
 let IX=null,IXK='';
-const tree=()=>{const k=lastApply+'|'+(D.v||'')+'|'+AC().accounts.length;if(IX&&IXK===k)return IX;IXK=k;
+const tree=()=>{const k=lastApply+'|'+(D.v||'')+'|'+AC().accounts.length+'|'+(AC().groups||[]).length;if(IX&&IXK===k)return IX;IXK=k;
   const by={},kids={},all=(AC().groups||[]).map(g=>({...g,g:1})).concat(AC().accounts);all.forEach(a=>{by[a.id]=a});all.forEach(a=>{const p=by[a.parent]?a.parent:'';(kids[p]=kids[p]||[]).push(a)});Object.values(kids).forEach(L=>L.sort(cmp));
   const agg={},go=(a,l)=>{let b=a.g?0:+(AC().bal[a.id]||0),n=a.g?0:+((AC().cnt||{})[a.id]||0),c=a.g?0:1;(kids[a.id]||[]).forEach(x=>{const r=go(x,l+1);b=r2(b+r.b);n+=r.n;c+=r.c});return agg[a.id]={b,n,c,l}};
-  (kids['']||[]).forEach(a=>go(a,1));const ord=[],w=L=>(L||[]).forEach(a=>{ord.push(a);w(kids[a.id])});w(kids['']);
+  (kids['']||[]).forEach(a=>go(a,1));const ord=[],w=L=>(L||[]).forEach(a=>{ord.push(a);w(kids[a.id])});w(kids['']);LV.src(ord,()=>tree().ord);
   return IX={by,kids,agg,ord,max:Math.max(1,...Object.values(agg).map(x=>x.l))}};
 const nm=a=>a?a.code+' · '+a.name:'—';
 const desc=id=>{const T=tree(),o=[],g=i=>(T.kids[i]||[]).forEach(a=>{o.push(a.id);g(a.id)});g(id);return o};
